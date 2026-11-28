@@ -42,6 +42,11 @@ on:
         description: 'Recoger RFEA/Nivel II, Galicia, Cataluña y World Athletics (no habilita su publicación)'
         type: boolean
         default: false
+      federacion:
+        description: 'Federación que recoger si atletismo está activado'
+        type: choice
+        options: [todas, fga, fca, rfea, wa]
+        default: todas
       publicar:
         description: 'Publicar la lectura en R2 (por defecto Galicia, Madrid, Kulturklik, Zaragoza y CyL)'
         type: boolean
@@ -115,6 +120,7 @@ jobs:
           COLECCIONES: ${{ inputs.colecciones }}
           FORZAR: ${{ inputs.forzar }}
           ATLETISMO: ${{ inputs.atletismo || (github.event_name == 'schedule' && vars.CALENDARIO_ATLETISMO_RECOGIDA == 'true') }}
+          FEDERACION: ${{ inputs.federacion || 'todas' }}
           PUBLICAR: ${{ github.event_name == 'schedule' || inputs.publicar || inputs.operacion == 'publicar' || inputs.operacion == 'deportes' }}
           FUENTES_PUBLICAS: ${{ vars.CALENDARIO_FUENTES_PUBLICAS || 'cultura-galicia,madrid,kulturklik,zaragoza,cyl' }}
           LECTURA_SQL: ${{ vars.CALENDARIO_LECTURA_SQL || 'false' }}
@@ -168,7 +174,9 @@ jobs:
           if [ "$ATLETISMO" = true ]; then
             # Primero las fichas territoriales: dan referencias a Nivel II.
             # Cada fuente conserva su última lectura válida si falla otra.
-            for a in fga fca rfea wa; do
+            federaciones="$FEDERACION"
+            if [ "$federaciones" = todas ]; then federaciones="fga fca rfea wa"; fi
+            for a in $federaciones; do
               pasos+=(--paso-reloj "atletismo-$a::atletismo-recogida --turso --fuente $a$fechas")
             done
           fi

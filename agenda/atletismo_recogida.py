@@ -401,14 +401,24 @@ FICHAS = {'rfea': ficha_rfea, 'fga': ficha_galicia, 'fca': ficha_cataluna}
 def retirada(fuente, error):
     if error.code in (404, 410):
         return True
-    if fuente != 'fca' or error.code != 400:
+    if fuente != 'fca' or error.code not in (400, 403):
         return False
+    if error.code == 403 and hasattr(error, 'fca_retirada'):
+        return error.fca_retirada
     # Tribe valida el ID: un evento borrado no es un parámetro válido, y un ID
     # que ya es otro tipo de entrada no es un evento válido.
     try:
         cuerpo = json.loads(error.read())
     except (ValueError, OSError):
         return False
+    if not isinstance(cuerpo, dict):
+        return False
+    if error.code == 403:
+        # FCA devuelve este literal para una cita que ya no es pública. Se consulta
+        # aquí y al reconsultar: conservar el resultado aunque se haya leído el cuerpo.
+        error.fca_retirada = (cuerpo.get('code') == 'event-no-longer-available'
+                              and cuerpo.get('data') == {'status': 403})
+        return error.fca_retirada
     return (cuerpo.get('code') == 'rest-invalid-event-id'
             or cuerpo.get('code') == 'rest_invalid_param' and 'id' in ((cuerpo.get('data') or {}).get('params') or {}))
 
@@ -607,7 +617,11 @@ def recoger(fuente, inicio=None, fin=None, *, descargar=None, max_peticiones=Non
             html = ((descargar or recogida.descargar)(url, binario=True) if binario
                     else (descargar or recogida.descargar)(url))
         except Exception as error:
-            if isinstance(error, HTTPError) and error.code in (403, 429) or isinstance(error, recogida.ErrorRelay):
+            retirada_fca = (fuente == 'fca' and isinstance(error, HTTPError) and error.code == 403
+                            and re.fullmatch(re.escape(atletismo_fca.API) + r'/[0-9]+', url)
+                            and retirada(fuente, error))
+            if (isinstance(error, HTTPError) and error.code in (403, 429) and not retirada_fca
+                    or isinstance(error, recogida.ErrorRelay)):
                 bloqueo = error
             if fuente in ('fga', 'rfea', 'fca'):
                 memoria[clave] = error
