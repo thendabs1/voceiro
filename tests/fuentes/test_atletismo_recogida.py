@@ -192,6 +192,78 @@ class RecogidaAtletismo(unittest.TestCase):
                           date(2026, 11, 1), date(2026, 11, 30),
                           lambda u: (_ for _ in ()).throw(HTTPError(u, 503, '', {}, io.BytesIO(b''))), AHORA)
 
+    def test_fca_403_de_cita_no_disponible_permite_terminar_la_recogida(self):
+        base = json.loads((MUESTRAS / 'fca' / 'api.json').read_text())['events'][0]
+        eventos = [{**base, 'id': i, 'title': f'Cursa {i}', 'url': f'https://fcatletisme.cat/event/c{i}/',
+                    'start_date': '2026-11-10 00:00:00', 'end_date': '2026-11-10 23:59:59',
+                    'status': 'publish', 'hide_from_listings': False} for i in (1, 2, 3)]
+        pagina = {'total': 3, 'total_pages': 1, 'events': eventos}
+        n = atletismo.importar(None, {'version': 1, 'fuente': 'fca',
+            'eventos': atletismo.leer_cataluna([pagina])}, AHORA)
+        conocidas = atletismo_coincidencias.actuales(n)
+        visitas = []
+
+        def obtener(url):
+            visitas.append(url)
+            if '?' in url:
+                return json.dumps({**pagina, 'total': 1, 'events': eventos[:1]})
+            if url == r.atletismo_fca.API + '/2':
+                cuerpo = b'{"code":"event-no-longer-available","message":"This event is no longer available","data":{"status":403}}'
+                raise HTTPError(url, 403, 'Forbidden', {}, io.BytesIO(cuerpo))
+            if url == r.atletismo_fca.API + '/3':
+                return json.dumps(eventos[2])
+            if '/event/' in url:
+                i = url.rstrip('/').rsplit('/c', 1)[1]
+                return f'<article class="post-{i} tribe_events"><div class="tribe-events-event-meta"></div></article>'
+            raise AssertionError(url)
+
+        entrada, informe = r.recoger('fca', '2026-11-01', '2026-11-30', descargar=obtener,
+                                     conocidas=conocidas, observado=AHORA)
+        self.assertEqual({e['id'] for e in entrada['eventos']}, {'1', '3'})
+        self.assertEqual([a['id'] for a in informe['ausencias']], ['2'])
+        self.assertEqual(informe['ausencias'][0]['motivo'], 'ficha retirada (HTTP 403)')
+        self.assertEqual(informe['reimportadas'], ['3'])
+        self.assertTrue(informe['completo'])
+        self.assertFalse(informe.get('bloqueada'))
+        self.assertEqual(informe['fichas']['leidas'], 2)
+        self.assertEqual(len(visitas), 5)
+
+    def test_fca_403_del_listado_sigue_interrumpiendo_aunque_tenga_el_literal(self):
+        cuerpo = b'{"code":"event-no-longer-available","data":{"status":403}}'
+        error = HTTPError(r.atletismo_fca.API, 403, 'Forbidden', {}, io.BytesIO(cuerpo))
+        with patch.object(r.recogida, 'descargar', side_effect=error) as descargar:
+            with self.assertRaises(HTTPError) as capturada:
+                r.recoger('fca', '2026-11-01', '2026-11-30')
+        self.assertIs(capturada.exception, error)
+        self.assertEqual(descargar.call_count, 1)
+
+    def test_solo_el_403_literal_de_fca_acredita_cita_no_disponible(self):
+        literal = b'{"code":"event-no-longer-available","data":{"status":403}}'
+        for fuente, cuerpo, esperado in (
+                ('fca', literal, True), ('fga', literal, False),
+                ('fca', b'<html>Forbidden</html>', False), ('fca', b'[]', False),
+                ('fca', b'{"code":"event-not-accessible","data":{"status":403}}', False),
+                ('fca', b'{"code":"event-no-longer-available","data":{"status":400}}', False)):
+            with self.subTest(fuente=fuente, cuerpo=cuerpo):
+                error = HTTPError(r.atletismo_fca.API + '/2', 403, 'Forbidden', {}, io.BytesIO(cuerpo))
+                self.addCleanup(error.close)
+                self.assertEqual(r.retirada(fuente, error), esperado)
+                self.assertEqual(r.retirada(fuente, error), esperado)
+
+    def test_fca_403_generico_en_la_reconsulta_sigue_interrumpiendo(self):
+        conocida = {'id': '2', 'fuente': 'fca', 'url': 'https://fcatletisme.cat/event/c2/',
+                    'inicio': '2026-11-10', 'fin': '2026-11-10'}
+        for cuerpo in (b'<html>Forbidden</html>', b'{"code":"event-not-accessible","data":{"status":403}}'):
+            with self.subTest(cuerpo=cuerpo):
+                error = HTTPError(r.atletismo_fca.API + '/2', 403, 'Forbidden', {}, io.BytesIO(cuerpo))
+                self.addCleanup(error.close)
+                with patch.object(r.recogida, 'descargar', side_effect=[
+                        json.dumps({'total': 0, 'total_pages': 0, 'events': []}), error]) as descargar:
+                    with self.assertRaises(HTTPError) as capturada:
+                        r.recoger('fca', '2026-11-01', '2026-11-30', conocidas=[conocida])
+                self.assertIs(capturada.exception, error)
+                self.assertEqual(descargar.call_count, 2)
+
     def test_pendiente_del_listado_con_otras_fechas_se_oculta(self):
         cita = {'id': '7', 'url': 'https://atletismo.gal/competicions/siete/', 'inicio': '2026-11-10', 'fin': '2026-11-10'}
         vacia = {'version': 1, 'fuente': 'fga', 'eventos': [], 'agrupaciones': []}
