@@ -391,6 +391,29 @@ class Relay(unittest.TestCase):
         agenda = json.loads((Path(__file__).parents[2] / 'workers/deno-relay/src/agenda.json').read_text())
         self.assertLessEqual(set(recogida.POR_RELAY), set(agenda))
 
+    def test_bloqueo_identifica_destino_y_ruta_sin_consumir_la_respuesta(self):
+        for clave, estado_fuente in (('', None), ('clave-sintetica', '403'), ('clave-sintetica', None)):
+            with self.subTest(relay=bool(clave), estado_fuente=estado_fuente):
+                headers = Message()
+                if estado_fuente:
+                    headers['x-relay-status'] = estado_fuente
+                cuerpo = io.BytesIO(b'respuesta del bloqueo')
+                error = HTTPError(self.URL, 403, 'Forbidden', headers, cuerpo)
+                tipo = recogida.ErrorRelay if clave and not estado_fuente else HTTPError
+                with patch.dict('os.environ', {'RELAY_CLAVE': clave}), \
+                        patch('agenda.recogida.urlopen', side_effect=error) as abrir, \
+                        patch('sys.stderr', new_callable=io.StringIO) as salida:
+                    with self.assertRaises(tipo) as capturada:
+                        recogida.descargar(self.URL)
+                self.assertEqual(abrir.call_count, 1)
+                self.assertIn('destino=' + self.URL, salida.getvalue())
+                self.assertIn('relay=' + str(bool(clave)), salida.getvalue())
+                self.assertIn('estado_fuente=' + (estado_fuente or 'sin cabecera'), salida.getvalue())
+                self.assertNotIn('clave-sintetica', salida.getvalue())
+                self.assertEqual(cuerpo.tell(), 0)
+                if tipo is HTTPError:
+                    self.assertIs(capturada.exception, error)
+
 
 if __name__ == '__main__':
     unittest.main()
