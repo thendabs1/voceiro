@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import date, timedelta
@@ -59,6 +60,10 @@ def descargar(url, cabeceras=None, *, binario=False):
             contenido = respuesta.read(MAX_BYTES + 1)
     except HTTPError as error:
         estado, headers = error.code, dict(error.headers or {})
+        if por_relay(url) and error.code in (403, 429):
+            print(f'[agenda] FCA: HTTP {error.code}; destino={url}; '
+                  f'relay={bool(clave)}; estado_fuente={(error.headers or {}).get("x-relay-status", "sin cabecera")}',
+                  file=sys.stderr, flush=True)
         if clave and not (error.headers or {}).get('x-relay-status'):
             # Lo rechaza el propio relay (clave, host o red): no es un 403 o 429 de la fuente.
             raise ErrorRelay(f'El relay no trae respuesta de la fuente (HTTP {error.code})') from error
