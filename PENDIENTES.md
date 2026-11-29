@@ -74,6 +74,11 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   extracción correcta, frescura y periodicidad son señales diferentes. No
   repetir un barrido diario de todos los medios ni retirarlos por el umbral
   genérico de 48 horas del diagnóstico.
+- SOL, Ethic y El Deber: Cloudflare da 403 a las IP de Actions (con cualquier
+  UA; desde una IP residencial, 200). Van por el relay, con Google News de
+  respaldo. Comprobar en `runs.intentos` si el relay pasa. Si no, Google News
+  cubre bien Ethic, ~60 % de SOL y casi nada de El Deber (1 de 25 al día):
+  decidir entonces si se quita El Deber.
 
 ## Estadísticas de asuntos
 
