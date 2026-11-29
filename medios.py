@@ -181,7 +181,7 @@ MEDIA_CATALOG = [
         { 'd':'elsaltodiario.com','n':'El Salto','type':'digital','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','progresista'],
           'fuentes':[('rss', 'https://www.elsaltodiario.com/general/feed'), ('scrape',), ('gn',)] },
         { 'd':'ethic.es','n':'Ethic','type':'revista','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural','sociedad'],
-          'fuentes':[('rss', 'https://www.ethic.es/rss/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.ethic.es/rss/', 'relay'), ('gn',)] },
         { 'd':'jotdown.es','n':'Jot Down','type':'revista','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural','entrevistas'],
           'fuentes':[('rss', 'https://www.jotdown.es/feed/'), ('scrape',)] },
         { 'd':'lamarea.com','n':'La Marea','type':'revista','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural','progresista'],
@@ -650,7 +650,7 @@ MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Internacional · Bolivia', 'items':[
         { 'd':'eldeber.com.bo','n':'El Deber','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'bolivia','langs':['es'],'lang_principal':'es','tags':['generalista','bolivia'],
-          'fuentes':[('rss', 'https://eldeber.com.bo/feed'), ('scrape',)] },
+          'fuentes':[('rss', 'https://eldeber.com.bo/feed', 'relay'), ('gn',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
@@ -982,7 +982,7 @@ MEDIA_CATALOG = [
         { 'd':'expresso.pt','n':'Expresso','type':'revista','sector':'generalista','ambito':'internacional','region':None,'pais':'portugal','langs':['pt'],'lang_principal':'pt','tags':['generalista','portugal'],
           'fuentes':[('sitemap', 'https://expresso.pt/sitemap/news.xml'), ('scrape',), ('gn',)] },
         { 'd':'sol.iol.pt','n':'SOL','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'portugal','langs':['pt'],'lang_principal':'pt','tags':['generalista','portugal'],
-          'fuentes':[('rss', 'https://sol.iol.pt/rss.xml'), ('scrape',)] },
+          'fuentes':[('rss', 'https://sol.iol.pt/rss.xml', 'relay'), ('gn',)] },
         { 'd':'observador.pt','n':'Observador','type':'digital','sector':'generalista','ambito':'internacional','region':None,'pais':'portugal','langs':['pt'],'lang_principal':'pt','tags':['generalista','portugal'],
           'fuentes':[('rss', 'https://observador.pt/feed/'), ('scrape',)] },
         { 'd':'publico.pt','n':'Público','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'portugal','langs':['pt'],'lang_principal':'pt','tags':['generalista','portugal'],
