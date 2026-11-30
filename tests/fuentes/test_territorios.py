@@ -62,6 +62,16 @@ class Territorios(unittest.TestCase):
                     self.assertEqual(territorio['ancestros'], [])
         self.assertEqual(pendientes, {('africanews.com', 'africa')})
 
+    def test_provincias_disjuntas_solo_con_nombres_exactos_de_municipios(self):
+        catalogo = cargar()
+        self.assertTrue(catalogo.provincias_disjuntas('A Coruña', 'Vigo'))
+        # Un homónimo aporta todas sus provincias: Sada está en A Coruña y en Navarra.
+        self.assertTrue(catalogo.provincias_disjuntas('Sada', 'Vigo'))
+        self.assertFalse(catalogo.provincias_disjuntas('Sada', 'Pamplona'))
+        self.assertFalse(catalogo.provincias_disjuntas('Sada', 'Oleiros'))
+        for literal in ('', 'Orense', 'Expourense', 'a designar', None):
+            self.assertFalse(catalogo.provincias_disjuntas(literal, 'Vigo'))
+
     def test_prensa_publica_cobertura_y_conserva_los_codigos_editoriales(self):
         medios = {'gal.test': {'region': 'galicia', 'ambito': 'regional', 'n': 'Gal'},
                   'nac.test': {'ambito': 'nacional'},

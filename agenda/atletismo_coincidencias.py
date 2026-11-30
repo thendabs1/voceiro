@@ -12,9 +12,11 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
+from shared.territorios import cargar as cargar_territorios
+
 from . import atletismo_modalidades, nucleo
 
-VERSION = 8
+VERSION = 9
 FUENTES = {'rfea', 'fga', 'fca', 'wa'}
 PALABRAS = {'campionat': 'campeonato', 'campionato': 'campeonato', 'espanya': 'espana',
             'cros': 'cross', 'carreira': 'carrera', 'cursa': 'carrera', 'marxa': 'marcha',
@@ -48,7 +50,29 @@ def nombre_comparable(texto):
                     if unicodedata.category(c) != 'Mn')
     # 103a / 60è / 27ª: conservar el número de edición. No tocar 10km o Sub16.
     texto = re.sub(r'\b(\d+)(?:a|e|o|ª|º)\b', r'\1', texto)
-    return ' '.join(ABREVIATURAS.get(t, t) for t in normalizar(texto).split())
+    texto = ' '.join(ABREVIATURAS.get(t, t) for t in normalizar(texto).split())
+    # Selecciones autonómicas: «Federacions (Autonòmiques)», «SSAA» y «FFAA». No
+    # «federación» en singular ni «selecciones» a secas.
+    texto = re.sub(r'\bfederaci(?:ones|ons)(?: autonomi(?:cas|ques))?\b', 'ffaa', texto)
+    return re.sub(r'\bssaa\b', 'ffaa', texto)
+
+
+def edades(nombre):
+    """Edades «sub N» y «U N» del título: «sub18 i sub16», «Sub 16-18», «sub-18/16», «U20».
+
+    Solo cifras de una o dos posiciones tras «sub» o «u»: distancias, temporadas y
+    ordinales no son edades.
+    """
+    tokens, salida = normalizar(nombre).split(), set()
+    for i, t in enumerate(tokens):
+        if t not in ('sub', 'u'):
+            continue
+        for siguiente in tokens[i + 1:]:
+            if re.fullmatch(r'\d{1,2}', siguiente):
+                salida.add(int(siguiente))
+            elif siguiente not in ('y', 'i', 'e', 'sub', 'u'):
+                break
+    return frozenset(salida)
 
 
 def grupos_clubes(texto):
@@ -159,8 +183,8 @@ def comparar_referencias(a, b):
     return comparacion
 
 
-def sede(e):
-    """(ciudad, detalle, país) de los formatos de cada fuente, normalizados.
+def sede_literal(e):
+    """(ciudad, detalles, país) de los formatos de cada fuente, sin normalizar.
 
     RFEA: «Zaragoza (i)» es pista cubierta y «Barcelona-SE» lleva la pista. FCA:
     «Ciudad (instalación o provincia)». WA: «recinto, ciudad (PAÍS)» y, en
@@ -179,7 +203,12 @@ def sede(e):
     if m := re.fullmatch(r'(.+?)\s*\(([^()]*)\)|(.+?)-([A-Z]{2,3})', texto):
         texto = m[1] or m[3]
         detalles.append(m[2] or m[4] or '')
-    return normalizar(texto), normalizar(' '.join(detalles)), pais
+    return texto, detalles, pais
+
+
+def sede(e):
+    ciudad, detalles, pais = sede_literal(e)
+    return normalizar(ciudad), normalizar(' '.join(detalles)), pais
 
 
 def misma_sede(a, b):
@@ -324,6 +353,25 @@ def comparar_datos(a, b, por_enlace):
             'misma_fecha': fechas, 'misma_sede': lugar, 'motivos': motivos, 'version': VERSION}
 
 
+def contradiccion(a, b, comparacion):
+    """Motivo por el que un par en revisión es otra cita, o None.
+
+    Edades explícitas disjuntas, o, con Dice < 0,90, sedes que son municipios
+    españoles de provincias distintas. Se aplica en `decidir` e `incidencias`,
+    nunca en `comparar`: la huella de los issues guarda su salida entera.
+    """
+    if comparacion['estado'] != 'revisar' or comparacion['enlace_directo']:
+        return None
+    ea, eb = edades(a['nombre']), edades(b['nombre'])
+    if ea and eb and ea.isdisjoint(eb):
+        return 'edades diferentes'
+    (ca, _, pa), (cb, _, pb) = sede_literal(a), sede_literal(b)
+    if ((comparacion['nombre'] or 0) < .9 and {pa, pb} <= {'', 'ESP'}
+            and cargar_territorios().provincias_disjuntas(ca, cb)):
+        return 'provincias diferentes'
+    return None
+
+
 def actuales(n):
     salida = []
     if not n:
@@ -362,7 +410,8 @@ def decidir(fuente, evento, conocidos):
         if c['destino']['id'] in separados:
             continue
         comparacion = comparar_referencias({**evento, 'fuente': fuente}, c)
-        if comparacion['estado'] != 'distintas':
+        # Un candidato vetado no cuenta ni bloquea como tercero.
+        if comparacion['estado'] != 'distintas' and not contradiccion({**evento, 'fuente': fuente}, c, comparacion):
             candidatos.append({'cita': c, 'comparacion': comparacion})
     directos = [c for c in candidatos if c['comparacion']['enlace_directo']
                 or c['comparacion'].get('revision_identidad')]
@@ -459,6 +508,9 @@ def incidencias(n):
             if a['destino'] != b['destino'] and relacion_revisada(a, b):
                 continue
             comparacion = comparar_referencias(a, b)
+            # Dentro de una identidad compartida, el conflicto sigue a la vista.
+            if a['destino'] != b['destino'] and contradiccion(a, b, comparacion):
+                continue
             if a['destino'] == b['destino'] and comparacion.get('datos_revisar'):
                 comparacion = {**comparacion, 'estado': 'revisar', 'motivos': comparacion['datos_revisar']}
             if a['destino'] == b['destino'] and not comparacion['misma_fecha']:

@@ -33,6 +33,7 @@ class Catalogo:
         self.entidades = {}
         self.codigos = {}
         self._nombres = None
+        self._provincias = None
         for codigo, nombre, editorial in paises['paises']:
             identidad = 'pais:' + codigo
             if (not isinstance(codigo, str) or len(codigo) != 2 or not codigo.isascii() or not codigo.isalpha()
@@ -82,6 +83,24 @@ class Catalogo:
                         self._nombres.setdefault((e['padre'], forma), set()).add(e['id'])
         homonimos = self._nombres.get((dato['padre'], _nombre(literal)), set())
         return bool(homonimos) and identidad not in homonimos
+
+    def provincias_disjuntas(self, literal_a, literal_b):
+        """Los dos literales son nombres exactos de municipios de provincias distintas.
+
+        Solo responde sí o no: un nombre nunca resuelve una identidad. Un homónimo
+        aporta todas sus provincias, y un nombre que no es de ningún municipio
+        (instalación, exónimo, «a designar») calla.
+        """
+        if self._provincias is None:
+            self._provincias = {}
+            for e in self.entidades.values():
+                if e['tipo'] == 'municipio':
+                    for forma in _formas(e['nombre']):
+                        if forma:
+                            self._provincias.setdefault(forma, set()).add(e['padre'])
+        pa, pb = (self._provincias.get(_nombre(x), set()) if isinstance(x, str) else set()
+                  for x in (literal_a, literal_b))
+        return bool(pa and pb) and pa.isdisjoint(pb)
 
     def resolver(self, sistema, codigo):
         if not isinstance(codigo, str):

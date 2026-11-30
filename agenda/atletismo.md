@@ -303,12 +303,15 @@ horaria acreditada, se conservan como día, sin inventar un instante.
 
 ## Coincidencias e identidad
 
-`atletismo_coincidencias` (versión 8) compara federaciones y las dos
+`atletismo_coincidencias` (versión 9) compara federaciones y las dos
 distribuciones RFEA sin consultar webs. Normaliza mayúsculas, acentos,
 puntuación, año, variantes castellano/gallego/catalán, sufijos ordinales
 (`103a`→`103`, `60è`→`60`), las etiquetas exactas `(RFEA)` y `[RFEA]` y, solo en
 el nombre, `mixt`, `ST` y las conjunciones `e`/`i` en minúscula como `y` (la
-«i» catalana no es la edición I; «I Circuíto» o «C.I.C» no cambian). La sede se lee como ciudad, detalle y país: `(i)` no
+«i» catalana no es la edición I; «I Circuíto» o «C.I.C» no cambian). Las selecciones autonómicas se escriben
+igual: «Federacions»/«Federaciones», con «Autonòmiques»/«Autonómicas» o sin
+ellas, y «SSAA» pasan a `ffaa`; «federación» en singular, «selecciones» a secas,
+«CSD» e «inclusivo» no cambian. La sede se lee como ciudad, detalle y país: `(i)` no
 cuenta, y un detalle (instalación, provincia o sufijo de pista como `-SE`) o un
 país solo contradicen a otro distinto, no a quien lo calla. Una cita nueva
 comparte identidad cuando hay un único candidato y:
@@ -325,6 +328,17 @@ comparte identidad cuando hay un único candidato y:
   es preposición («Clubs a l'aire lliure»). Los dos títulos tienen que
   escribirlo para contradecirse, porque la comparación omite la «a»; pero un
   alias sin grupo no une con una identidad cuyo otro alias escribe otro grupo.
+
+Un par en revisión sin enlace directo se veta como otra cita si las edades
+explícitas («sub N», «U N», también «sub18 i sub16», «Sub 16-18» o «sub-18/16»)
+son disjuntas, o si, con Dice < 0,90, las dos ciudades son nombres exactos de
+municipios españoles de provincias distintas (`provincias_disjuntas` de
+`shared/territorios`, con la ciudad literal y país vacío o `ESP`). Distancias,
+temporadas, exónimos o sedes vacías no vetan. El veto (`contradiccion`) se
+aplica en `decidir`, donde el vetado no cuenta ni bloquea como tercero, y en
+`incidencias` entre identidades distintas: dentro de una compartida, el
+conflicto sigue a la vista. No entra en `comparar`, cuya salida guarda la
+huella de los issues.
 
 El alcance solo limita (decisión del 4/11/2026): dos alcances acreditados y
 distintos nunca se unen solos y van a revisión, marcados `dentro_de` o
