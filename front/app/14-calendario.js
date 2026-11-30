@@ -831,13 +831,17 @@ function calCita(e, dia = ''){
     ${anulado ? `<p class="cal-aviso">${calEsc(t(anulado))}</p>` : ''}${calDesplegado(e, dia)}</div></article>`;
 }
 // Citas de un día: primero con hora (así llegan de la API) y después, bajo su
-// rótulo, las que no la tienen y los programas.
+// rótulo, las que no la tienen y los programas. En Deportes, lo de antes de las
+// 6:00 va bajo «Madrugada»: es la noche anterior (NBA desde Europa).
 function calCitas(eventos, dia){
-  let rotulo = false;
+  let rotulo = false, madrugada = false;
   return eventos.map(e => {
-    const sinHora = !rotulo && calPresentacion(e) !== 'prolongada' && !calHoraCita(e);
+    const hora = calHoraCita(e), sinHora = !rotulo && calPresentacion(e) !== 'prolongada' && !hora;
     if (sinHora) rotulo = true;
-    return (sinHora ? `<p class="cal-sin-hora">${calEsc(t('calSinHora'))}</p>` : '') + calCita(e, dia);
+    const temprano = !madrugada && calModoDeportes() && hora && hora < '06:00';
+    if (temprano) madrugada = true;
+    return (temprano ? `<p class="cal-sin-hora">${calEsc(t('calMadrugada'))}</p>` : '')
+      + (sinHora ? `<p class="cal-sin-hora">${calEsc(t('calSinHora'))}</p>` : '') + calCita(e, dia);
   }).join('');
 }
 const calDiaLargo = dia => calFecha(dia, { weekday: 'long', month: 'long' });
