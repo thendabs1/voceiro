@@ -935,6 +935,11 @@ test('mes de Deportes estrecho: leyenda con las siglas de ese mes; en ancho y en
   assert.match(c.api.calContenido(), /<span class="cal-marca cal-dep cal-dep-baloncesto">NBA<\/span>/);
   c.panel.clientWidth = 1000;
   assert.deepEqual(siglas(), []);
+  // Con el mes plegado (la semana), tampoco.
+  c.panel.clientWidth = 360;
+  await c.click('mes');
+  assert.equal(c.api.s.mesAbierto, false);
+  assert.deepEqual(siglas(), []);
   const agenda = contexto();
   agenda.panel.clientWidth = 360;
   await agenda.abrir();
