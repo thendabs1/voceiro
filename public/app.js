@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=2fce3d2e79';
+} from './parser.js?v=5f4c300c7a';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=2fce3d2e79';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=2fce3d2e79';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=2fce3d2e79';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=2fce3d2e79';
-import { comparador } from './busqueda/orden.js?v=2fce3d2e79';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=5f4c300c7a';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=5f4c300c7a';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=5f4c300c7a';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=5f4c300c7a';
+import { comparador } from './busqueda/orden.js?v=5f4c300c7a';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=2fce3d2e79';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=2fce3d2e79';
+} from './sync/fusion.js?v=5f4c300c7a';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=5f4c300c7a';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=2fce3d2e79';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=2fce3d2e79';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=5f4c300c7a';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=5f4c300c7a';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=2fce3d2e79';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=5f4c300c7a';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=2fce3d2e79';
+} from './tiempo/avisos.js?v=5f4c300c7a';
 
-import { I18N, traducir } from './idiomas/index.js?v=2fce3d2e79';
+import { I18N, traducir } from './idiomas/index.js?v=5f4c300c7a';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=2fce3d2e79';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=2fce3d2e79';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=2fce3d2e79';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=2fce3d2e79';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=5f4c300c7a';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=5f4c300c7a';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=5f4c300c7a';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=5f4c300c7a';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=2fce3d2e79';
+import { ADMINISTRACION } from './territorios/administracion.js?v=5f4c300c7a';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1953,7 +1953,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=2fce3d2e79');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=5f4c300c7a');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -5702,8 +5702,8 @@ const errorConsulta = motivo => Object.assign(new Error(motivo), { motivo });
 // se comparte. Los fallos no se guardan.
 function pedirConsulta(ruta, params){
   // Versionar también la URL pública: el navegador puede conservar respuestas
-  // anteriores a las fichas de partido, cuyos marcadores no incluían un ID.
-  const url = `${CONSULTA_URL}${ruta}?${new URLSearchParams({ ...params, idioma: idiomaConsulta(), v: '3' })}`;
+  // anteriores a las fichas de partido (sin ID) o a los días vecinos (#398).
+  const url = `${CONSULTA_URL}${ruta}?${new URLSearchParams({ ...params, idioma: idiomaConsulta(), v: '4' })}`;
   const guardada = PUNTUAL.cache.get(url);
   if (guardada && guardada.caduca > Date.now()) return Promise.resolve(guardada.datos);
   if (PUNTUAL.enCurso.has(url)) return PUNTUAL.enCurso.get(url);
@@ -5796,7 +5796,9 @@ function pintarConsulta({ conservarPlegado = false } = {}){
   pintarCabeceraCompeticion();
   // El foco solo se mueve tras un toque en el panel, nunca al llegar datos de lo que se escribe.
   // Mientras carga no: la ficha repinta el panel y el foco se perdería.
-  const destino = PUNTUAL.enfocar && PUNTUAL.estado !== 'cargando' && el.querySelector(PUNTUAL.enfocar);
+  let destino = PUNTUAL.enfocar && PUNTUAL.estado !== 'cargando' && el.querySelector(PUNTUAL.enfocar);
+  // Al llegar al último día con datos su flecha se desactiva: el foco pasa a la fecha.
+  if (destino?.disabled && !PUNTUAL.cargandoFecha && destino.dataset?.accion === 'dia') destino = el.querySelector('[data-fecha-resultados]');
   if (destino && !destino.disabled){ PUNTUAL.enfocar = ''; destino.focus(); }
 }
 
@@ -5845,12 +5847,14 @@ function pulsarConsulta(ev){
       if (p.fallo) p.reintentar?.();
       else abrirFichaConsulta(p.id, { candidato: p.candidato, callado: true, fecha: p.fecha });
       break;
-    case 'dia':
-      if (fechaValida(p.fecha) && ['-1', '1'].includes(b.dataset.direccion)){
-        consultarFechaResultados(sumarDiasCalendario(p.fecha, Number(b.dataset.direccion)),
-          `[data-accion="dia"][data-direccion="${b.dataset.direccion}"]`);
-      }
+    case 'dia': {
+      // Con índice del proveedor, el botón lleva el día vecino con datos; sin él, un día civil.
+      const direccion = b.dataset.direccion;
+      const destino = fechaValida(b.dataset.fecha || '') ? b.dataset.fecha
+        : fechaValida(p.fecha) ? sumarDiasCalendario(p.fecha, Number(direccion)) : '';
+      if (destino && ['-1', '1'].includes(direccion)) consultarFechaResultados(destino, `[data-accion="dia"][data-direccion="${direccion}"]`);
       break;
+    }
     case 'valor': cambiarTextoConsulta(b.dataset.valor); break;
     case 'orden':
       escribirAcceso(b.dataset.orden);
@@ -5949,17 +5953,36 @@ function htmlConsulta(){
     ${otras}${p.estado === 'ficha' ? '' : htmlFechasResultados()}${cuerpoConsulta()}`;
 }
 
+// Días vecinos con datos de la ficha visible (#398): una fecha, null si el
+// proveedor confirma que no hay más (se desactiva) o undefined si no lo sabe.
+function vecinoResultados(direccion){
+  const f = PUNTUAL.ficha?.ficha;
+  if (!f || f.fecha !== PUNTUAL.fecha) return undefined;
+  const v = f[direccion < 0 ? 'anterior' : 'siguiente'];
+  return v === null ? null : fechaValida(v || '') ? v : undefined;
+}
+const diaVecinoConsulta = fecha => new Intl.DateTimeFormat(idiomaConsulta(), { weekday: 'short', day: 'numeric', month: 'short',
+  ...(fecha.slice(0, 4) === (PUNTUAL.fecha || fecha).slice(0, 4) ? {} : { year: 'numeric' }) }).format(new Date(fecha + 'T12:00:00'));
+const textoVecino = (direccion, v) => v ? t(direccion < 0 ? 'conIrAnterior' : 'conIrSiguiente', { x: diaVecinoConsulta(v) })
+  : t(direccion < 0 ? 'conSinAnteriores' : 'conSinSiguientes');
+
 // `resumen`: lo que dice la lista del día, en la misma fila que la fecha.
 function htmlFechasResultados(resumen = ''){
   const p = PUNTUAL;
   if (!idResultadosConsulta(p.id)) return '';
   const cargando = p.cargandoFecha || p.estado === 'cargando';
-  const mover = (direccion, texto, flecha) => botonConsulta('dia', flecha,
-    ` data-direccion="${direccion}" title="${escapeHtml(t(texto))}" aria-label="${escapeHtml(t(texto))}"${cargando || !fechaValida(p.fecha) ? ' disabled' : ''}`);
+  const mover = (direccion, texto, flecha) => {
+    const v = vecinoResultados(direccion), rotulo = v === undefined ? t(texto) : textoVecino(direccion, v);
+    return botonConsulta('dia', flecha, ` data-direccion="${direccion}"${v ? ` data-fecha="${v}"` : ''} title="${escapeHtml(rotulo)}" aria-label="${escapeHtml(rotulo)}"${
+      cargando || !fechaValida(p.fecha) || v === null ? ' disabled' : ''}`);
+  };
+  // Sin fecha pedida, hoy no tenía nada y se abrió el último día con algo.
+  const f = p.ficha?.ficha, desplazada = f?.desplazada === true && f.fecha === p.fecha
+    ? `<p class="consulta-nota">${escapeHtml(t(idResultadosMotorValido(p.id) ? 'conHoySinSesiones' : 'conHoySinPartidos'))}</p>` : '';
   return `<div class="consulta-fechas-fila"><div class="consulta-fechas" role="group" aria-label="${escapeHtml(t('conFechaResultados'))}" aria-busy="${cargando}">
     ${mover(-1, 'conDiaAnterior', '‹')}
     <label><span class="sr-only">${escapeHtml(t('conFechaResultados'))}</span><input type="date" data-fecha-resultados value="${escapeHtml(p.fecha)}" min="0001-01-01" max="9999-12-31"${cargando ? ' disabled' : ''}></label>
-    ${mover(1, 'conDiaSiguiente', '›')}</div>${resumen}</div>${notaFechaMotor(p.id)}${/^espn:resultados\/(nba|wnba)$/.test(p.id) ? `<p class="consulta-nota">${escapeHtml(t('conFechaMadrugada'))}</p>` : ''}`;
+    ${mover(1, 'conDiaSiguiente', '›')}</div>${resumen}</div>${desplazada}${notaFechaMotor(p.id)}${/^espn:resultados\/(nba|wnba)$/.test(p.id) ? `<p class="consulta-nota">${escapeHtml(t('conFechaMadrugada'))}</p>` : ''}`;
 }
 
 function cuerpoConsulta(){
@@ -6006,7 +6029,7 @@ function htmlCandidatos(d){
 function htmlFicha(d){
   const vacio = idResultadosMotorValido(PUNTUAL.id) ? 'conMotorSinSesiones' : d.tipo === 'resultados' ? 'conSinPartidos' : d.tipo === 'clasificacion' ? 'conSinTabla' : 'conSinResultados';
   const estado = estadoConsulta(d, vacio, { x: PUNTUAL.activa.texto });
-  if (estado) return htmlFechasResultados() + estado + htmlPieConsulta(d);
+  if (estado) return htmlFechasResultados() + estado + vecinosVacioConsulta(d) + htmlPieConsulta(d);
   const pintar = d.ficha?.vista ? VISTAS_CONSULTA[d.ficha.vista]?.ficha : FICHAS_CONSULTA[d.tipo];
   if (!pintar || !d.ficha) return htmlFechasResultados() + msgConsulta('conNoAdmitida');
   const r = pintar(d.ficha);
@@ -6019,6 +6042,16 @@ function htmlFicha(d){
   const resumen = `<p class="consulta-resumen consulta-foco" tabindex="-1">${titulo}</p>`;
   const cabecera = htmlFechasResultados(resumen) || r.cabecera?.(linea) || resumen;
   return `<div class="consulta-deporte"><div class="consulta-ficha">${cabecera}<div class="consulta-cuerpo">${r.cuerpo}</div></div>${htmlPieConsulta(d)}</div>`;
+}
+
+// Un día sin nada, también elegido a mano, ofrece los vecinos con datos.
+function vecinosVacioConsulta(d){
+  if (d.estado !== 'vacio' || !idResultadosConsulta(PUNTUAL.id)) return '';
+  const [antes, despues] = [-1, 1].map(vecinoResultados);
+  const boton = (direccion, v) => botonConsulta('dia', direccion < 0 ? `‹ ${diaVecinoConsulta(v)}` : `${diaVecinoConsulta(v)} ›`,
+    ` data-direccion="${direccion}" data-fecha="${v}" aria-label="${escapeHtml(textoVecino(direccion, v))}"`);
+  const botones = (antes ? boton(-1, antes) : '') + (despues ? boton(1, despues) : '');
+  return (antes === null ? `<p class="consulta-nota">${escapeHtml(t('conSinAnteriores'))}</p>` : '') + (botones ? opcionesConsulta(botones) : '');
 }
 
 // Fuente y licencia, siempre a la vista; en deportes, la hora y Actualizar.
@@ -6430,7 +6463,9 @@ function htmlCabeceraCompeticion(codigo, tipo){
       boton(destino(c).orden, nombreCompeticionCorto(c), c === codigo, 'true')).join('')}</div>` : ''}
     <button type="button" class="dep-cerrar" data-cerrar aria-label="${escapeHtml(t('conCerrar'))}" title="${escapeHtml(t('conCerrar'))}">${ico('x')}</button></div>`;
 }
-const DEPORTES_CAB = { html: '', dia: '', agenda: false };
+// `de`: la competición del día recordado; solo sus resultados lo heredan.
+// `deResultados`: el día salió de una ficha de resultados, no del calendario.
+const DEPORTES_CAB = { html: '', dia: '', de: '', deResultados: false, agenda: false };
 function pintarCabeceraCompeticion(){
   const nav = document.getElementById('competicion-cab');
   if (!nav) return;
@@ -6450,7 +6485,7 @@ function pintarCabeceraCompeticion(){
     if (activa && competicionConsulta()) pintarConsulta({ conservarPlegado: true });
   }
   // Al salir del calendario hay un repintado sin competición: no es dejarla.
-  if (!v && !PASOS.dentro) DEPORTES_CAB.dia = '';
+  if (!v && !PASOS.dentro) Object.assign(DEPORTES_CAB, { dia: '', de: '', deResultados: false });
   if (html === DEPORTES_CAB.html) return;
   const foco = nav.contains(document.activeElement) ? document.activeElement : null;
   const orden = foco?.dataset.orden, zona = foco?.closest('.dep-hermanas') ? '.dep-hermanas' : '.dep-tabs';
@@ -6461,12 +6496,17 @@ function pintarCabeceraCompeticion(){
   if (foco) (nav.querySelector(`${zona} [data-orden="${orden}"]`) || nav.querySelector('.dep-tabs [aria-current]'))?.focus({ preventScroll: true });
 }
 // Cambiar de vista conserva el día: clasificación no tiene fecha, pero se recuerda
-// para la vuelta. Resultados solo sabe de días pasados y de hoy.
+// para la vuelta. Resultados vuelve a un día futuro solo si se llegó a él en
+// Resultados (con ›); del calendario hereda hoy o antes. Los resultados de una
+// hermana abren su propio día: el de LaLiga dejaba la Champions vacía (#398).
 function irACompeticion(orden){
   const s = CALENDARIO, p = PUNTUAL, tipo = orden.slice(0, orden.indexOf(':'));
-  // Sin ficha activa, su fecha es de una visita anterior: vale la recordada.
-  const dia = DEPORTES_CAB.dia = (s.abierto ? s.fecha : p.activa && (p.origen?.fecha || p.fecha)) || DEPORTES_CAB.dia;
-  if (tipo === 'resultados' && fechaValida(dia) && dia <= calHoy()) p.fechaPedida = dia;
+  // Sin ficha activa, su fecha es de una visita anterior: vale la recordada, con
+  // su competición (pasar por la clasificación de una hermana no se la lleva).
+  const propio = s.abierto ? s.fecha : p.activa && (p.origen?.fecha || p.fecha);
+  if (propio) Object.assign(DEPORTES_CAB, { dia: propio, de: vistaCompeticion()?.codigo || '', deResultados: !s.abierto });
+  const dia = DEPORTES_CAB.dia, misma = DEPORTES_CAB.de === orden.slice(orden.indexOf(':') + 1);
+  if (tipo === 'resultados' && misma && fechaValida(dia) && (dia <= calHoy() || DEPORTES_CAB.deResultados)) p.fechaPedida = dia;
   if (tipo === 'calendario') s.diaPedido = dia;
   conPaso(() => {
     if (s.abierto && tipo !== 'calendario') cerrarCalendario(false);
@@ -7106,7 +7146,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=2fce3d2e79')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=5f4c300c7a')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
@@ -10527,8 +10567,10 @@ function renderItemHtml(n, idx){
   const shareBtnHtml = PUEDE_COMPARTIR
     ? `<button class="btn-mini btn-share-item" type="button" data-idx="${idx}" title="${escapeHtml(t('shareTitle'))}" aria-label="${escapeHtml(t('shareTitle'))}">${ico('share-2')}</button>`
     : '';
-  // Otras fuentes siempre disponibles, plegadas dentro de la tarjeta.
+  // Otras fuentes: un «+N» discreto junto al medio despliega la lista bajo
+  // el titular (sin línea propia mientras está plegada).
   let dupsHtml = '';
+  let dupsBtnHtml = '';
   if (n._dupHidden && n._dupHidden.length){
     const otros = n._dupHidden.map(o => {
       return `<div class="dup-item">
@@ -10537,18 +10579,18 @@ function renderItemHtml(n, idx){
       </div>`;
     }).join('');
     const nLabel = n._dupHidden.length;
-    dupsHtml = `<details class="dups-details">
-      <summary>${escapeHtml(t('dupsMore', { n: nLabel }))}</summary>
-      <div class="dups-list">
+    const dupsTxt = escapeHtml(t('dupsMore', { n: nLabel }));
+    dupsBtnHtml = `<button class="btn-dups" type="button" aria-expanded="false" title="${dupsTxt}" aria-label="${dupsTxt}">+${nLabel}</button>`;
+    dupsHtml = `<div class="dups-list" hidden>
         <div style="font-size:.85em;color:var(--muted);margin-bottom:4px;">${escapeHtml(t('dupsTitle'))}</div>
         ${otros}
-      </div>
-    </details>`;
+      </div>`;
   }
 
   return `<article class="noticia${leida ? ' leida' : (vista ? ' vista' : '')}" data-idx="${idx}">
     <div class="cabecera">
       ${medioHtml}
+      ${dupsBtnHtml}
       ${presetBadge}
       ${temaBadge}
       ${fechaHtml}
@@ -10714,6 +10756,16 @@ function wireResultadosDelegation(){
     if (e.target.closest('.btn-info-coincide')){
       e.preventDefault();
       toast(t('coincideEnTexto'), 3200);
+      return;
+    }
+    const dupsBtn = e.target.closest('.btn-dups');
+    if (dupsBtn){
+      e.preventDefault();
+      const lista = dupsBtn.closest('.noticia')?.querySelector('.dups-list');
+      if (lista){
+        lista.hidden = !lista.hidden;
+        dupsBtn.setAttribute('aria-expanded', String(!lista.hidden));
+      }
       return;
     }
     const masBtn = e.target.closest('.btn-mas-item');

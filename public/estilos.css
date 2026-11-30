@@ -1699,32 +1699,18 @@
   .btn-view-settings[aria-expanded="true"] .vs-caret{
     transform: rotate(180deg);
   }
-  .dups-details{
-    margin-top:8px;
-    font-size:.72em;
-  }
-  .dups-details summary{
+  /* «+N» junto al medio: otras fuentes de la misma noticia */
+  .noticia .btn-dups{
+    background:none; border:0; padding:0 2px; margin:0;
+    font:inherit; font-weight:600; color:var(--muted);
     cursor:pointer;
-    color:var(--save);
-    font-weight:600;
-    padding:3px 8px;
-    display:inline-block;
-    border:1px solid var(--save);
-    border-radius:10px;
-    background:var(--save-bg);
-    list-style:none;
-    user-select:none;
   }
-  .dups-details summary::-webkit-details-marker{display:none}
-  .dups-details summary::before{
-    content:'▸ ';
-    display:inline-block;
-    transition:transform .15s;
-  }
-  .dups-details[open] summary::before{content:'▾ '}
-  .dups-details summary:hover{filter:brightness(.95)}
+  .noticia .btn-dups:hover,
+  .noticia .btn-dups:focus-visible,
+  .noticia .btn-dups[aria-expanded="true"]{color:var(--fg); text-decoration:underline}
 
   .dups-list{
+    font-size:.72em;
     margin-top:6px;
     padding:8px 10px;
     border:1px solid var(--border);
