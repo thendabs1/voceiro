@@ -47,7 +47,8 @@ test('consulta sin red: fecha, ficha, atribución y separación de peticiones', 
     fetch: async (url, opciones) => {
       peticiones.push({ url, tiempo, opciones });
       assert.equal(opciones.headers.Origin, undefined);
-      return Response.json(url.endsWith('/games/1') ? muestra('euroliga-juego-E2026-1') : listado());
+      return Response.json(url.endsWith('/games/1') ? muestra('euroliga-juego-E2026-1')
+        : url.includes('/E2025/') ? { data: [], total: 0 } : listado());
     },
   });
   const pedir = async parametros => {
@@ -60,12 +61,40 @@ test('consulta sin red: fecha, ficha, atribución y separación de peticiones', 
   assert.equal(dia.d.fuente, 'EuroLeague Basketball');
   assert.equal(dia.d.licencia, null);
   assert.equal(peticiones[0].url, 'https://api-live.euroleague.net/v2/competitions/E/seasons/E2026/games');
+  // Primer día de la temporada: la anterior está vacía y cierra ese lado.
+  assert.deepEqual([dia.d.ficha.anterior, dia.d.ficha.siguiente], [null, '2026-11-04']);
+  assert.equal(peticiones[1].url, 'https://api-live.euroleague.net/v2/competitions/E/seasons/E2025/games');
   assert.equal((await pedir({ id: 'euroliga:resultados', fecha: '2026-09-24' })).r.headers.get('x-cache'), 'HIT');
   const partido = await pedir({ id: dia.d.ficha.partidos[0].id });
   assert.equal(partido.d.ficha.fuente.nombre, 'EuroLeague Basketball');
-  assert.ok(peticiones[1].tiempo - peticiones[0].tiempo >= 1000);
+  assert.ok(peticiones[2].tiempo - peticiones[1].tiempo >= 1000);
   assert.equal((await pedir({ id: 'euroliga:partido/E2026/1', fecha: '2026-09-24' })).r.status, 400);
+  assert.equal(peticiones.length, 3);
+});
+
+test('Euroliga: la temporada se descarga una vez para todos sus días; julio cruza de temporada y sin fecha abre el último día', async () => {
+  let tiempo = Date.parse('2026-11-07T11:00:00Z');
+  const peticiones = [], cache = new Map();
+  const previa = { data: [{ ...listado().data[0], gameCode: 300, identifier: 'E2025_300', season: { code: 'E2025' }, utcDate: '2026-05-24T16:00:00Z' }], total: 1 };
+  const consultar = crearConsultas({ ahora: () => tiempo,
+    presupuesto: crearPresupuesto({ ahora: () => tiempo, dormir: async ms => { tiempo += ms; } }),
+    abrirCache: async () => ({ match: async req => cache.get(req.url)?.clone(), put: async (req, r) => cache.set(req.url, r) }),
+    fetch: async url => { peticiones.push(url);
+      return Response.json(url.includes('/E2025/') ? previa : url.includes('/E2027/') ? { data: [], total: 0 } : listado()); } });
+  const pedir = async parametros => (await consultar(new URL(`https://voceiro.test/consulta/ficha?${new URLSearchParams(parametros)}`))).json();
+  const hoy = await pedir({ id: 'euroliga:resultados' });
+  assert.deepEqual([hoy.ficha.fecha, hoy.ficha.desplazada, hoy.ficha.anterior, hoy.ficha.siguiente], ['2026-11-06', true, '2026-11-04', null]);
+  const otro = await pedir({ id: 'euroliga:resultados', fecha: '2026-11-04' });
+  assert.equal(otro.ficha.partidos.length > 0, true);
+  // E2027 aún vacía cierra el siguiente; el otro día no repite la temporada.
   assert.equal(peticiones.length, 2);
+  // Fuera de temporada: el anterior es la final de la previa y el siguiente, el estreno.
+  const julio = await pedir({ id: 'euroliga:resultados', fecha: '2026-07-15' });
+  assert.deepEqual([julio.estado, julio.ficha.anterior, julio.ficha.siguiente], ['vacio', '2026-05-24', '2026-09-24']);
+  assert.deepEqual(peticiones.map(u => u.split('/seasons/')[1]), ['E2026/games', 'E2027/games', 'E2025/games']);
+  // La caché de origen guarda solo lo que se lee.
+  const guardada = await cache.get('https://voceiro.invalid/consulta/origen-euroliga/v1/E2026').clone().json();
+  assert.deepEqual(Object.keys(guardada.datos.data[0]).sort(), ['gameCode', 'identifier', 'local', 'played', 'road', 'season', 'utcDate']);
 });
 
 test('con ID manda el ID: texto no cambia la atribución y espn:partido no llega a Euroliga', async () => {

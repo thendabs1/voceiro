@@ -114,6 +114,7 @@ for (const [codigo, grupos] of [['primera',1], ['nba',2], ['f1',2]]) {
 
 test('resultados: programados y finales; marcador sigue local/visitante, no el orden del proveedor', async () => {
   const b = banco({ respuestas: ['espn-resultados-primera','espn-resultados-nba'] });
+  b.avanzar(864e5);   // el día que declara la muestra
   const a = await ficha(b, 'espn:resultados/primera');
   assert.equal(a.d.ficha.partidos[0].estado, 'programado'); assert.equal(a.d.ficha.partidos[0].marcador, null);
   const n = await ficha(b, 'espn:resultados/nba');
@@ -127,11 +128,16 @@ test('resultados por fecha: un GET del día, caché separada y fecha inicial dec
   const anterior=muestra('espn-resultados-primera');
   anterior.day={date:'2026-10-29'};
   const b=banco({respuestas:['espn-resultados-primera',anterior,'espn-resultados-primera']});
+  b.avanzar(864e5);
   const actual=await ficha(b,id);
   assert.equal(actual.d.ficha.fecha,'2026-10-30');
   assert.equal(b.peticiones[0].url.search,'');
+  // Los vecinos salen del índice del propio marcador, sin otra petición.
+  assert.deepEqual([actual.d.ficha.anterior,actual.d.ficha.siguiente,actual.d.ficha.desplazada],['2026-10-26','2026-10-31',undefined]);
   const a=await b.pedir({id,fecha:'2026-10-29'},true);
   assert.equal(a.d.ficha.fecha,'2026-10-29');
+  assert.equal(a.d.estado,'ok');
+  assert.deepEqual([a.d.ficha.anterior,a.d.ficha.siguiente],['2026-10-26','2026-10-30']);
   assert.equal(b.peticiones[1].url.searchParams.get('dates'),'20261029');
   assert.equal((await b.pedir({id,fecha:'2026-10-29'},true)).r.headers.get('x-cache'),'HIT');
   assert.equal((await ficha(b,id)).r.headers.get('x-cache'),'HIT');
@@ -172,12 +178,66 @@ test('ESPN en juego: caché de 60 segundos para resultados y clasificación', as
   const jugando = muestra('espn-resultados-primera');
   jugando.events[0].status.type.state = 'in'; jugando.events[0].competitions[0].status.type.state = 'in';
   const b = banco({ respuestas: [jugando,jugando,'espn-clasificacion-primera'] });
+  b.avanzar(864e5);
   for (const tipo of ['resultados','clasificacion']) {
     const { d, r } = await ficha(b, `espn:${tipo}/primera`);
     assert.equal(r.headers.get('cache-control'), 'public, max-age=60');
     assert.equal(Date.parse(d.caduca) - Date.parse(d.consultado), 60000);
     if (tipo === 'resultados') assert.equal(d.ficha.partidos[0].estado, 'en_juego');
   }
+});
+
+// Marcador mínimo con índice diario (calendarType=day), como el de LaLiga o la NBA.
+const marcadorDia = ({ dias, temporada = 2026, inicio = '2026-06-01T04:00Z', fin = '2027-06-01T03:59Z', dia, eventos = [] }) => ({
+  leagues: [{ calendarType: 'day', calendar: dias.map(d => `${d}T07:00Z`), calendarStartDate: inicio, calendarEndDate: fin, season: { year: temporada } }],
+  ...(dia ? { day: { date: dia } } : {}), events: eventos,
+});
+const eventoESPN = (id, fecha, estado = 'STATUS_FINAL') => ({ id, date: fecha, competitions: [{ date: fecha,
+  status: { type: { name: estado, state: estado === 'STATUS_SCHEDULED' ? 'pre' : 'post', completed: estado !== 'STATUS_SCHEDULED' } },
+  competitors: [{ homeAway: 'home', team: { displayName: 'Local' }, score: '1' }, { homeAway: 'away', team: { displayName: 'Visitante' }, score: '0' }] }] });
+
+test('ESPN sin fecha: el día propio futuro se descarta, abre el último con partidos y caduca a medianoche', async () => {
+  // La muestra declara el 30/10 y el reloj está en el 29/10, sin partidos. Con
+  // `dates`, ESPN no repite el día.
+  const sinDia = () => { const m = muestra('espn-resultados-primera'); delete m.day; return m; };
+  const b = banco({ respuestas: ['espn-resultados-primera', sinDia(), 'espn-resultados-primera', sinDia(), sinDia()] });
+  const { d, r } = await ficha(b, 'espn:resultados/primera');
+  assert.deepEqual(b.peticiones.map(p => p.url.searchParams.get('dates')), [null, '20261026']);
+  assert.deepEqual([d.ficha.fecha, d.ficha.desplazada, d.ficha.anterior, d.ficha.siguiente], ['2026-10-26', true, '2026-10-25', '2026-10-30']);
+  assert.equal(r.headers.get('cache-control'), 'public, max-age=3600');
+  // A las 23:30 UTC la entrada sin fecha no pasa de medianoche; con fecha, sí.
+  b.avanzar(11.5 * 3600e3);
+  assert.equal((await ficha(b, 'espn:resultados/primera')).r.headers.get('cache-control'), 'public, max-age=1800');
+  assert.equal((await b.pedir({ id: 'espn:resultados/primera', fecha: '2026-10-26' }, true)).r.headers.get('cache-control'), 'public, max-age=3600');
+  assert.equal(b.peticiones.length, 5);
+});
+
+test('ESPN: NBA de madrugada conserva la jornada de anoche y cruza de temporada para el día anterior', async () => {
+  const nba = marcadorDia({ dias: ['2026-10-28', '2026-10-29'], temporada: 2027, inicio: '2026-09-30T07:00Z', fin: '2027-06-26T06:59Z',
+    dia: '2026-10-28', eventos: [eventoESPN('401', '2026-10-29T02:00Z')] });
+  const previa = marcadorDia({ dias: ['2026-06-13'], temporada: 2026, inicio: '2025-09-30T07:00Z', fin: '2026-09-30T06:59Z' });
+  const b = banco({ respuestas: [nba, previa] });
+  b.avanzar(-3 * 3600e3);   // 09:00 UTC del 29/10: en Nueva York aún es la noche anterior
+  const { d } = await ficha(b, 'espn:resultados/nba');
+  assert.deepEqual([d.ficha.fecha, d.ficha.desplazada, d.ficha.anterior, d.ficha.siguiente], ['2026-10-28', undefined, '2026-06-13', '2026-10-29']);
+  assert.equal(b.peticiones[1].url.searchParams.get('dates'), '20260929');
+});
+
+test('ESPN: temporada contigua sin publicar cierra el lado; si falla o no hay índice, queda sin comprobar', async () => {
+  const ultimo = marcadorDia({ dias: ['2027-05-23', '2027-05-30'], eventos: [eventoESPN('402', '2027-05-30T19:00Z')] });
+  const misma = marcadorDia({ dias: ['2027-05-23', '2027-05-30'] });
+  let b = banco({ respuestas: [ultimo, misma] });
+  let { d } = await b.pedir({ id: 'espn:resultados/primera', fecha: '2027-05-30' }, true);
+  assert.equal(b.peticiones[1].url.searchParams.get('dates'), '20270602');
+  assert.deepEqual([d.ficha.anterior, d.ficha.siguiente], ['2027-05-23', null]);
+  b = banco({ respuestas: [ultimo, new Error('red')] });
+  ({ d } = await b.pedir({ id: 'espn:resultados/primera', fecha: '2027-05-30' }, true));
+  assert.equal(d.estado, 'ok');
+  assert.deepEqual([d.ficha.anterior, 'siguiente' in d.ficha], ['2027-05-23', false]);
+  // Champions y Copa traen fases, no días: el panel moverá un día civil.
+  b = banco({ respuestas: ['espn-resultados-champions'] });
+  ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '2026-05-06' }, true));
+  assert.deepEqual(['anterior' in d.ficha, 'siguiente' in d.ficha, b.peticiones.length], [false, false, 1]);
 });
 
 test('contexto: homónimos, resumen y Wikidata con licencia enlazada', async () => {

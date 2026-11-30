@@ -169,12 +169,14 @@ function pintarCabeceraCompeticion(){
   if (foco) (nav.querySelector(`${zona} [data-orden="${orden}"]`) || nav.querySelector('.dep-tabs [aria-current]'))?.focus({ preventScroll: true });
 }
 // Cambiar de vista conserva el día: clasificación no tiene fecha, pero se recuerda
-// para la vuelta. Resultados solo sabe de días pasados y de hoy.
+// para la vuelta. Resultados solo sabe de días pasados y de hoy. Los resultados de
+// una hermana abren su propio día: el de LaLiga dejaba la Champions vacía (#398).
 function irACompeticion(orden){
   const s = CALENDARIO, p = PUNTUAL, tipo = orden.slice(0, orden.indexOf(':'));
+  const misma = orden.slice(orden.indexOf(':') + 1) === vistaCompeticion()?.codigo;
   // Sin ficha activa, su fecha es de una visita anterior: vale la recordada.
   const dia = DEPORTES_CAB.dia = (s.abierto ? s.fecha : p.activa && (p.origen?.fecha || p.fecha)) || DEPORTES_CAB.dia;
-  if (tipo === 'resultados' && fechaValida(dia) && dia <= calHoy()) p.fechaPedida = dia;
+  if (tipo === 'resultados' && misma && fechaValida(dia) && dia <= calHoy()) p.fechaPedida = dia;
   if (tipo === 'calendario') s.diaPedido = dia;
   conPaso(() => {
     if (s.abierto && tipo !== 'calendario') cerrarCalendario(false);

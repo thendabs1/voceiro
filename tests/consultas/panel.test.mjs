@@ -105,7 +105,7 @@ test('un código deportivo pide la ficha directamente, sin candidatos', async ()
   })) });
   actualizar('clasificacion:NBA');
   await esperar();
-  assert.deepEqual(pedidas, ['/consulta/ficha?id=espn%3Aclasificacion%2Fnba&idioma=es&v=3']);
+  assert.deepEqual(pedidas, ['/consulta/ficha?id=espn%3Aclasificacion%2Fnba&idioma=es&v=4']);
   assert.equal(panel.hidden, false);
   assert.match(panel.innerHTML, /NBA · 2026-27/);
   assert.match(panel.innerHTML, /data-accion="grupo" data-i="0" aria-pressed="true"/);
@@ -139,13 +139,13 @@ test('un candidato también se elige; la ficha y la vuelta no repiten peticiones
     ? envoltorio('pelicula', { ficha }) : envoltorio('pelicula', { candidatos })) });
   actualizar('pelicula:La infiltrada');
   await esperar();
-  assert.deepEqual(pedidas, ['/consulta?tipo=pelicula&texto=La+infiltrada&idioma=es&v=3']);
+  assert.deepEqual(pedidas, ['/consulta?tipo=pelicula&texto=La+infiltrada&idioma=es&v=4']);
   assert.match(panel.innerHTML, /data-accion="candidato" data-i="0"/);
   assert.match(panel.innerHTML, /<span class="consulta-cand-det">2024<\/span>/);   // el original igual no se repite
   pulsar({ accion: 'candidato', i: '0' });
   await esperar();
   assert.equal(pedidas.length, 2);
-  assert.match(pedidas[1], /^\/consulta\/ficha\?id=tmdb%3Amovie%2F1215185&idioma=es&v=3$/);
+  assert.match(pedidas[1], /^\/consulta\/ficha\?id=tmdb%3Amovie%2F1215185&idioma=es&v=4$/);
   assert.match(panel.innerHTML, /<strong class="consulta-titulo">La infiltrada<\/strong><span class="consulta-linea">2024 · 119 min<\/span>/);
   assert.match(panel.innerHTML, /\/t\/p\/w185\/x\.jpg/);
   assert.match(panel.innerHTML, /Suscripción \(1\)/);
@@ -184,7 +184,7 @@ test('un texto corto espera a que se pida; sin texto, ayuda sin red', async () =
   assert.deepEqual(pedidas, []);
   pulsar({ accion: 'forzar' });
   await esperar();
-  assert.deepEqual(pedidas, ['/consulta?tipo=pelicula&texto=Up&idioma=es&v=3']);
+  assert.deepEqual(pedidas, ['/consulta?tipo=pelicula&texto=Up&idioma=es&v=4']);
   assert.match(panel.innerHTML, /Sin coincidencias para «Up»/);
 });
 
@@ -441,6 +441,62 @@ test('resultados: fecha concreta, día vacío y navegación civil al cambiar de 
   assert.equal(pedidas.length,4);
 });
 
+test('resultados: ‹ › saltan a los días vecinos con datos, un extremo comprobado desactiva y el vacío los ofrece',async()=>{
+  const fichas={
+    '':{fecha:'2026-11-23',desplazada:true,anterior:'2026-11-22',siguiente:'2026-12-08',partidos:[{id:'espn:partido/liga-f/1',inicio:'2026-11-23T19:00Z',estado:'final',local:'A',visitante:'B',marcador:{local:'1',visitante:'0'}}]},
+    '2026-12-08':{fecha:'2026-12-08',anterior:'2026-11-23',siguiente:null,partidos:[]},
+    '2026-12-01':{fecha:'2026-12-01',anterior:'2026-11-23',siguiente:'2026-12-08',partidos:[]},
+    '2026-08-01':{fecha:'2026-08-01',anterior:null,siguiente:'2026-08-29',partidos:[]},
+  };
+  const {panel,pedidas,actualizar,pulsar,elegirFecha}=contexto({responder:ruta=>{
+    const f=fichas[new URL(ruta,BASE).searchParams.get('fecha')||''];
+    return json(envoltorio('resultados',{estado:f.partidos.length?'ok':'vacio',ficha:{competicion:'liga-f',...f}}));
+  }});
+  actualizar('resultados:liga-f'); await esperar();
+  assert.match(panel.innerHTML,/Hoy sin partidos/);
+  assert.match(panel.innerHTML,/data-direccion="-1" data-fecha="2026-11-22" title="Anterior: [^"]*22[^"]*" aria-label="Anterior: [^"]*22/);
+  assert.match(panel.innerHTML,/data-direccion="1" data-fecha="2026-12-08" title="Siguiente: [^"]*8[^"]*"/);
+  pulsar({accion:'dia',direccion:'1',fecha:'2026-12-08'}); await esperar();
+  assert.equal(new URL(pedidas[1],BASE).searchParams.get('fecha'),'2026-12-08');
+  assert.doesNotMatch(panel.innerHTML,/Hoy sin partidos/);
+  // Extremo confirmado: › desactivado; el vacío ofrece el anterior con datos.
+  assert.match(panel.innerHTML,/data-direccion="1" title="No hay días siguientes con datos" aria-label="No hay días siguientes con datos" disabled/);
+  assert.match(panel.innerHTML,/consulta-opciones"><button type="button" data-accion="dia" data-direccion="-1" data-fecha="2026-11-23"[^>]*>‹ [^<]*23/);
+  // Una fecha a mano se respeta aunque esté vacía y ofrece los dos vecinos.
+  elegirFecha('2026-12-01'); await esperar();
+  assert.match(panel.innerHTML,/value="2026-12-01"/);
+  assert.match(panel.innerHTML,/data-fecha="2026-11-23"[^>]*>‹ [\s\S]*data-fecha="2026-12-08"[^>]*>[^<]*8[^<]* ›/);
+  // Sin días anteriores: se dice y se enlaza el siguiente.
+  elegirFecha('2026-08-01'); await esperar();
+  assert.match(panel.innerHTML,/No hay días anteriores con datos<\/p><div class="consulta-opciones"><button[^>]*data-fecha="2026-08-29"/);
+  assert.equal(pedidas.length,4);
+});
+
+test('resultados: sin días vecinos del proveedor, ‹ › siguen moviendo un día civil',async()=>{
+  const {panel,pedidas,actualizar,pulsar}=contexto({responder:ruta=>json(envoltorio('resultados',{estado:'vacio',
+    ficha:{competicion:'champions',fecha:new URL(ruta,BASE).searchParams.get('fecha')||'2026-11-30',partidos:[]}}))});
+  actualizar('resultados:champions'); await esperar();
+  assert.match(panel.innerHTML,/data-direccion="-1" title="Día anterior"/);
+  assert.doesNotMatch(panel.innerHTML,/consulta-opciones/);
+  pulsar({accion:'dia',direccion:'-1'}); await esperar();
+  assert.equal(new URL(pedidas[1],BASE).searchParams.get('fecha'),'2026-11-29');
+});
+
+test('las pestañas de la competición conservan el día; los resultados de una hermana abren el suyo',async()=>{
+  const {ctx,pedidas,actualizar}=contexto({responder:ruta=>json(envoltorio('resultados',{estado:'vacio',
+    ficha:{competicion:new URL(ruta,BASE).searchParams.get('id').split('/')[1],fecha:new URL(ruta,BASE).searchParams.get('fecha')||'2026-11-02',partidos:[]}}))});
+  ctx.aplicarFiltros=()=>actualizar(ctx.$('#buscar').value);
+  ctx.conPaso=f=>f(); ctx.escribirAcceso=o=>{ ctx.$('#buscar').value=o; ctx.aplicarFiltros(); };
+  actualizar('resultados:primera'); await esperar();
+  ctx.api.PUNTUAL.fecha='2026-11-01';
+  ctx.api.irACompeticion('resultados:champions'); await esperar();
+  assert.equal(new URL(pedidas.at(-1),BASE).searchParams.has('fecha'),false);
+  ctx.api.PUNTUAL.fecha='2026-11-01';
+  ctx.api.irACompeticion('clasificacion:champions'); await esperar();
+  ctx.api.irACompeticion('resultados:champions'); await esperar();
+  assert.equal(new URL(pedidas.at(-1),BASE).searchParams.get('fecha'),'2026-11-01');
+});
+
 test('NBA: fecha del proveedor sin deducirla de la madrugada local y sin peticiones adicionales',async()=>{
   const partido={id:'espn:partido/nba/401909905',inicio:'2026-11-02T01:30Z',estado:'final',local:'Warriors',visitante:'Clippers'};
   const {panel,pedidas,actualizar}=contexto({responder:()=>json(envoltorio('resultados',{
@@ -565,7 +621,7 @@ test('partido por identidad va directo al resumen; los vacíos y competiciones a
   const partido=await partidoReal('wnba');
   const {panel,pedidas,actualizar}=contexto({responder:()=>json(envoltorio('partido',{ficha:partido}))});
   actualizar('partido:wnba/401918311'); await esperar();
-  assert.deepEqual(pedidas,['/consulta/ficha?id=espn%3Apartido%2Fwnba%2F401918311&idioma=es&v=3']);
+  assert.deepEqual(pedidas,['/consulta/ficha?id=espn%3Apartido%2Fwnba%2F401918311&idioma=es&v=4']);
   assert.match(panel.innerHTML,/WNBA/);
   actualizar('partido:f1'); assert.equal(pedidas.length,1);
   assert.match(panel.innerHTML,/Elige una competición/); assert.doesNotMatch(panel.innerHTML,/data-valor="f1"/);
@@ -740,7 +796,7 @@ test('la tarjeta abre los resultados de su día, también con esa consulta ya ab
   ctx.aplicarFiltros = () => actualizar(ctx.$('#buscar').value);
   const id = 'espn:resultados/primera';
   ctx.api.abrirResultadosDelDia('primera', '2026-11-02', id); await esperar();
-  assert.deepEqual(pedidas, ['/consulta/ficha?id=espn%3Aresultados%2Fprimera&fecha=2026-11-02&idioma=es&v=3']);
+  assert.deepEqual(pedidas, ['/consulta/ficha?id=espn%3Aresultados%2Fprimera&fecha=2026-11-02&idioma=es&v=4']);
   ctx.api.abrirResultadosDelDia('primera', '2026-11-01', id); await esperar();
   assert.equal(pedidas.length, 2);
   assert.match(pedidas[1], /fecha=2026-11-01/);

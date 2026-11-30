@@ -1,4 +1,6 @@
 import { leerIdMotor, UUID_MOTOR, FUENTES_MOTOR, baseF1, baseMoto, filasF1, filasMoto, claveSesionMoto } from './motor-normalizar.js';
+import { fechaResultadosValida } from './normalizar.js';
+import { diaUTC, vecinosConContiguos, diaPorDefecto } from './dias.js';
 
 const OPENF1 = 'https://api.openf1.org/v1';
 const MOTOGP = 'https://api.pulselive.motogp.com/motogp/v1/results';
@@ -9,6 +11,9 @@ const url = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
 // Un vacío puede dejar de serlo en minutos: guardarlo aquí alargaría el TTL de la ficha.
 const sinDatos = d => Array.isArray(d) ? !d.length : Array.isArray(d?.classification) && !d.classification.length;
 const CATEGORIAS = { motogp: 'MotoGP™', moto2: 'Moto2™', moto3: 'Moto3™' };
+const SESIONES_F1 = /^(Practice [1-3]|Qualifying|Sprint Qualifying|Sprint|Race)$/;
+// Los días que enseña la lista, canceladas incluidas.
+const diasF1 = sesiones => [...new Set(sesiones.map(s => s.date_start?.slice(0, 10)).filter(fechaResultadosValida))].sort();
 
 export function crearMotor({ pedir, ahora, abrirCache }) {
   const enCurso = new Map();
@@ -28,17 +33,37 @@ export function crearMotor({ pedir, ahora, abrirCache }) {
     enCurso.set(direccion, tarea);
     try { return await tarea; } finally { enCurso.delete(direccion); }
   }
-  async function f1(id, fecha) {
-    const year = id.temporada || Number(fecha.slice(0, 4));
+  async function sesionesF1(year) {
     const sesiones = lista(await recurso('openf1', url(`${OPENF1}/sessions`, { year })));
     if (sesiones.some(s => s.year !== year)) throw new Error('OpenF1: temporada distinta');
-    const elegidas = sesiones.filter(s => /^(Practice [1-3]|Qualifying|Sprint Qualifying|Sprint|Race)$/.test(s.session_name)
-      && leerIdMotor(`openf1:sesion/${s.year}/${s.session_key}`)
-      && (id.lista ? s.date_start?.slice(0, 10) === fecha : String(s.session_key) === id.sesion));
+    return sesiones.filter(s => SESIONES_F1.test(s.session_name) && leerIdMotor(`openf1:sesion/${s.year}/${s.session_key}`));
+  }
+  // El índice son las sesiones del año, que ya se piden; al cruzar de año, las del contiguo.
+  async function listaF1(fecha) {
+    const anio = dia => Number(dia.slice(0, 4));
+    // Un año vacío no se guarda en caché: dentro de la consulta se pide una vez.
+    const anios = new Map();
+    const deAnio = y => { if (!anios.has(y)) anios.set(y, sesionesF1(y)); return anios.get(y); };
+    const contiguo = dia => async paso => diasF1(await deAnio(anio(dia) + paso));
+    let dia = fecha || diaUTC(ahora()), desplazada = false, year = anio(dia);
+    let sesiones = await deAnio(year);
+    if (!fecha) {
+      ({ dia, desplazada } = await diaPorDefecto(diasF1(sesiones), dia, contiguo(dia)));
+      if (anio(dia) !== year) { year = anio(dia); sesiones = await deAnio(year); }
+    }
+    const dias = await vecinosConContiguos(diasF1(sesiones), dia, contiguo(dia));
+    const elegidas = sesiones.filter(s => s.date_start?.slice(0, 10) === dia);
     // Fuera de un fin de semana no hace falta pedir los nombres de GP.
     const gps = elegidas.length ? lista(await recurso('openf1', url(`${OPENF1}/meetings`, { year }))) : [];
+    const partidos = elegidas.map(s => baseF1(s, gps.find(g => g.meeting_key === s.meeting_key), ahora()));
+    return { ficha: { competicion: 'f1', temporada: year, fecha: dia, partidos, ...dias, ...(desplazada ? { desplazada } : {}),
+      fuente: FUENTES_MOTOR.openf1 }, vacio: !partidos.length, ttl: 900 };
+  }
+  async function f1(id) {
+    const year = id.temporada;
+    const elegidas = (await sesionesF1(year)).filter(s => String(s.session_key) === id.sesion);
+    const gps = elegidas.length ? lista(await recurso('openf1', url(`${OPENF1}/meetings`, { year }))) : [];
     const bases = elegidas.map(s => baseF1(s, gps.find(g => g.meeting_key === s.meeting_key), ahora()));
-    if (id.lista) return { ficha: { competicion: 'f1', temporada: year, fecha, partidos: bases, fuente: FUENTES_MOTOR.openf1 }, vacio: !bases.length, ttl: 900 };
     if (elegidas.length !== 1) throw new Error('OpenF1: sesión no encontrada');
     const s = elegidas[0], base = bases[0];
     let filas = [];
@@ -90,7 +115,8 @@ export function crearMotor({ pedir, ahora, abrirCache }) {
     const id = leerIdMotor(identificador);
     const proveedor = id?.proveedor || (texto === 'f1' ? 'openf1' : 'motogp');
     const fuente = FUENTES_MOTOR[proveedor];
-    const datos = id ? await (proveedor === 'openf1' ? f1 : moto)(id, fecha || new Date(ahora()).toISOString().slice(0, 10))
+    const datos = id?.lista && proveedor === 'openf1' ? await listaF1(fecha)
+      : id ? await (proveedor === 'openf1' ? f1 : moto)(id, fecha || diaUTC(ahora()))
       : { candidatos: [{ id: `${proveedor}:resultados/${texto}`, titulo: texto, detalle: 'resultados', anio: null, imagen: null, enlace: fuente.url }] };
     return { ...datos, fuente: fuente.nombre, enlace: fuente.url, licencia: { nombre: fuente.licencia, enlace: fuente.licencia_url }, atribucion: fuente.nombre };
   };
