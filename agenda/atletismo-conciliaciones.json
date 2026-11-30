@@ -414,6 +414,42 @@
           "https://atletismorfea.es/calendario/campeonato/european-dna-meeting-short-track-clubes-promocion-mixto-sub-18-sub-16-1"
         ]
       }
+    },
+    {
+      "id": "espana-cross-ssaa-sub18-sub16-2027",
+      "referencias": {
+        "rfea": "69224",
+        "fca": "86664",
+        "fga": "128911"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-11-30",
+        "criterio": "Mismo Campeonato de España de Campo a Través sub-18, sub-16 e inclusivo por selecciones autonómicas, Ribadavia, 23/01/2027. Las fichas FCA y FGA declaran organización RFEA; FCA añade al CSD. «Federacions Autonòmiques Sub 16-18» (FCA) y «por SSAA» (RFEA, FGA) nombran la misma competición por equipos autonómicos; FCA calla la categoría inclusiva. FCA y FGA no publican otra cita de campo a través en Ribadavia ese día. Es la cita del sábado, distinta del individual y por FFAA del 24/01 (69225). Se conserva RFEA, organizadora.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-campo-traves-sub-18-sub-16-e-inclusivo-por-ssaa-0",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-campo-a-traves-sub18-sub16-e-inclusivo-por-ssaa-2027/",
+          "https://fcatletisme.cat/event/campionat-despanya-de-cros-per-federacions-autonomiques-sub-16-18-csd-3/"
+        ]
+      }
+    },
+    {
+      "id": "espana-cross-individual-ffaa-2027",
+      "referencias": {
+        "rfea": "69225",
+        "fca": "86665",
+        "fga": "128913"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-11-30",
+        "criterio": "Mismo Campeonato de España de Campo a Través individual y por federaciones autonómicas, Ribadavia, 24/01/2027. Las fichas FCA y FGA declaran organización RFEA. «Individual i Federacions» (FCA) e «Individual e por FFAA» (FGA) traducen el título RFEA. FCA y FGA no publican otra cita de campo a través en Ribadavia ese día. Es la cita del domingo, distinta de la sub-18/sub-16 por selecciones del 23/01 (69224). Se conserva RFEA, organizadora.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-campo-traves-individual-y-por-ffaa",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-campo-a-traves-individual-e-por-ffaa-2027/",
+          "https://fcatletisme.cat/event/campionat-despanya-de-cros-individual-i-federacions-5/"
+        ]
+      }
     }
   ]
 }
