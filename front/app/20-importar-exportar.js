@@ -69,7 +69,7 @@ function exportarConfig(){
 function importarDesdeFormatoVoceiro(data){
   if (data.acces && typeof data.acces === 'object'){
     ACCES = { ...ACCES_DEF, ...data.acces };
-    if (!I18N[ACCES.lang]) ACCES.lang = 'es';
+    if (!idiomaValido(ACCES.lang)) ACCES.lang = 'es';
     guardarAcces();
   }
 
@@ -107,7 +107,7 @@ function importarDesdeFormatoLector(data){
     if (typeof p.bionic === 'boolean') ACCES.bionic = p.bionic;
     if (typeof p.focus === 'boolean') ACCES.focus = p.focus;
   }
-  if (typeof data.lang === 'string' && I18N[data.lang]) ACCES.lang = data.lang;
+  if (idiomaValido(data.lang)) ACCES.lang = data.lang;
   guardarAcces();
 
   const known = new Set(MEDIOS_UNICOS.map(m => m.dominio));

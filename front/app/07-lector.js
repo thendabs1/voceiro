@@ -190,7 +190,7 @@ function perfilDeVoceiro(){
 function aplicarPerfilEnVoceiro(p){
   const langAntes = ACCES.lang;
   CAMPOS_PERFIL.forEach(k => { if (p[k] !== undefined) ACCES[k] = p[k]; });
-  if (!I18N[ACCES.lang]) ACCES.lang = langAntes;
+  if (!idiomaValido(ACCES.lang)) ACCES.lang = langAntes;
   ACCES.fs = Math.min(LIM.fs.max, Math.max(LIM.fs.min, Number(ACCES.fs) || ACCES_DEF.fs));
   ACCES.actualizado = p.actualizado;
   _firmaPerfilVoceiro = firmaPerfil(ACCES);   // ya sellado: no es un cambio de aquí

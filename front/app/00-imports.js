@@ -35,7 +35,7 @@ import {
   filtrarAvisos, agruparAvisos,
 } from './tiempo/avisos.js';
 
-import { I18N, traducir } from './idiomas/index.js';
+import { I18N, traducir, idiomaValido } from './idiomas/index.js';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
 import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js';
 import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js';
