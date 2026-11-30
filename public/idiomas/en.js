@@ -839,6 +839,7 @@ export default {
   "calFueraHorizonte": "This period is outside the published dates.",
   "calFechaPendiente": "Date to be confirmed",
   "calSinHora": "Time not confirmed",
+  "calMadrugada": "Early hours",
   "calTodoElDia": "All day",
   "calDiaDeN": "Day {n} of {total}",
   "calSinZona": "Local time, time zone not confirmed",

@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=1cf596a51e';
+} from './parser.js?v=0add5b3237';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=1cf596a51e';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=1cf596a51e';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=1cf596a51e';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=1cf596a51e';
-import { comparador } from './busqueda/orden.js?v=1cf596a51e';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=0add5b3237';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=0add5b3237';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=0add5b3237';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=0add5b3237';
+import { comparador } from './busqueda/orden.js?v=0add5b3237';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=1cf596a51e';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=1cf596a51e';
+} from './sync/fusion.js?v=0add5b3237';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=0add5b3237';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=1cf596a51e';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=1cf596a51e';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=0add5b3237';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=0add5b3237';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=1cf596a51e';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=0add5b3237';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=1cf596a51e';
+} from './tiempo/avisos.js?v=0add5b3237';
 
-import { I18N, traducir } from './idiomas/index.js?v=1cf596a51e';
+import { I18N, traducir } from './idiomas/index.js?v=0add5b3237';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=1cf596a51e';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=1cf596a51e';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=1cf596a51e';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=1cf596a51e';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=0add5b3237';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=0add5b3237';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=0add5b3237';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=0add5b3237';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=1cf596a51e';
+import { ADMINISTRACION } from './territorios/administracion.js?v=0add5b3237';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1953,7 +1953,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=1cf596a51e');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=0add5b3237');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -4545,13 +4545,17 @@ function calCita(e, dia = ''){
     ${anulado ? `<p class="cal-aviso">${calEsc(t(anulado))}</p>` : ''}${calDesplegado(e, dia)}</div></article>`;
 }
 // Citas de un día: primero con hora (así llegan de la API) y después, bajo su
-// rótulo, las que no la tienen y los programas.
+// rótulo, las que no la tienen y los programas. En Deportes, lo de antes de las
+// 6:00 va bajo «Madrugada»: es la noche anterior (NBA desde Europa).
 function calCitas(eventos, dia){
-  let rotulo = false;
+  let rotulo = false, madrugada = false;
   return eventos.map(e => {
-    const sinHora = !rotulo && calPresentacion(e) !== 'prolongada' && !calHoraCita(e);
+    const hora = calHoraCita(e), sinHora = !rotulo && calPresentacion(e) !== 'prolongada' && !hora;
     if (sinHora) rotulo = true;
-    return (sinHora ? `<p class="cal-sin-hora">${calEsc(t('calSinHora'))}</p>` : '') + calCita(e, dia);
+    const temprano = !madrugada && calModoDeportes() && hora && hora < '06:00';
+    if (temprano) madrugada = true;
+    return (temprano ? `<p class="cal-sin-hora">${calEsc(t('calMadrugada'))}</p>` : '')
+      + (sinHora ? `<p class="cal-sin-hora">${calEsc(t('calSinHora'))}</p>` : '') + calCita(e, dia);
   }).join('');
 }
 const calDiaLargo = dia => calFecha(dia, { weekday: 'long', month: 'long' });
@@ -4655,19 +4659,40 @@ async function calPedirProgramas(dia){
 }
 // Un GP o rally en su día: las sesiones de ese día en hora local o, si no hay,
 // qué día es. «Todo el día» no vale: un GP son unas horas de varios días.
-function calGpDia(b, dia){
-  const s = CALENDARIO, ficha = s.detalles.get(b.id), lugar = calLugar(b);
-  const sesiones = (ficha?.programa || []).map(p => ({ p, ...extremoVisible(p.programacion?.valor?.cuando?.inicio, s.zona) }))
-    .filter(x => x.fecha === dia).sort((x, y) => (x.hora || '').localeCompare(y.hora || ''));
-  const filas = sesiones.map(({ p, hora }) => {
+// Las categorías que corren juntas (calGruposMotor) van en un bloque, como su
+// barra del mes: sesiones por hora con la pastilla de la suya; título, ficha y
+// resultados, los de la principal.
+function calGpDia(grupo, dia){
+  const s = CALENDARIO, [b] = grupo, varias = grupo.length > 1, lugar = calLugar(b);
+  const sesiones = grupo.flatMap(g => { const ficha = s.detalles.get(g.id); return (ficha?.programa || []).map(p => ({ p, g, ficha, ...extremoVisible(p.programacion?.valor?.cuando?.inicio, s.zona) })); })
+    // Sin hora, detrás, como en calCitas: no parezca la primera del día.
+    .filter(x => x.fecha === dia).sort((x, y) => !x.hora - !y.hora || (x.hora || '').localeCompare(y.hora || ''));
+  const filas = sesiones.map(({ p, g, ficha, hora }) => {
     const anulada = calEstadoAnulado(p.programacion?.valor?.programacion);
-    return `<p class="cal-cita cal-fila${anulada ? ' cal-anulada' : ''}"><span class="cal-hora">${calEsc(hora || '')}</span><span class="cal-cita-cuerpo">${calEsc(calNombreSesion(p, ficha))}${anulada ? ` · ${calEsc(t(anulada))}` : ''}</span></p>`;
+    return `<p class="cal-cita cal-fila${anulada ? ' cal-anulada' : ''}"><span class="cal-hora">${calEsc(hora || '')}</span><span class="cal-cita-cuerpo">${varias ? calPastillasMotor(g) : ''}${calEsc(calNombreSesion(p, ficha))}${anulada ? ` · ${calEsc(t(anulada))}` : ''}</span></p>`;
   }).join('');
-  const nota = ficha === undefined && b.tiene_programa ? t('calCargando') : [calDiaDeN(b, dia), lugar].filter(Boolean).join(' · ');
-  const titulo = [...(b.competiciones || []).map(calNombreCompeticion), calNombreEvento(b)].join(' · ');
-  const destino = dia <= calHoy() && calEmpezada(b) ? destinoResultados(b, dia) : null;
+  // Con una categoría ya cargada y otra en camino, el bloque aún no está completo.
+  const cargando = grupo.some(g => g.tiene_programa && s.detalles.get(g.id) === undefined);
+  const nota = cargando ? t('calCargando') : [calDiaDeN(b, dia), lugar].filter(Boolean).join(' · ');
+  const titulo = varias ? grupo.flatMap(g => (g.competiciones || []).map(c => CAL_MARCAS[c])).filter(Boolean).join(' ') + ' · ' + calNombreEvento(b)
+    : [...(b.competiciones || []).map(calNombreCompeticion), calNombreEvento(b)].join(' · ');
+  const destino = dia <= calHoy() ? grupo.filter(calEmpezada).map(g => destinoResultados(g, dia)).find(Boolean) : null;
   return `<article class="cal-gp"><div class="cal-gp-cab"><h3>${calTituloDesplegable(b, dia, true, titulo)}</h3>${calEnlaceResultados(destino)}</div>
-    ${filas || `<p class="cal-nota">${calEsc(nota)}</p>`}${calDesplegado(b, dia, true)}</article>`;
+    ${filas}${!filas || cargando ? `<p class="cal-nota">${calEsc(nota)}</p>` : ''}${calDesplegado(b, dia, true)}</article>`;
+}
+const calPastillasMotor = g => (g.competiciones || []).filter(c => CAL_MARCAS[c]).map(c =>
+  `<span class="cal-marca cal-dep cal-dep-motor" title="${calEsc(calNombreCompeticion(c))}">${calEsc(CAL_MARCAS[c])}</span> `).join('');
+// Barras de motor de un día por familia (CAL_FAMILIAS_MOTOR), la mayor primero.
+// No se funden (calFundirBarras): cada una conserva su id y pide su ficha.
+function calGruposMotor(barras){
+  const orden = b => CAL_COMPETICIONES.indexOf((b.competiciones || []).find(c => CAL_DEPORTE_DE[c]));
+  const familia = b => CAL_FAMILIAS_MOTOR.findIndex(f => (b.competiciones || []).some(c => f.includes(c)));
+  const grupos = [];
+  for (const b of [...barras].sort((x, y) => orden(x) - orden(y))){
+    const g = familia(b) >= 0 && grupos.find(x => familia(x[0]) === familia(b));
+    if (g) g.push(b); else grupos.push([b]);
+  }
+  return grupos;
 }
 // En Deportes el día va por deporte (FlashScore, SofaScore): cada grupo con
 // las cuentas de sus competiciones (del resumen, sin pedir nada) y, abierto,
@@ -4720,7 +4745,7 @@ function calDiaDeportes(d){
     const id = `cal-grupo-${d.dia}-${k}`, nombre = k === 'otras' ? t('calOtras') : t(CAL_NOMBRES_DEPORTE[k]);
     return `<div class="cal-grupo cal-dep-${k}"><button type="button" class="cal-grupo-cab" data-cal="grupo" data-valor="${d.dia}|${k}" data-abierto="${abierto}" aria-expanded="${abierto}"${abierto ? ` aria-controls="${id}"` : ''}>
       <span class="cal-grupo-nombre">${abierto ? '▾' : '▸'} ${calEsc(nombre)}</span> <span class="cal-grupo-cuentas">${calEsc(cuentas)}</span></button>
-      ${abierto ? `<div id="${id}">${suyas.map(b => calGpDia(b, d.dia)).join('')}${cargada ? calPorCompeticion(propias, d.dia, k, una) : `<p class="cal-nota">${calEsc(t('calCargando'))}</p>`}</div>` : ''}</div>`;
+      ${abierto ? `<div id="${id}">${calGruposMotor(suyas).map(g => calGpDia(g, d.dia)).join('')}${cargada ? calPorCompeticion(propias, d.dia, k, una) : `<p class="cal-nota">${calEsc(t('calCargando'))}</p>`}</div>` : ''}</div>`;
   }).join('');
   const mas = cargada && l.siguiente ? `<div class="cal-paginacion">${calBoton('mas-dia', t('calCargarMas'), d.dia, l.cargando ? 'disabled' : '')}</div>` : '';
   const hoy = calHoy();
@@ -4938,7 +4963,8 @@ function calMesTitulos(dias, rodante = false){
         const muestras = (d?.muestras || []).filter(m => !(m.competiciones || []).some(c => enBarra.has(c)));
         const mas = Math.max(0, (d ? calNDia(d) : 0) - (d?.muestras || []).length);
         // Un día sin partidos sueltos ni barra (un torneo sin programa) conserva su marca.
-        contenido = muestras.map(m => `<span class="cal-mg-chip ${calColor(m)}" title="${calEsc(calNombreEvento(m))}">${calHoraCita(m) ? `<b>${calEsc(calHoraCita(m))}</b> ` : ''}${calEsc(calNombreEvento(m))}</span>`).join('')
+        // Hasta dos líneas: la semana de Deportes crece, y los títulos de atletismo son largos.
+        contenido = muestras.map(m => `<span class="cal-mg-chip cal-mg-chip-dos ${calColor(m)}" title="${calEsc(calNombreEvento(m))}">${calHoraCita(m) ? `<b>${calEsc(calHoraCita(m))}</b> ` : ''}${calEsc(calNombreEvento(m))}</span>`).join('')
           + (mas ? `<span class="cal-mg-mas">${calEsc(t('calMasN', { n: mas }))}</span>` : '')
           || calMarcasHtml(calMarcas(d, CAL_COMPETICIONES).filter(m => !enBarra.has(m.c)));
         detalle = muestras.map(m => calNombreEvento(m));
@@ -4997,8 +5023,18 @@ function calTira(){
   return `<div class="cal-tira">
     ${ancho ? calMesTitulos(dias, rodante) : `<div class="cal-mes" role="group" aria-label="${calEsc(t(s.mesAbierto ? 'calMes' : 'calSemana'))}">${calCabeceraSemana(dias)}${dias.map(dia =>
       calCeldaDia(dia, porDia.get(dia), { otroMes: s.mesAbierto && !rodante && dia.slice(0, 7) !== s.fecha.slice(0, 7), rodante })).join('')}</div>`}
+    ${s.mesAbierto && calModoDeportes() && !ancho ? calLeyendaSiglas(dias, porDia) : ''}
     ${calModoDeportes() ? '' : `<p class="cal-leyenda">${[...CAL_CATEGORIAS, 'otras'].map(c => `<span><span class="cal-punto cal-cat-${c}" aria-hidden="true"></span>${calEsc(calNombreCategoria(c))}</span>`).join('')}</p>`}
     ${s.mesAbierto && calModoDeportes() && !calPartidosEnMes() ? calTemporada(diasMes, rodante) : ''}</div>`;
+}
+// Mes estrecho de Deportes: las siglas de sus celdas («LFE», «FCA») llevan
+// `title`, que en una pantalla táctil no se ve. Debajo, las de ese mes con su
+// nombre (si no es la propia sigla, como NBA).
+function calLeyendaSiglas(dias, porDia){
+  const hay = new Set(dias.flatMap(dia => calMarcas(porDia.get(dia)).map(m => m.c)));
+  const cs = Object.keys(CAL_MARCAS).filter(c => hay.has(c));
+  return cs.length ? `<p class="cal-leyenda cal-leyenda-siglas">${cs.map(c => { const nombre = calNombreCompeticion(c);
+    return `<span><span class="cal-marca cal-dep cal-dep-${CAL_DEPORTE_DE[c]}">${calEsc(CAL_MARCAS[c])}</span>${nombre !== CAL_MARCAS[c] ? calEsc(nombre) : ''}</span>`; }).join('')}</p>` : '';
 }
 // Este mes en deportes (calendario de temporada de la app de F1, SofaScore):
 // por competición, sus GP o torneos con fechas y los partidos publicados. Va
@@ -7151,7 +7187,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=1cf596a51e')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=0add5b3237')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
