@@ -322,9 +322,10 @@ class Coincidencias(unittest.TestCase):
         rfea = self.cita('rfea', 'Campeonato de España de Campo a Través individual y por FFAA', 'Ribadavia')
         fga = self.cita('fga', 'Campionato de España de Campo a Través Individual e por FFAA 2027', 'Ribadavia')
         self.assertEqual((c.comparar(fga, rfea)['estado'], c.comparar(fga, rfea)['nombre']), ('automatica', 1.0))
+        # La «i» catalana tampoco es la edición I (con los sinónimos, el par es automático).
         fca = self.cita('fca', 'Campionat d’Espanya de Cros Individual i Federacions', 'Ribadavia (Ourense)')
         r = c.comparar(fca, rfea)
-        self.assertEqual((r['estado'], r['motivos']), ('revisar', ['nombre insuficientemente coincidente']))
+        self.assertEqual((r['estado'], r['motivos']), ('automatica', []))
         # La conjunción compartida sigue contando: este par queda justo en el umbral de 0,90.
         a = self.cita('fga', 'Meeting Internacional de Atletismo Pista Cubierta Saltos y Lanzamientos Concello Lugo', 'Lugo')
         self.assertEqual(c.comparar(a, {**a, 'nombre': a['nombre'].replace('Internacional', 'International')},
@@ -515,6 +516,110 @@ class Coincidencias(unittest.TestCase):
         self.assertIn('San Martiño', texto)
         self.assertIn('Ourense', texto)
         self.assertIn(revision.marcador(clave), texto)
+
+
+class Vetos(unittest.TestCase):
+    """Edades y provincias contradictorias, fuera de `comparar` para no tocar la huella."""
+    REVISAR = {'estado': 'revisar', 'enlace_directo': False, 'nombre': 0.7}
+
+    def cita(self, fuente, nombre, sede, dia='2027-01-16'):
+        e = entrada(fuente, fuente, nombre=nombre, inicio=dia, fin=dia, lugar={'nombre': sede})['eventos'][0]
+        return {**e, 'fuente': fuente}
+
+    def test_edades_explicitas(self):
+        for nombre, esperadas in (('Clubs Promoció Mixt ST (sub18 i sub16)', {18, 16}), ('Cros Sub 16-18 (CSD)', {16, 18}),
+                                  ('Cross sub-18, sub-16 e inclusivo por SSAA', {18, 16}), ('Cross sub-18/16', {18, 16}),
+                                  ('U20 Championships', {20}), ('41è Campionat de Catalunya Sub18 ST', {18}),
+                                  ('Cursa 5 km', set()), ('10K Ciutat', set()), ('Liga 2026/27', set()), ('Cursa 10000 m', set())):
+            with self.subTest(nombre=nombre):
+                self.assertEqual(c.edades(nombre), esperadas)
+
+    def test_vetan_edades_y_provincias_de_los_issues(self):
+        casos = [
+            # #382 y #383: DNA de clubes en Zaragoza, otra categoría.
+            (self.cita('fca', 'European DNA Meeting Clubs Sub20 Mixt ST', 'Zaragoza'),
+             self.cita('rfea', 'European DNA Meeting Short Track - Clubes Promoción Mixto (sub-18 sub-16)', 'Zaragoza (i)'),
+             'edades diferentes'),
+            (self.cita('fca', 'European DNA Meeting Clubs Promoció Mixt ST (sub18 i sub16)', 'Zaragoza'),
+             self.cita('rfea', 'European DNA Meeting Short Track sub-20 por Clubes mixto', 'Zaragoza (i)'),
+             'edades diferentes'),
+            # #380: Catalunya frente a la Comunidad Valenciana.
+            (self.cita('fca', 'Campionat de Catalunya Sub23 ST', 'Sabadell (Pista Coberta de Catalunya Carme Valero)', '2027-01-23'),
+             self.cita('rfea', 'Campeonato Autonomico Sub23 Short Track Comunidad Valenciana', 'Valencia (i)', '2027-01-23'),
+             'provincias diferentes'),
+            # #346 y #381: San Silvestres del mismo día.
+            (self.cita('fga', 'San Silvestre Vigo 2026', 'Vigo', '2026-12-31'),
+             self.cita('rfea', 'San Silvestre Eldense', 'Elda', '2026-12-31'), 'provincias diferentes'),
+            (self.cita('fga', 'San Silvestre de Santiago 2026', 'Santiago de Compostela', '2026-12-31'),
+             self.cita('rfea', 'San Silvestre Eldense', 'Elda', '2026-12-31'), 'provincias diferentes'),
+        ]
+        for a, b, motivo in casos:
+            with self.subTest(a=a['nombre'], b=b['nombre']):
+                comparacion = c.comparar(a, b)
+                # `comparar` no cambia: decide quien llama.
+                self.assertEqual(comparacion['estado'], 'revisar')
+                self.assertEqual(c.contradiccion(a, b, comparacion), motivo)
+
+    def test_no_vetan_sedes_sin_municipio_ni_otro_pais(self):
+        elda = self.cita('rfea', 'San Silvestre Eldense', 'Elda')
+        for sede in ('a designar', 'Lérida', '', 'Expourense', 'Valencia (VEN)'):
+            with self.subTest(sede=sede):
+                self.assertIsNone(c.contradiccion(self.cita('fca', 'Cursa', sede), elda, self.REVISAR))
+        self.assertIsNone(c.contradiccion(self.cita('fca', 'Cursa', 'Lérida'), self.cita('rfea', 'Cursa', 'Lleida'),
+                                          self.REVISAR))
+        # «Les» es un municipio de Lleida: no se pierde como clave vacía.
+        self.assertIsNone(c.contradiccion(self.cita('fca', 'Cursa', 'Les'), self.cita('rfea', 'Cursa', 'Lleida'),
+                                          self.REVISAR))
+        self.assertEqual(c.contradiccion(self.cita('fca', 'Cursa', 'Les'), self.cita('rfea', 'Cursa', 'Valencia'),
+                                         self.REVISAR), 'provincias diferentes')
+
+    def test_no_vetan_nombre_casi_igual_enlace_ni_distancias(self):
+        vigo = self.cita('fga', 'San Silvestre 2026', 'Vigo', '2026-12-31')
+        elda = self.cita('rfea', 'San Silvestre', 'Elda', '2026-12-31')
+        comparacion = c.comparar(vigo, elda)
+        self.assertEqual((comparacion['estado'], comparacion['nombre']), ('revisar', 1.0))
+        self.assertIsNone(c.contradiccion(vigo, elda, comparacion))
+        self.assertIsNone(c.contradiccion(vigo, elda, {**self.REVISAR, 'enlace_directo': True}))
+        for x, y in (('Cursa 5 km', 'Cursa 5000 m'), ('10K Lugo', '10000 m Lugo'), ('Liga 2026/27', 'Liga 2026/2027')):
+            with self.subTest(x=x):
+                self.assertIsNone(c.contradiccion(self.cita('fga', x, 'Lugo'), self.cita('rfea', y, 'Lugo'), self.REVISAR))
+
+    def test_incidencias_callan_el_par_vetado_salvo_en_una_identidad_compartida(self):
+        n = atletismo.importar(None, entrada('fga', 'vigo', nombre='San Silvestre Vigo 2026', lugar={'nombre': 'Vigo'}), AHORA)
+        n = atletismo.importar(n, entrada('rfea', 'elda', nombre='San Silvestre Eldense', lugar={'nombre': 'Elda'}), AHORA)
+        self.assertEqual(len(publicacion.proyectar(n)['eventos']), 2)
+        self.assertEqual(c.incidencias(n), [])
+        r = [r for r in n['referencias'].values() if r['tipo_externo'] == 'competicion']
+        r[1]['destino'] = r[0]['destino']
+        aviso, = c.incidencias(n)
+        self.assertEqual(aviso['motivo'], 'sedes diferentes o incompletas')
+
+    def test_un_candidato_vetado_no_bloquea_como_tercero(self):
+        n = atletismo.importar(None, entrada('rfea', 'rfea', nombre='Campeonato de España de Campo a Través sub-18 por FFAA',
+                                             lugar={'nombre': 'Ribadavia'}), AHORA)
+        n = atletismo.importar(n, entrada('fca', 'fca', nombre='Campionat d’Espanya de Cros Sub20 per Federacions',
+                                          lugar={'nombre': 'Ribadavia (Ourense)'}), AHORA)
+        fga = entrada('fga', 'fga', nombre='Campionato de España de Campo a Través Sub18 por FFAA',
+                      lugar={'nombre': 'Ribadavia'})['eventos']
+        decision = c.decidir_lote(n, 'fga', fga)['fga']
+        self.assertEqual((decision['estado'], decision['cita']['fuente']), ('automatica', 'rfea'))
+        with patch.object(c, 'contradiccion', return_value=None):
+            self.assertEqual(c.decidir_lote(n, 'fga', fga)['fga']['estado'], 'revisar')
+
+    def test_sinonimos_de_selecciones_autonomicas(self):
+        rfea = self.cita('rfea', 'Campeonato de España de Campo a Través individual y por FFAA', 'Ribadavia', '2027-01-24')
+        fga = self.cita('fga', 'Campionato de España de Campo a Través Individual e por FFAA 2027', 'Ribadavia', '2027-01-24')
+        fca = self.cita('fca', 'Campionat d’Espanya de Cros Individual i Federacions', 'Ribadavia (Ourense)', '2027-01-24')
+        for otra in (rfea, fga):
+            self.assertEqual((c.comparar(fca, otra)['estado'], c.comparar(fca, otra)['nombre']), ('automatica', 1.0))
+        # El 23/01, FCA calla «inclusivo» y añade «CSD»: sigue en revisión.
+        fca = self.cita('fca', 'Campionat d’Espanya de Cros per Federacions Autonòmiques Sub 16-18 (CSD)',
+                        'Ribadavia (Ourense)', '2027-01-23')
+        rfea = self.cita('rfea', 'Campeonato de España de Campo a Través sub-18, sub-16 e inclusivo por SSAA',
+                         'Ribadavia', '2027-01-23')
+        self.assertEqual((c.comparar(fca, rfea)['estado'], c.comparar(fca, rfea)['nombre']), ('revisar', 0.8235))
+        for nombre in ('Campeonato de España por Federación', 'Campeonato de España por Selecciones Autonómicas'):
+            self.assertNotIn('ffaa', c.nombre_comparable(nombre))
 
 
 class Issues(unittest.TestCase):

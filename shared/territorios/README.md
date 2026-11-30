@@ -125,6 +125,11 @@ frontera sin recintos cartografiados no ofrecen otro destino. También queda
 pendiente sin cobertura, con provincia incompatible o con denominación contradictoria.
 Los solapes y coordenadas incompatibles no eligen un destino por orden.
 El nombre solo detecta contradicciones: nunca encuentra el municipio.
+`Catalogo.provincias_disjuntas(a, b)` aplica la misma regla a dos literales y
+solo responde sí o no: sí cuando ambos son nombres exactos de municipios (con
+las formas de `_formas`) y no comparten provincia. Un homónimo aporta todas sus
+provincias; un exónimo, una instalación o «a designar» callan. Lo usa el veto
+de coincidencias de atletismo.
 
 Las coordenadas Kulturklik son del municipio; no localizan el recinto ni sirven
 para medir distancia al evento. La referencia Galdakao `48/183`, cuyo punto cae
