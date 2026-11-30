@@ -1228,7 +1228,8 @@ function calMesTitulos(dias, rodante = false){
         const muestras = (d?.muestras || []).filter(m => !(m.competiciones || []).some(c => enBarra.has(c)));
         const mas = Math.max(0, (d ? calNDia(d) : 0) - (d?.muestras || []).length);
         // Un día sin partidos sueltos ni barra (un torneo sin programa) conserva su marca.
-        contenido = muestras.map(m => `<span class="cal-mg-chip ${calColor(m)}" title="${calEsc(calNombreEvento(m))}">${calHoraCita(m) ? `<b>${calEsc(calHoraCita(m))}</b> ` : ''}${calEsc(calNombreEvento(m))}</span>`).join('')
+        // Hasta dos líneas: la semana de Deportes crece, y los títulos de atletismo son largos.
+        contenido = muestras.map(m => `<span class="cal-mg-chip cal-mg-chip-dos ${calColor(m)}" title="${calEsc(calNombreEvento(m))}">${calHoraCita(m) ? `<b>${calEsc(calHoraCita(m))}</b> ` : ''}${calEsc(calNombreEvento(m))}</span>`).join('')
           + (mas ? `<span class="cal-mg-mas">${calEsc(t('calMasN', { n: mas }))}</span>` : '')
           || calMarcasHtml(calMarcas(d, CAL_COMPETICIONES).filter(m => !enBarra.has(m.c)));
         detalle = muestras.map(m => calNombreEvento(m));
@@ -1287,8 +1288,18 @@ function calTira(){
   return `<div class="cal-tira">
     ${ancho ? calMesTitulos(dias, rodante) : `<div class="cal-mes" role="group" aria-label="${calEsc(t(s.mesAbierto ? 'calMes' : 'calSemana'))}">${calCabeceraSemana(dias)}${dias.map(dia =>
       calCeldaDia(dia, porDia.get(dia), { otroMes: s.mesAbierto && !rodante && dia.slice(0, 7) !== s.fecha.slice(0, 7), rodante })).join('')}</div>`}
+    ${s.mesAbierto && calModoDeportes() && !ancho ? calLeyendaSiglas(dias, porDia) : ''}
     ${calModoDeportes() ? '' : `<p class="cal-leyenda">${[...CAL_CATEGORIAS, 'otras'].map(c => `<span><span class="cal-punto cal-cat-${c}" aria-hidden="true"></span>${calEsc(calNombreCategoria(c))}</span>`).join('')}</p>`}
     ${s.mesAbierto && calModoDeportes() && !calPartidosEnMes() ? calTemporada(diasMes, rodante) : ''}</div>`;
+}
+// Mes estrecho de Deportes: las siglas de sus celdas («LFE», «FCA») llevan
+// `title`, que en una pantalla táctil no se ve. Debajo, las de ese mes con su
+// nombre (si no es la propia sigla, como NBA).
+function calLeyendaSiglas(dias, porDia){
+  const hay = new Set(dias.flatMap(dia => calMarcas(porDia.get(dia)).map(m => m.c)));
+  const cs = Object.keys(CAL_MARCAS).filter(c => hay.has(c));
+  return cs.length ? `<p class="cal-leyenda cal-leyenda-siglas">${cs.map(c => { const nombre = calNombreCompeticion(c);
+    return `<span><span class="cal-marca cal-dep cal-dep-${CAL_DEPORTE_DE[c]}">${calEsc(CAL_MARCAS[c])}</span>${nombre !== CAL_MARCAS[c] ? calEsc(nombre) : ''}</span>`; }).join('')}</p>` : '';
 }
 // Este mes en deportes (calendario de temporada de la app de F1, SofaScore):
 // por competición, sus GP o torneos con fechas y los partidos publicados. Va

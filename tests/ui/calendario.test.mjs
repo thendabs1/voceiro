@@ -509,7 +509,8 @@ test('Deportes abre el mes con marcas por competición y «Este mes en deportes�
   // Pasadas cinco, el «+N» que el CSS solo enseña en móvil.
   const seis = ['f1', 'motogp', 'primera', 'segunda', 'nba', 'atp'].map(x => ({ c: x, texto: x, nombre: x }));
   assert.match(c.api.calMarcasHtml(seis), /<span class="cal-marcas-mas">\+1<\/span>/);
-  assert.doesNotMatch(html, /cal-leyenda/);
+  // Sin la leyenda de puntos de la agenda (la de siglas es otra).
+  assert.doesNotMatch(html, /<p class="cal-leyenda">/);
   // El bloque: partidos por liga, programación parcial y los torneos (cuatro y «y 2 más»).
   assert.match(html, /aria-expanded="true">▾ Próximas semanas en deportes/);
   assert.match(html, /data-valor="f1"[^>]*>F1<\/button>[\s\S]*?GP de México/);
@@ -941,6 +942,29 @@ test('mes de Deportes: las categorías de un mismo fin de semana comparten barra
   assert.match(c.api.calContenido(), /data-cal="dia" data-valor="2026-10-31" class="cal-mg-barra/);
 });
 
+test('mes de Deportes estrecho: leyenda con las siglas de ese mes; en ancho y en la agenda, no', async () => {
+  const c = contexto();
+  c.panel.clientWidth = 360;
+  c.hoy = '2026-10-26';
+  await c.deportes();
+  const siglas = () => (c.api.calContenido().match(/<p class="cal-leyenda cal-leyenda-siglas">[\s\S]*?<\/p>/)?.[0].match(/cal-marca[^>]*>[^<]+/g) || []).map(x => x.split('>')[1]);
+  // Las del mes en el orden de las pastillas: F1 y NBA (el 27), ATP y WTA.
+  assert.deepEqual(siglas(), ['F1', 'NBA', 'ATP', 'WTA']);
+  assert.match(c.api.calContenido(), /<span class="cal-marca cal-dep cal-dep-baloncesto">NBA<\/span>/);
+  c.panel.clientWidth = 1000;
+  assert.deepEqual(siglas(), []);
+  // Con el mes plegado (la semana), tampoco.
+  c.panel.clientWidth = 360;
+  await c.click('mes');
+  assert.equal(c.api.s.mesAbierto, false);
+  assert.deepEqual(siglas(), []);
+  const agenda = contexto();
+  agenda.panel.clientWidth = 360;
+  await agenda.abrir();
+  await agenda.click('mes');
+  assert.doesNotMatch(agenda.api.calContenido(), /cal-leyenda-siglas/);
+});
+
 test('mes de Deportes con una o dos competiciones: sus partidos en cada día, y lo no publicado rayado', async () => {
   const c = contexto();
   c.panel.clientWidth = 1000;
@@ -957,7 +981,8 @@ test('mes de Deportes con una o dos competiciones: sus partidos en cada día, y 
   c.api.s.meta.colecciones = [{ coleccion: 'nba', estado: 'activa', calendario_completo: false, unidades: [{ fin: '2026-11-08' }, { fin: '2026-11-11' }] }];
   let html = c.api.calContenido();
   const dia = html.match(/data-valor="2026-10-27"[\s\S]*?<\/button>/)[0];
-  assert.match(dia, /<span class="cal-mg-chip cal-cat-cultura" title="A2026-10-27"><b>18:00<\/b> A2026-10-27<\/span><span class="cal-mg-chip cal-cat-otras" title="B2026-10-27">B2026-10-27<\/span>/);
+  // Hasta dos líneas (atletismo): la semana de Deportes crece; la agenda sigue en una.
+  assert.match(dia, /<span class="cal-mg-chip cal-mg-chip-dos cal-cat-cultura" title="A2026-10-27"><b>18:00<\/b> A2026-10-27<\/span><span class="cal-mg-chip cal-mg-chip-dos cal-cat-otras" title="B2026-10-27">B2026-10-27<\/span>/);
   assert.match(dia, /<span class="cal-mg-mas">\+23 más<\/span><\/button>/);
   assert.doesNotMatch(dia, /cal-marca/);
   // Más allá del último día publicado (11-11), el día sin nada va rayado y con su nota; el que tiene algo, no.
