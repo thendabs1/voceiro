@@ -192,8 +192,26 @@ class FormulaFIAOficial(unittest.TestCase):
             self.assertIsNone(inicio['hora_local'])
         carrera = next(s for s in lusail['programa'] if s['agenda']['tipo_sesion'] == 'Feature Race')
         self.assertEqual(carrera['programacion']['valor']['cuando']['inicio']['fecha'], '2026-11-29')
+        # Sin hora, libres antes que clasificación el mismo día: el orden del fin de semana, no el del id.
+        for gp in ('Qatar', 'Abu Dhabi'):
+            e = next(e for e in p['eventos'] if gp in e['nombres']['und'])
+            self.assertEqual([s['agenda']['tipo_sesion'] for s in e['programa']],
+                             ['Practice', 'Qualifying', 'Sprint Race', 'Feature Race'], gp)
         self.assertFalse(n['resultados'])
         self.assertFalse(n['participaciones'])
+
+    def test_orden_de_sesiones_del_mismo_dia_por_serie_y_variantes(self):
+        orden = lambda *tipos: sorted(tipos, key=publicacion.orden_sesion)
+        self.assertEqual(orden('Qualifying', 'Sprint', 'FP3'), ['FP3', 'Sprint', 'Qualifying'])  # F1 con sprint
+        self.assertEqual(orden('SPR', 'Q2', 'FP2', 'Q1'), ['FP2', 'Q1', 'Q2', 'SPR'])  # Sábado de MotoGP
+        self.assertEqual(orden('RAC', 'WUP'), ['WUP', 'RAC'])
+        self.assertEqual(orden('Feature Race 2', 'Qualifying B', 'Practice', 'Feature Race 1', 'Qualifying A'),
+                         ['Practice', 'Qualifying A', 'Qualifying B', 'Feature Race 1', 'Feature Race 2'])
+        self.assertEqual(orden('Group B - Qualifying', 'Group A - Qualifying', 'Practice'),  # Viernes de F3
+                         ['Practice', 'Group A - Qualifying', 'Group B - Qualifying'])
+        # Lo desconocido (atletismo), detrás y sin romper el orden: queda el id.
+        self.assertEqual(publicacion.orden_sesion('final'), publicacion.orden_sesion(None))
+        self.assertGreater(publicacion.orden_sesion('final'), publicacion.orden_sesion('Feature Race 2'))
 
     def test_f2_y_f3_son_fuentes_propias_aunque_compartan_gp_de_f1(self):
         f2 = oficial_fia.importar(None, fia(), OBSERVADO, proveedor='formula2')
