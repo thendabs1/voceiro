@@ -181,8 +181,10 @@ function renderItemHtml(n, idx){
   const shareBtnHtml = PUEDE_COMPARTIR
     ? `<button class="btn-mini btn-share-item" type="button" data-idx="${idx}" title="${escapeHtml(t('shareTitle'))}" aria-label="${escapeHtml(t('shareTitle'))}">${ico('share-2')}</button>`
     : '';
-  // Otras fuentes siempre disponibles, plegadas dentro de la tarjeta.
+  // Otras fuentes: un «+N» discreto junto al medio despliega la lista bajo
+  // el titular (sin línea propia mientras está plegada).
   let dupsHtml = '';
+  let dupsBtnHtml = '';
   if (n._dupHidden && n._dupHidden.length){
     const otros = n._dupHidden.map(o => {
       return `<div class="dup-item">
@@ -191,18 +193,18 @@ function renderItemHtml(n, idx){
       </div>`;
     }).join('');
     const nLabel = n._dupHidden.length;
-    dupsHtml = `<details class="dups-details">
-      <summary>${escapeHtml(t('dupsMore', { n: nLabel }))}</summary>
-      <div class="dups-list">
+    const dupsTxt = escapeHtml(t('dupsMore', { n: nLabel }));
+    dupsBtnHtml = `<button class="btn-dups" type="button" aria-expanded="false" title="${dupsTxt}" aria-label="${dupsTxt}">+${nLabel}</button>`;
+    dupsHtml = `<div class="dups-list" hidden>
         <div style="font-size:.85em;color:var(--muted);margin-bottom:4px;">${escapeHtml(t('dupsTitle'))}</div>
         ${otros}
-      </div>
-    </details>`;
+      </div>`;
   }
 
   return `<article class="noticia${leida ? ' leida' : (vista ? ' vista' : '')}" data-idx="${idx}">
     <div class="cabecera">
       ${medioHtml}
+      ${dupsBtnHtml}
       ${presetBadge}
       ${temaBadge}
       ${fechaHtml}
@@ -368,6 +370,16 @@ function wireResultadosDelegation(){
     if (e.target.closest('.btn-info-coincide')){
       e.preventDefault();
       toast(t('coincideEnTexto'), 3200);
+      return;
+    }
+    const dupsBtn = e.target.closest('.btn-dups');
+    if (dupsBtn){
+      e.preventDefault();
+      const lista = dupsBtn.closest('.noticia')?.querySelector('.dups-list');
+      if (lista){
+        lista.hidden = !lista.hidden;
+        dupsBtn.setAttribute('aria-expanded', String(!lista.hidden));
+      }
       return;
     }
     const masBtn = e.target.closest('.btn-mas-item');
