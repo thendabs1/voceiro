@@ -7,6 +7,16 @@ const notaFechaMotor = id => idResultadosMotorValido(id)
 const CONDICIONES_MOTOR = { retirada: 'conMotorRetirada', 'no salió': 'conMotorNoSalio', descalificado: 'conMotorDescalificado',
   'no clasificado': 'conMotorNoClasificado' };
 const condicionMotor = c => Object.hasOwn(CONDICIONES_MOTOR, c) ? t(CONDICIONES_MOTOR[c]) : c || '';
+// Nombres como en el calendario (shared/calendario/nombres.js): el GP por su
+// lugar, sin patrocinio; la sesión por su código. MotoGP ya trae el código;
+// OpenF1, uno de estos nombres (el worker no admite otros). Lo desconocido, tal cual.
+const CODIGOS_SESION_F1 = { 'Practice 1': 'FP1', 'Practice 2': 'FP2', 'Practice 3': 'FP3', Qualifying: 'Qualifying',
+  'Sprint Qualifying': 'Sprint Q', Sprint: 'Sprint', Race: 'Race' };
+const nombreGpMotor = gp => gp?.nombre ? calNombre({ nombres: nombresEvento({ und: gp.nombre }) || { und: gp.nombre } }) : '';
+function nombreSesionMotor(p){
+  const nombre = p.sesion?.nombre || '', traducida = nombresSesion(p.competicion === 'f1' ? CODIGOS_SESION_F1[nombre] : nombre);
+  return traducida ? calNombre({ nombres: traducida }) : nombre;
+}
 
 function fichaSesionMotor(f){
   const valor = v => escapeHtml(v ?? '—');
@@ -17,7 +27,7 @@ function fichaSesionMotor(f){
   const filas = f.filas || [];
   const cols = ['conMotorPosicion', 'conMotorDorsal', 'conMotorPiloto', 'conColEquipo', 'conMotorVueltasCol',
     f.competicion === 'f1' ? 'conMotorTiempoSegundos' : 'conMotorTiempo', f.competicion === 'f1' ? 'conMotorDiferenciaSegundos' : 'conMotorDiferencia', 'conColPts', 'conMotorCondicion'];
-  return { titulo: [f.gp?.nombre, f.sesion?.nombre].filter(Boolean).join(' · '),
+  return { titulo: [nombreGpMotor(f.gp), nombreSesionMotor(f)].filter(Boolean).join(' · '),
     linea: [f.categoria, f.temporada, fechaPartidoConsulta(f.inicio), estadoTextoPartido(f.estado)].filter(Boolean).join(' · '),
     cuerpo: filas.length ? `<div class="consulta-tabla-scroll"><table class="consulta-tabla consulta-motor"><thead><tr>${cols.map(c => `<th scope="col">${escapeHtml(t(c).split('|')[0])}</th>`).join('')}</tr></thead><tbody>${filas.map(r => `<tr${claseMarcada(casaEquipo(r.piloto) || casaEquipo(r.equipo))}>
       <td>${valor(r.posicion)}</td><td>${valor(r.dorsal)}</td><td>${r.piloto == null ? '—' : equipoConsulta(r.piloto)}</td><td>${valor(r.equipo)}</td>
@@ -33,8 +43,8 @@ function resultadosMotor(f){
     grupos.get(clave).push(p);
   }
   return { titulo: CONSULTA_DEPORTES[f.competicion] || f.competicion, linea: tn('conMotorSesiones', f.partidos?.length || 0),
-    cuerpo: [...grupos.values()].map(lista => `<section>${lista[0].gp?.nombre ? `<p class="consulta-sub">${escapeHtml(lista[0].gp.nombre)}</p>` : ''}<ul class="consulta-lista">${lista.map(p => `<li>${
-      idSesionMotorValido(p.id) ? botonConsulta('partido', p.sesion?.nombre || t('conMotorSesion'), ` data-id="${escapeHtml(p.id)}"`) : escapeHtml(p.sesion?.nombre || t('conMotorSesion'))
+    cuerpo: [...grupos.values()].map(lista => `<section>${lista[0].gp?.nombre ? `<p class="consulta-sub">${escapeHtml(nombreGpMotor(lista[0].gp))}</p>` : ''}<ul class="consulta-lista">${lista.map(p => `<li>${
+      idSesionMotorValido(p.id) ? botonConsulta('partido', nombreSesionMotor(p) || t('conMotorSesion'), ` data-id="${escapeHtml(p.id)}"`) : escapeHtml(nombreSesionMotor(p) || t('conMotorSesion'))
     } <span class="consulta-estado">${escapeHtml([fechaPartidoConsulta(p.inicio), p.estado === 'desconocido' ? '' : estadoTextoPartido(p.estado)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('') };
 }
 
