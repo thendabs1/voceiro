@@ -15,7 +15,8 @@ const encuentros = d => d.events.flatMap(t => t.groupings.flatMap(g => g.competi
 const lista = (circuito, fecha) => normalizarTenis(muestra(circuito), circuito, fecha);
 const idLista = circuito => `espn:resultados/${circuito}`;
 
-function banco({ respuestas = [muestra('atp')], maxDiario = 1000 } = {}) {
+// `porPeticion`: milisegundos que tarda cada respuesta del origen.
+function banco({ respuestas = [muestra('atp')], maxDiario = 1000, porPeticion = 0 } = {}) {
   let tiempo = Date.parse('2026-11-05T12:00Z');
   const cache = new Map(), peticiones = [];
   const ahora = () => tiempo;
@@ -25,6 +26,7 @@ function banco({ respuestas = [muestra('atp')], maxDiario = 1000 } = {}) {
       put: async (req, r) => { cache.set(req.url, r.clone()); } }),
     fetch: async (url, opciones) => {
       peticiones.push({ url, opciones });
+      tiempo += porPeticion;
       assert.equal(opciones.headers.Origin, undefined);
       assert.equal(opciones.headers['User-Agent'], 'Voceiro/1.0 (+https://thendabs1.github.io/voceiro/; consultas puntuales)');
       assert.ok(respuestas.length, 'petición de origen imprevista');
@@ -219,6 +221,24 @@ test('tenis: un candidato sin encuentros no basta; más de tres cargas dejan el 
   const { d } = await b.pedir({ id: idLista('atp'), fecha: '2026-11-10' });
   assert.deepEqual(fechas(b), ['20261110', '20261109', '20261108', '20261107', '20270102']);
   assert.deepEqual([d.estado, 'anterior' in d.ficha, d.ficha.siguiente], ['ok', false, null]);
+  // Sin fecha y hoy vacío, la búsqueda del día por defecto es la del anterior: no se repite.
+  const sin = banco({ respuestas: [marcadorTenis({ calendario }), ...Array(3).fill(marcadorTenis({ calendario })), marcadorTenis({ temporada: 2027 })] });
+  sin.avanzar(Date.parse('2026-11-10T12:00Z') - Date.parse('2026-11-05T12:00Z'));
+  const v = (await sin.pedir({ id: idLista('atp') })).d.ficha;
+  assert.deepEqual(fechas(sin), ['20261110', '20261109', '20261108', '20261107', '20270102']);
+  assert.deepEqual([v.fecha, 'anterior' in v, v.siguiente], ['2026-11-10', false, null]);
+});
+
+test('tenis: las cargas de los vecinos no alargan la caducidad del marcador en juego', async () => {
+  const calendario = ['2026-11-09', '2026-11-10', '2026-11-11'];
+  const hoy = marcadorTenis({ dias: ['2026-11-10'], calendario });
+  encuentros(hoy)[0].status.type.name = 'STATUS_IN_PROGRESS';
+  const b = banco({ porPeticion: 7000, respuestas: [hoy, marcadorTenis({ dias: ['2026-11-09'], calendario }),
+    marcadorTenis({ dias: ['2026-11-11'], calendario })] });
+  const { d, r } = await b.pedir({ id: idLista('atp'), fecha: '2026-11-10' });
+  assert.deepEqual([d.ficha.anterior, d.ficha.siguiente], ['2026-11-09', '2026-11-11']);
+  // El origen caduca 60 s después de llegar (+7 s); los vecinos llegan a +21 s.
+  assert.equal(r.headers.get('cache-control'), 'public, max-age=46');
 });
 
 // El panel se ejecuta con sus módulos reales y un DOM mínimo, sin navegador ni red.

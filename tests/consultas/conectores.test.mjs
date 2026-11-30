@@ -269,6 +269,13 @@ test('Copa sin fecha: el último día con partidos del mes, nunca el futuro, y �
   assert.deepEqual([otro.d.ficha.anterior, otro.d.ficha.siguiente, b.peticiones.length], ['2026-11-12', '2026-11-18', 4]);
 });
 
+test('Copa: dos días del mismo mes pedidos a la vez comparten la descarga del índice', async () => {
+  const b = banco({ respuestas: [diaESPN('2026-11-13'), diaESPN('2026-11-18'), mesESPN(['2026-11-10', '2026-11-12', '2026-11-13', '2026-11-18', '2026-11-24'])] });
+  const [a, c] = await Promise.all(['2026-11-13', '2026-11-18'].map(fecha => b.pedir({ id: 'espn:resultados/copa-del-rey', fecha }, true)));
+  assert.deepEqual([a.d.ficha.anterior, a.d.ficha.siguiente, c.d.ficha.anterior, c.d.ficha.siguiente], ['2026-11-12', '2026-11-18', '2026-11-13', '2026-11-24']);
+  assert.deepEqual(parametro(b, 'limit').filter(Boolean), ['1000']);
+});
+
 test('Champions y Copa: los meses vacíos se recorren hasta seis; más allá el lado se cierra y un fallo lo deja sin comprobar', async () => {
   // Copa: de la previa de septiembre a la final de abril hay cuatro meses vacíos.
   let b = banco({ respuestas: [diaESPN('2026-09-26'), mesESPN(['2026-09-26', '2026-09-27']), ...Array(4).fill(mesESPN([])), mesESPN(['2026-04-18'])] });
@@ -281,6 +288,13 @@ test('Champions y Copa: los meses vacíos se recorren hasta seis; más allá el 
   b = banco({ respuestas: [diaESPN('2026-09-08'), mesESPN(['2026-09-08', '2026-09-09']), ...Array(6).fill(mesESPN([]))] });
   ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '2026-09-08' }, true));
   assert.deepEqual([d.ficha.anterior, d.ficha.siguiente, b.peticiones.length], [null, '2026-09-09', 8]);
+  // Los años 0-99 no se leen como 1900-1999, y tras diciembre de 9999 no hay meses.
+  b = banco({ respuestas: [diaESPN('0099-11-15'), mesESPN(['0099-11-02', '0099-11-28']), diaESPN('9999-12-15'), mesESPN(['9999-12-01'])] });
+  ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '0099-11-15' }, true));
+  assert.deepEqual([d.ficha.anterior, d.ficha.siguiente], ['0099-11-02', '0099-11-28']);
+  ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '9999-12-15' }, true));
+  assert.deepEqual([d.ficha.anterior, d.ficha.siguiente], ['9999-12-01', null]);
+  assert.deepEqual(parametro(b, 'dates'), ['00991115', '009911', '99991215', '999912']);
   // Si el índice falla, ‹ › siguen moviendo un día civil.
   b = banco({ respuestas: [diaESPN('2026-09-08'), new Error('red')] });
   ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '2026-09-08' }, true));
