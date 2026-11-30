@@ -219,7 +219,9 @@ function pintarConsulta({ conservarPlegado = false } = {}){
   pintarCabeceraCompeticion();
   // El foco solo se mueve tras un toque en el panel, nunca al llegar datos de lo que se escribe.
   // Mientras carga no: la ficha repinta el panel y el foco se perdería.
-  const destino = PUNTUAL.enfocar && PUNTUAL.estado !== 'cargando' && el.querySelector(PUNTUAL.enfocar);
+  let destino = PUNTUAL.enfocar && PUNTUAL.estado !== 'cargando' && el.querySelector(PUNTUAL.enfocar);
+  // Al llegar al último día con datos su flecha se desactiva: el foco pasa a la fecha.
+  if (destino?.disabled && !PUNTUAL.cargandoFecha && destino.dataset?.accion === 'dia') destino = el.querySelector('[data-fecha-resultados]');
   if (destino && !destino.disabled){ PUNTUAL.enfocar = ''; destino.focus(); }
 }
 

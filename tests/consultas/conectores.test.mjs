@@ -223,6 +223,17 @@ test('ESPN: NBA de madrugada conserva la jornada de anoche y cruza de temporada 
   assert.equal(b.peticiones[1].url.searchParams.get('dates'), '20260929');
 });
 
+test('ESPN sin fecha entre temporadas: abre el último partido de la anterior sin volver a pedir la actual', async () => {
+  const actual = marcadorDia({ dias: ['2026-08-15', '2026-08-22'], dia: '2026-08-15' });
+  const previa = dia => marcadorDia({ dias: ['2026-05-17', '2026-05-24'], temporada: 2025, inicio: '2025-06-01T04:00Z', fin: '2026-06-01T03:59Z',
+    eventos: dia ? [eventoESPN('403', `${dia}T19:00Z`)] : [] });
+  const b = banco({ respuestas: [actual, previa(), previa('2026-05-24')] });
+  b.avanzar(Date.parse('2026-07-10T12:00:00Z') - Date.parse('2026-10-29T12:00:00Z'));
+  const { d } = await ficha(b, 'espn:resultados/primera');
+  assert.deepEqual(b.peticiones.map(p => p.url.searchParams.get('dates')), [null, '20260531', '20260524']);
+  assert.deepEqual([d.ficha.fecha, d.ficha.desplazada, d.ficha.anterior, d.ficha.siguiente], ['2026-05-24', true, '2026-05-17', '2026-08-15']);
+});
+
 test('ESPN: temporada contigua sin publicar cierra el lado; si falla o no hay índice, queda sin comprobar', async () => {
   const ultimo = marcadorDia({ dias: ['2027-05-23', '2027-05-30'], eventos: [eventoESPN('402', '2027-05-30T19:00Z')] });
   const misma = marcadorDia({ dias: ['2027-05-23', '2027-05-30'] });

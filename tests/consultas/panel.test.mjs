@@ -495,6 +495,32 @@ test('las pestañas de la competición conservan el día; los resultados de una 
   ctx.api.irACompeticion('clasificacion:champions'); await esperar();
   ctx.api.irACompeticion('resultados:champions'); await esperar();
   assert.equal(new URL(pedidas.at(-1),BASE).searchParams.get('fecha'),'2026-11-01');
+  // Pasar por la clasificación de una hermana no le lleva el día.
+  ctx.api.irACompeticion('resultados:primera'); await esperar();
+  ctx.api.PUNTUAL.fecha='2026-10-31';
+  ctx.api.irACompeticion('clasificacion:segunda'); await esperar();
+  ctx.api.irACompeticion('resultados:segunda'); await esperar();
+  assert.equal(new URL(pedidas.at(-1),BASE).searchParams.has('fecha'),false);
+});
+
+test('al llegar al último día con datos, su flecha se desactiva y el foco pasa a la fecha',async()=>{
+  const {ctx,panel,actualizar,pulsar}=contexto({responder:ruta=>{
+    const ultima=new URL(ruta,BASE).searchParams.has('fecha');
+    return json(envoltorio('resultados',{estado:'vacio',ficha:{competicion:'wnba',fecha:ultima?'2026-10-31':'2026-10-29',
+      anterior:'2026-10-29',siguiente:ultima?null:'2026-10-31',partidos:[]}}));
+  }});
+  let foco='';
+  panel.querySelector=sel=>{
+    if(sel==='.consulta-ficha') return panel.ficha;
+    if(sel==='[data-fecha-resultados]') return {disabled:false,dataset:{},focus(){foco='fecha';}};
+    const dir=/data-direccion="(-?1)"/.exec(sel)?.[1];
+    const boton=dir&&panel.innerHTML.match(new RegExp(`<button[^>]*data-direccion="${dir}"[^>]*>`))?.[0];
+    return boton?{disabled:boton.includes(' disabled'),dataset:{accion:'dia'},focus(){foco=dir;}}:null;
+  };
+  actualizar('resultados:wnba'); await esperar();
+  pulsar({accion:'dia',direccion:'1',fecha:'2026-10-31'}); await esperar();
+  assert.equal(ctx.api.PUNTUAL.fecha,'2026-10-31');
+  assert.deepEqual([foco,ctx.api.PUNTUAL.enfocar],['fecha','']);
 });
 
 test('NBA: fecha del proveedor sin deducirla de la madrugada local y sin peticiones adicionales',async()=>{

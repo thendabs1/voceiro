@@ -138,7 +138,8 @@ function htmlCabeceraCompeticion(codigo, tipo){
       boton(destino(c).orden, nombreCompeticionCorto(c), c === codigo, 'true')).join('')}</div>` : ''}
     <button type="button" class="dep-cerrar" data-cerrar aria-label="${escapeHtml(t('conCerrar'))}" title="${escapeHtml(t('conCerrar'))}">${ico('x')}</button></div>`;
 }
-const DEPORTES_CAB = { html: '', dia: '', agenda: false };
+// `de`: la competición del día recordado; solo sus resultados lo heredan.
+const DEPORTES_CAB = { html: '', dia: '', de: '', agenda: false };
 function pintarCabeceraCompeticion(){
   const nav = document.getElementById('competicion-cab');
   if (!nav) return;
@@ -158,7 +159,7 @@ function pintarCabeceraCompeticion(){
     if (activa && competicionConsulta()) pintarConsulta({ conservarPlegado: true });
   }
   // Al salir del calendario hay un repintado sin competición: no es dejarla.
-  if (!v && !PASOS.dentro) DEPORTES_CAB.dia = '';
+  if (!v && !PASOS.dentro) Object.assign(DEPORTES_CAB, { dia: '', de: '' });
   if (html === DEPORTES_CAB.html) return;
   const foco = nav.contains(document.activeElement) ? document.activeElement : null;
   const orden = foco?.dataset.orden, zona = foco?.closest('.dep-hermanas') ? '.dep-hermanas' : '.dep-tabs';
@@ -173,9 +174,11 @@ function pintarCabeceraCompeticion(){
 // una hermana abren su propio día: el de LaLiga dejaba la Champions vacía (#398).
 function irACompeticion(orden){
   const s = CALENDARIO, p = PUNTUAL, tipo = orden.slice(0, orden.indexOf(':'));
-  const misma = orden.slice(orden.indexOf(':') + 1) === vistaCompeticion()?.codigo;
-  // Sin ficha activa, su fecha es de una visita anterior: vale la recordada.
-  const dia = DEPORTES_CAB.dia = (s.abierto ? s.fecha : p.activa && (p.origen?.fecha || p.fecha)) || DEPORTES_CAB.dia;
+  // Sin ficha activa, su fecha es de una visita anterior: vale la recordada, con
+  // su competición (pasar por la clasificación de una hermana no se la lleva).
+  const propio = s.abierto ? s.fecha : p.activa && (p.origen?.fecha || p.fecha);
+  if (propio) Object.assign(DEPORTES_CAB, { dia: propio, de: vistaCompeticion()?.codigo || '' });
+  const dia = DEPORTES_CAB.dia, misma = DEPORTES_CAB.de === orden.slice(orden.indexOf(':') + 1);
   if (tipo === 'resultados' && misma && fechaValida(dia) && dia <= calHoy()) p.fechaPedida = dia;
   if (tipo === 'calendario') s.diaPedido = dia;
   conPaso(() => {

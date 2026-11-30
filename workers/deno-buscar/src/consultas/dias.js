@@ -32,5 +32,5 @@ export async function diaPorDefecto(dias, hoy, contiguo) {
   return anterior ? { dia: anterior, desplazada: true } : { dia: hoy, desplazada: false };
 }
 
-// La respuesta sin fecha vale hasta que cambia el día de referencia (UTC).
-export const hastaMedianoche = ms => Math.max(1, Math.ceil((Date.parse(diaUTC(ms + 864e5)) - ms) / 1000));
+// La respuesta sin fecha vale hasta que cambia su día de referencia (UTC).
+export const medianocheSiguiente = ms => Date.parse(diaUTC(ms + 864e5));

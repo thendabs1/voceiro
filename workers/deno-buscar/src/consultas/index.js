@@ -6,7 +6,7 @@ import { FUENTE_EUROLIGA, urlJuegoEuroliga, partidoEuroliga, crearEuroliga } fro
 import { crearMotor } from './motor.js';
 import { leerIdMotor, FUENTES_MOTOR } from './motor-normalizar.js';
 import { crearPresupuestoMotor } from './presupuesto-motor.js';
-import { diaUTC, vecinosConContiguos, diaPorDefecto, hastaMedianoche } from './dias.js';
+import { diaUTC, vecinosConContiguos, diaPorDefecto, medianocheSiguiente } from './dias.js';
 
 const DIA = 86400;
 const IDIOMAS = new Set(['es', 'gl', 'ca', 'eu', 'en']);
@@ -99,28 +99,33 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
   function indiceESPN(d) {
     const l = d.leagues?.[0];
     if (l?.calendarType !== 'day' || !Array.isArray(l.calendar)) return null;
-    const borde = (x, paso) => typeof x === 'string' && normalizar.fechaResultadosValida(x.slice(0, 10)) ? sumarDia(x.slice(0, 10), paso) : null;
+    const dia = x => typeof x === 'string' && normalizar.fechaResultadosValida(x.slice(0, 10)) ? x.slice(0, 10) : null;
+    const [desde, hasta] = [dia(l.calendarStartDate), dia(l.calendarEndDate)];
     return { dias: [...new Set(l.calendar.filter(x => typeof x === 'string').map(x => x.slice(0, 10))
       .filter(normalizar.fechaResultadosValida))].sort(), temporada: l.season?.year ?? null,
-    antes: borde(l.calendarStartDate, -1), despues: borde(l.calendarEndDate, 1) };
+    desde, hasta, antes: desde && sumarDia(desde, -1), despues: hasta && sumarDia(hasta, 1) };
   }
   async function resultadosESPN(codigo, recurso, fecha) {
+    const hoy = diaUTC(ahora()), vistos = [];
+    const indiceDe = d => { const i = indiceESPN(d); if (i) vistos.push(i); return i; };
     const marcador = async dia => {
       const d = await pedir('espn', dia ? url(recurso, { dates: dia.replaceAll('-', '') }) : recurso);
       if (!Array.isArray(d.events)) throw fallo('ESPN: marcador no válido');
       if (dia && d.day?.date && d.day.date !== dia) throw fallo('ESPN: fecha distinta de la solicitada');
       return d;
     };
-    // La temporada contigua sale del día anterior a su inicio o posterior a su final.
-    // Si ESPN devuelve la misma, no hay otra publicada.
+    // La temporada contigua sale del día anterior a su inicio o posterior a su final;
+    // la que ya se vio en esta consulta no se pide otra vez. Si ESPN devuelve la
+    // misma, no hay otra publicada.
     const contigua = indice => async paso => {
       const dia = paso < 0 ? indice.antes : indice.despues;
-      const otro = dia ? indiceESPN(await marcador(dia)) : null;
+      if (!dia) return undefined;
+      const otro = vistos.find(i => i.desde && i.hasta && i.desde <= dia && dia <= i.hasta) || indiceDe(await marcador(dia));
       return otro ? otro.temporada === indice.temporada ? [] : otro.dias : undefined;
     };
-    let scoreboard = await marcador(fecha), indice = indiceESPN(scoreboard), dia = fecha, desplazada = false;
+    let scoreboard = await marcador(fecha), indice = indiceDe(scoreboard), dia = fecha, desplazada = false;
     if (!fecha) {
-      const hoy = diaUTC(ahora()), propio = normalizar.fechaResultadosValida(scoreboard.day?.date) ? scoreboard.day.date : null;
+      const propio = normalizar.fechaResultadosValida(scoreboard.day?.date) ? scoreboard.day.date : null;
       // El día de ESPN vale si no es futuro y tiene partidos: de madrugada en Europa
       // conserva la jornada de anoche de la NBA.
       if (!indice || (propio && propio <= hoy && scoreboard.events.length)) {
@@ -128,7 +133,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
         desplazada = Boolean(indice && dia < hoy && !indice.dias.includes(hoy));
       } else {
         ({ dia, desplazada } = await diaPorDefecto(indice.dias, hoy, contigua(indice)));
-        scoreboard = await marcador(dia); indice = indiceESPN(scoreboard);
+        scoreboard = await marcador(dia); indice = indiceDe(scoreboard);
       }
     }
     const partidos = normalizar.resultados(scoreboard, codigo, dia);
@@ -302,11 +307,13 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       if (enCurso.has(req.url)) return (await enCurso.get(req.url)).clone();
       const produccion = (async () => {
         try {
+          const inicio = ahora();
           const { ttl: propio = tipo === 'pelicula' || tipo === 'serie' ? DIA : tipo === 'clasificacion' || tipo === 'resultados' || tipo === 'partido' ? 900 : 7 * DIA,
             vacio = false, ...datos } = await producir(tipo, texto, id, idioma, fecha);
-          // Sin fecha, la lista es la de hoy o la del último día con datos: caduca al cambiar el día.
-          const ttl = tipo === 'resultados' && !fecha ? Math.min(propio, hastaMedianoche(ahora())) : propio;
-          const cuerpo = { ...base, ...datos, caduca: new Date(ahora() + ttl * 1000).toISOString() };
+          // Sin fecha, la lista es la del día en que empezó la consulta: no pasa de su
+          // medianoche, aunque las esperas del proveedor la crucen (entonces no se guarda).
+          const ttl = tipo === 'resultados' && !fecha ? Math.min(propio, Math.floor((medianocheSiguiente(inicio) - ahora()) / 1000)) : propio;
+          const cuerpo = { ...base, ...datos, caduca: new Date(ahora() + Math.max(ttl, 0) * 1000).toISOString() };
           if (cuerpo.ficha?.fuente) {
             const f = cuerpo.ficha.fuente;
             Object.assign(cuerpo, { fuente: f.nombre, enlace: f.url, atribucion: f.nombre,
@@ -314,7 +321,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
           }
           if (vacio || (!cuerpo.ficha && !cuerpo.candidatos.length)) cuerpo.estado = 'vacio';
           const r = responder(cuerpo, 200, ttl);
-          await cache.put(req, r.clone()).catch(() => {});
+          if (ttl > 0) await cache.put(req, r.clone()).catch(() => {});
           return r;
         } catch (e) {
           return responder({ ...base, estado: 'no_disponible', incompleto: true, motivo: String(e.message).slice(0, 160) }, 200);

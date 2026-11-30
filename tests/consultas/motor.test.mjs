@@ -146,6 +146,15 @@ test('F1 sin fecha: hoy sin sesiones abre el último día con ellas; en enero, e
   assert.deepEqual(enero.peticiones.map(u => `${u.pathname}?${u.searchParams}`), ['/v1/sessions?year=2027', '/v1/sessions?year=2026', '/v1/meetings?year=2026']);
 });
 
+test('F1 sin fecha que cruza medianoche por la espera entre peticiones no se guarda con el día de ayer', async () => {
+  const b = banco();
+  b.avanzar(Date.parse('2026-11-06T23:59:59.500Z') - Date.parse('2026-11-06T12:00:00Z'));
+  const a = await b.pedir('openf1:resultados/f1');
+  assert.ok(b.pausas.length && Date.parse(a.d.consultado) < Date.parse('2026-11-07T00:00:00Z'));
+  assert.equal(a.r.headers.get('cache-control'), 'no-store');
+  assert.equal((await b.pedir('openf1:resultados/f1')).r.headers.get('x-cache'), null);
+});
+
 test('F1: detalle frío cuesta 4 GET y clasificación conserva las tres tandas', async () => {
   const b = banco(); const { d } = await b.pedir('openf1:sesion/2026/11400');
   assert.equal(b.peticiones.length, 4); assert.equal(d.estado, 'ok');
