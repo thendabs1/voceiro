@@ -688,7 +688,9 @@ test('en Deportes, el motor del mismo fin de semana va en un bloque: sesiones po
   assert.deepEqual([...html.matchAll(/data-cal="ver-resultados" data-valor="([^"]+)"/g)].map(m => m[1]), ['f1']);
   // Cada categoría pide su ficha, y su carrera no sale además como cita.
   assert.deepEqual(c.pedidas.filter(u => u.pathname.startsWith('/calendario/eventos/')).map(u => decodeURIComponent(u.pathname.slice(20))).sort(), ['GP de México', 'Ronda de México']);
-  assert.doesNotMatch(html, /<article class="cal-cita/);
+  assert.doesNotMatch(html, /<article class="cal-cita/);  // Si una ficha aún no ha llegado (la de F1 ya estaba de otro día), el bloque lo dice.
+  c.api.s.detalles.set('Ronda de México', undefined);
+  assert.match(diaDeportes(c, '2026-10-31'), /13:30<\/span>[\s\S]*?<p class="cal-nota">Cargando calendario…<\/p><\/article>/);
 });
 
 test('en Deportes, si falla la ficha de una categoría del bloque, su carrera sale como cita suelta', async () => {

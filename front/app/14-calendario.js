@@ -957,13 +957,14 @@ function calGpDia(grupo, dia){
     const anulada = calEstadoAnulado(p.programacion?.valor?.programacion);
     return `<p class="cal-cita cal-fila${anulada ? ' cal-anulada' : ''}"><span class="cal-hora">${calEsc(hora || '')}</span><span class="cal-cita-cuerpo">${varias ? calPastillasMotor(g) : ''}${calEsc(calNombreSesion(p, ficha))}${anulada ? ` · ${calEsc(t(anulada))}` : ''}</span></p>`;
   }).join('');
+  // Con una categoría ya cargada y otra en camino, el bloque aún no está completo.
   const cargando = grupo.some(g => g.tiene_programa && s.detalles.get(g.id) === undefined);
   const nota = cargando ? t('calCargando') : [calDiaDeN(b, dia), lugar].filter(Boolean).join(' · ');
   const titulo = varias ? grupo.flatMap(g => (g.competiciones || []).map(c => CAL_MARCAS[c])).filter(Boolean).join(' ') + ' · ' + calNombreEvento(b)
     : [...(b.competiciones || []).map(calNombreCompeticion), calNombreEvento(b)].join(' · ');
   const destino = dia <= calHoy() ? grupo.filter(calEmpezada).map(g => destinoResultados(g, dia)).find(Boolean) : null;
   return `<article class="cal-gp"><div class="cal-gp-cab"><h3>${calTituloDesplegable(b, dia, true, titulo)}</h3>${calEnlaceResultados(destino)}</div>
-    ${filas || `<p class="cal-nota">${calEsc(nota)}</p>`}${calDesplegado(b, dia, true)}</article>`;
+    ${filas}${!filas || cargando ? `<p class="cal-nota">${calEsc(nota)}</p>` : ''}${calDesplegado(b, dia, true)}</article>`;
 }
 const calPastillasMotor = g => (g.competiciones || []).filter(c => CAL_MARCAS[c]).map(c =>
   `<span class="cal-marca cal-dep cal-dep-motor" title="${calEsc(calNombreCompeticion(c))}">${calEsc(CAL_MARCAS[c])}</span> `).join('');
