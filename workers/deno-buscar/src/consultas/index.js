@@ -150,9 +150,13 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
   // con partidos del marcador del mes (`dates=AAAAMM`), en caché de origen. Hay meses
   // vacíos dentro de la temporada (Copa, noviembre de 2025) y hasta cuatro seguidos en
   // verano, así que cada lado recorre hasta seis meses.
-  const POR_MES = new Set(['champions', 'copa-del-rey']), MESES = 6;
+  const POR_MES = new Set(['champions', 'copa-del-rey']), MESES = 6, mesesEnCurso = new Map();
   const mesDe = dia => dia.slice(0, 7).replace('-', '');
-  const sumarMes = (mes, paso) => mesDe(new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(4)) - 1 + paso, 1)).toISOString());
+  // Sin Date.UTC, que lee los años 0-99 como 1900-1999. Fuera de 0000-9999, null.
+  const sumarMes = (mes, paso) => {
+    const n = Number(mes.slice(0, 4)) * 12 + Number(mes.slice(4)) - 1 + paso;
+    return n < 0 || n >= 120000 ? null : String(Math.floor(n / 12)).padStart(4, '0') + String(n % 12 + 1).padStart(2, '0');
+  };
   async function diasDelMes(codigo, recurso, mes) {
     const req = new Request(`https://voceiro.invalid/consulta/origen-espn-mes/v1/${codigo}/${mes}`), cache = await abrirCache();
     const hit = await cache.match(req);
@@ -160,19 +164,26 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       const datos = await hit.json();
       if (datos.caduca > ahora()) return datos.dias;
     }
-    const d = await pedir('espn', url(recurso, { dates: mes, limit: '1000' }));
-    if (!Array.isArray(d.events)) throw fallo('ESPN: marcador no válido');
-    const dias = [...new Set(d.events.map(e => typeof e?.date === 'string' ? e.date.slice(0, 10) : null)
-      .filter(normalizar.fechaResultadosValida))].sort();
-    // Un mes pasado ya no cambia; el actual y los futuros ganan partidos con los sorteos.
-    const ttl = mes < mesDe(diaUTC(ahora())) ? DIA : 3600;
-    await cache.put(req, Response.json({ dias, caduca: ahora() + ttl * 1000 })).catch(() => {});
-    return dias;
+    // Las consultas simultáneas del mismo mes comparten la descarga.
+    if (mesesEnCurso.has(req.url)) return mesesEnCurso.get(req.url);
+    const trabajo = (async () => {
+      const d = await pedir('espn', url(recurso, { dates: mes, limit: '1000' }));
+      if (!Array.isArray(d.events)) throw fallo('ESPN: marcador no válido');
+      const dias = [...new Set(d.events.map(e => typeof e?.date === 'string' ? e.date.slice(0, 10) : null)
+        .filter(normalizar.fechaResultadosValida))].sort();
+      // Un mes pasado ya no cambia; el actual y los futuros ganan partidos con los sorteos.
+      const ttl = mes < mesDe(diaUTC(ahora())) ? DIA : 3600;
+      await cache.put(req, Response.json({ dias, caduca: ahora() + ttl * 1000 })).catch(() => {});
+      return dias;
+    })();
+    mesesEnCurso.set(req.url, trabajo);
+    try { return await trabajo; } finally { mesesEnCurso.delete(req.url); }
   }
   async function resultadosPorMes(codigo, recurso, fecha) {
     const meses = new Map();
     const periodo = dia => paso => {
       const mes = sumarMes(mesDe(dia), paso);
+      if (!mes) return [];
       if (!meses.has(mes)) meses.set(mes, diasDelMes(codigo, recurso, mes));
       return meses.get(mes);
     };

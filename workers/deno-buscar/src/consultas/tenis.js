@@ -85,7 +85,7 @@ export function crearTenis({ pedir, abrirCache, ahora }) {
     const hit = await cache.match(req);
     if (hit) {
       const datos = await hit.json(), ttl = Math.floor((datos.caduca - ahora()) / 1000);
-      if (ttl > 0) return { ficha: datos.ficha, indice: datos.indice, ttl };
+      if (ttl > 0) return { ficha: datos.ficha, indice: datos.indice, ttl, caduca: datos.caduca };
     }
     if (enCurso.has(req.url)) return enCurso.get(req.url);
     const trabajo = (async () => {
@@ -93,8 +93,9 @@ export function crearTenis({ pedir, abrirCache, ahora }) {
       const ficha = normalizarTenis(d, circuito, fecha), indice = indiceTenis(d);
       const ttl = ficha.partidos.some(p => p.estado === 'en_juego') ? 60
         : ficha.partidos.some(p => p.estado === 'programado') || !ficha.partidos.length ? 900 : 3600;
-      await cache.put(req, Response.json({ ficha, indice, caduca: ahora() + ttl * 1000 })).catch(() => {});
-      return { ficha, indice, ttl };
+      const caduca = ahora() + ttl * 1000;
+      await cache.put(req, Response.json({ ficha, indice, caduca })).catch(() => {});
+      return { ficha, indice, ttl, caduca };
     })();
     enCurso.set(req.url, trabajo);
     try { return await trabajo; } finally { enCurso.delete(req.url); }
@@ -131,19 +132,21 @@ export function crearTenis({ pedir, abrirCache, ahora }) {
   async function resultados(circuito, fecha) {
     const inicial = fecha || new Date(ahora()).toISOString().slice(0, 10);
     const cargas = [{ fecha: inicial, ...(await cargar(circuito, inicial)) }];
-    let actual = cargas[0], desplazada = false;
+    let actual = cargas[0], desplazada = false, buscado = false, previo;
     if (!fecha && !actual.ficha.partidos.length) {
-      const anterior = await lado(circuito, inicial, -1, cargas);
-      if (anterior) {
-        actual = cargas.find(c => c.fecha === anterior) || { fecha: anterior, ...(await cargar(circuito, anterior)) };
+      [buscado, previo] = [true, await lado(circuito, inicial, -1, cargas)];
+      if (previo) {
+        actual = cargas.find(c => c.fecha === previo) || { fecha: previo, ...(await cargar(circuito, previo)) };
         if (!cargas.includes(actual)) cargas.push(actual);
         desplazada = true;
       }
     }
-    const anterior = await lado(circuito, actual.fecha, -1, cargas);
+    // Si se queda en hoy, su anterior es la búsqueda ya hecha: no se repite ni se amplía su tope.
+    const anterior = buscado && !desplazada ? previo : await lado(circuito, actual.fecha, -1, cargas);
     const siguiente = await lado(circuito, actual.fecha, 1, cargas);
+    // Las cargas de los vecinos llevan tiempo: la ficha no dura más que su origen.
     return { ficha: { ...actual.ficha, anterior, siguiente, ...(desplazada ? { desplazada } : {}) },
-      ttl: actual.ttl, vacio: !actual.ficha.partidos.length };
+      ttl: Math.max(0, Math.floor((actual.caduca - ahora()) / 1000)), vacio: !actual.ficha.partidos.length };
   }
   return async ({ tipo, id, circuito, fecha }) => {
     if (tipo === 'resultados' && !id) return { candidatos: [{ id: `espn:resultados/${circuito}`, titulo: circuito.toUpperCase(),
