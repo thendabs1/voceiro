@@ -314,6 +314,30 @@ class Coincidencias(unittest.TestCase):
         self.assertIn('campeonato', c.nombre_comparable('Carrera (Campeonato de España)'))
         self.assertIn('10 km', c.nombre_comparable('Carrera 10km Sub16'))
 
+    def cita(self, fuente, nombre, sede, dia='2027-01-24'):
+        e = entrada(fuente, fuente, nombre=nombre, inicio=dia, fin=dia, lugar={'nombre': sede})['eventos'][0]
+        return {**e, 'fuente': fuente}
+
+    def test_la_conjuncion_no_es_edicion_ni_resta_parecido(self):
+        rfea = self.cita('rfea', 'Campeonato de España de Campo a Través individual y por FFAA', 'Ribadavia')
+        fga = self.cita('fga', 'Campionato de España de Campo a Través Individual e por FFAA 2027', 'Ribadavia')
+        self.assertEqual((c.comparar(fga, rfea)['estado'], c.comparar(fga, rfea)['nombre']), ('automatica', 1.0))
+        fca = self.cita('fca', 'Campionat d’Espanya de Cros Individual i Federacions', 'Ribadavia (Ourense)')
+        r = c.comparar(fca, rfea)
+        self.assertEqual((r['estado'], r['motivos']), ('revisar', ['nombre insuficientemente coincidente']))
+        # La conjunción compartida sigue contando: este par queda justo en el umbral de 0,90.
+        a = self.cita('fga', 'Meeting Internacional de Atletismo Pista Cubierta Saltos y Lanzamientos Concello Lugo', 'Lugo')
+        self.assertEqual(c.comparar(a, {**a, 'nombre': a['nombre'].replace('Internacional', 'International')},
+                                   por_enlace=False)['nombre'], 0.9)
+        # Una edición romana de verdad sigue contando, también la I, y las siglas no cambian.
+        x = 'I Circuíto de Atletismo en Pista Deputación de Pontevedra – Xornada 3'
+        self.assertIn('distancia, edad o edición diferentes',
+                      c.comparar(self.cita('fga', x, 'Pontevedra'), self.cita('rfea', x[2:], 'Pontevedra'))['motivos'])
+        self.assertNotEqual(c.nombre_comparable('C.I.C Alcobendas'), c.nombre_comparable('C.E.C Alcobendas'))
+        self.assertIn('distancia, edad o edición diferentes',
+                      c.comparar(self.cita('fga', 'II Cross de Ribadavia', 'Ribadavia'),
+                                 self.cita('rfea', 'III Cross de Ribadavia', 'Ribadavia'))['motivos'])
+
     def test_formatos_de_sede_de_cada_fuente(self):
         for a, b in [('Zaragoza', 'Zaragoza (i)'), ('Madrid', 'Madrid (ESP)'), ('Dakar (SEN)', 'Dakar - (SEN)'),
                      ('Antequera', 'Centro de Tecnificación de Atletismo, Antequera (ESP)'),

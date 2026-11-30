@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from . import atletismo_modalidades, nucleo
 
-VERSION = 7
+VERSION = 8
 FUENTES = {'rfea', 'fga', 'fca', 'wa'}
 PALABRAS = {'campionat': 'campeonato', 'campionato': 'campeonato', 'espanya': 'espana',
             'cros': 'cross', 'carreira': 'carrera', 'cursa': 'carrera', 'marxa': 'marcha',
@@ -40,6 +40,10 @@ def normalizar(texto):
 def nombre_comparable(texto):
     # Etiqueta administrativa exacta, no palabras ni paréntesis deportivos.
     texto = re.sub(r'\(\s*RFEA\s*\)|\[\s*RFEA\s*\]', '', texto, flags=re.I)
+    # Conjunción gallega y catalana, solo en minúscula y en el nombre: «I Circuíto» es
+    # la edición I y «C.I.C», unas siglas. Se iguala a «y» sin quitarla, para que la
+    # compartida siga contando. En una sede, «E.Nacional» es un estadio.
+    texto = re.sub(r"(?<![\w.'’])[ei](?![\w.'’])", 'y', texto)
     texto = ''.join(c for c in unicodedata.normalize('NFD', texto.lower())
                     if unicodedata.category(c) != 'Mn')
     # 103a / 60è / 27ª: conservar el número de edición. No tocar 10km o Sub16.
@@ -310,7 +314,7 @@ def comparar_datos(a, b, por_enlace):
     automatica = fechas and lugar and numeros and categorias and distancias and modalidad and grupo and not compuesto and len(ta & tb) >= 3 and parecido >= .9
     if automatica:
         estado = 'automatica'
-    elif enlace or parecido >= .65 and (fechas or lugar):
+    elif parecido >= .65 and (fechas or lugar):
         estado = 'revisar'
         if not motivos:
             motivos.append('nombre insuficientemente coincidente')
