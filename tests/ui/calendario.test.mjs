@@ -652,6 +652,55 @@ test('en Deportes, lo de antes de las 6:00 va bajo «Madrugada»; en la agenda, 
   assert.doesNotMatch(agenda.api.calContenido(), /Madrugada/);
 });
 
+// Fin de semana de F1 con F2: dos barras, cada una con su ficha y su carrera como chip.
+const barraMotor = (id, c) => ({ ...tarjeta(id, '2026-10-30', { presentacion: 'programa', competiciones: [c], categoria: 'deportes', tiene_programa: true }),
+  programacion: { valor: { modalidad: 'puntual', cuando: { inicio: extremo('2026-10-30'), fin: extremo('2026-11-01') } } }, desde: '2026-10-30', hasta: '2026-11-02' });
+const PROGRAMAS_MOTOR = { 'GP de México': [sesionGp('FP1', '2026-10-31', '12:30'), sesionGp('Race', '2026-10-31', '19:00')],
+  'Ronda de México': [sesionGp('Practice', '2026-10-31', null), sesionGp('Qualifying', '2026-10-31', '11:00'), sesionGp('Race', '2026-10-31', '14:00')] };
+const carreraMotor = (id, c, hora) => ({ ...tarjeta(id, '2026-10-31', { hora_muestra: hora, competiciones: [c] }), padre: { es: id }, nombres: { es: 'Carrera' }, tipo_sesion: 'Race' });
+const motorFinde = ({ falla = '' } = {}) => u => {
+  const r = api(u);
+  // La F2 llega primero: el bloque va igualmente a nombre de la F1.
+  if (u.pathname === '/calendario/resumen') return { ...r, barras: r.barras && [barraMotor('Ronda de México', 'f2'), barraMotor('GP de México', 'f1')] };
+  if (u.pathname.startsWith('/calendario/eventos/')){
+    const id = decodeURIComponent(u.pathname.slice(20));
+    return id === falla ? new Response('{}', { status: 500 }) : { ...r, evento: { ...r.evento, nombres: { es: id }, programa: PROGRAMAS_MOTOR[id] } };
+  }
+  if (u.searchParams.get('chips')) return { ...META, siguiente: null, eventos: u.searchParams.get('desde') === '2026-10-31'
+    ? [carreraMotor('Ronda de México', 'f2', '15:00'), carreraMotor('GP de México', 'f1', '20:00')] : [] };
+  return r;
+};
+const filasGp = html => [...html.matchAll(/<span class="cal-hora">([\d:]*)<\/span><span class="cal-cita-cuerpo">(?:<span class="cal-marca cal-dep cal-dep-motor" title="[^"]+">(\w+)<\/span> )?([^<]+)<\/span>/g)]
+  .map(m => m.slice(1).filter(Boolean).join(' '));
+
+test('en Deportes, el motor del mismo fin de semana va en un bloque: sesiones por hora con su categoría', async () => {
+  const c = contexto({ responder: motorFinde() });
+  c.hoy = '2026-10-31';
+  await c.deportes();
+  await c.click('grupo', '2026-10-31|motor', { abierto: 'false' });
+  await esperar();
+  const html = diaDeportes(c, '2026-10-31');
+  // Un bloque con el rótulo de la barra del mes; título, ficha y resultados, los de la F1.
+  // Lo que no tiene hora (F2 la publica tarde) va al final.
+  assert.equal((html.match(/<article class="cal-gp">/g) || []).length, 1);
+  assert.match(html, /data-valor="2026-10-31~\*~GP de México"[^>]*>F1 F2 · GP de México<\/button>/);
+  assert.deepEqual(filasGp(html), ['12:00 F2 Clasificación', '13:30 F1 Libres 1', '15:00 F2 Carrera', '20:00 F1 Carrera', 'F2 Libres']);
+  assert.deepEqual([...html.matchAll(/data-cal="ver-resultados" data-valor="([^"]+)"/g)].map(m => m[1]), ['f1']);
+  // Cada categoría pide su ficha, y su carrera no sale además como cita.
+  assert.deepEqual(c.pedidas.filter(u => u.pathname.startsWith('/calendario/eventos/')).map(u => decodeURIComponent(u.pathname.slice(20))).sort(), ['GP de México', 'Ronda de México']);
+  assert.doesNotMatch(html, /<article class="cal-cita/);
+});
+
+test('en Deportes, si falla la ficha de una categoría del bloque, su carrera sale como cita suelta', async () => {
+  const c = contexto({ responder: motorFinde({ falla: 'Ronda de México' }) });
+  await c.deportes();
+  await c.click('grupo', '2026-10-31|motor', { abierto: 'false' });
+  await esperar();
+  const html = diaDeportes(c, '2026-10-31');
+  assert.deepEqual(filasGp(html.match(/<article class="cal-gp">[\s\S]*?<\/article>/)[0]), ['13:30 F1 Libres 1', '20:00 F1 Carrera']);
+  assert.match(html, /<\/article><p class="cal-competicion">F2<\/p>[\s\S]*?<span class="cal-hora">15:00<\/span>[\s\S]*?>Carrera<\/button>/);
+});
+
 test('en Deportes, el rally sin sesiones sale en sus días con su sede; en la agenda sigue fuera', async () => {
   const rally = { ...tarjeta('Rally Saudi Arabia', '2026-10-30', { presentacion: 'prolongada', competiciones: ['wrc'], categoria: 'deportes' }),
     lugar: { nombre: 'Jeddah', municipio: 'Jeddah' }, programacion: { valor: { cuando: { inicio: extremo('2026-10-30'), fin: extremo('2026-11-01') } } }, desde: '2026-10-30', hasta: '2026-11-02' };
