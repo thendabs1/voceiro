@@ -38,8 +38,9 @@ de ahí salen las cuatro entradas, y cada enlace escribe su orden en la barra.
   submenú sería otra fila de `pintarAccesos`.
 - Una competición lleva una sola cabecera en sus cuatro vistas (`#competicion-cab`), fuera
   de los paneles: pestañas, las demás de su deporte y vuelta a la general. Solo sale
-  con una competición escrita; las hermanas no dependen de la vista. Cambiar de vista
+  con una competición escrita; las hermanas no dependen de la vista. Cambiar de pestaña
   conserva el día: resultados solo acepta hoy o antes, y clasificación es la tabla actual.
+  Los resultados de una hermana abren su propio día (#398).
 - Atrás recorre lo elegido: cada vista escribe un paso con la barra y lo abierto desde
   su botón. Lo tecleado solo crea paso al pulsar Intro. Sin URL propia por ahora.
 - Solo se ofrece lo que existe: capacidades de `shared/consultas/registro.js` y
