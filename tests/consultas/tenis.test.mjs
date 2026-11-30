@@ -186,6 +186,41 @@ test('presupuesto de ESPN y errores de origen no se reintentan ni se cachean com
   }
 });
 
+// Marcador con índice: los encuentros de la muestra repartidos por `dias` (sin días,
+// ningún torneo con encuentros) y el calendario de la temporada de ESPN.
+function marcadorTenis({ dias = [], calendario = [], temporada = 2026 } = {}) {
+  const d = muestra('atp');
+  Object.assign(d.leagues[0], { calendar: calendario.map(x => `${x}T08:00Z`), season: { year: temporada },
+    calendarStartDate: `${temporada}-01-01T08:00Z`, calendarEndDate: `${temporada + 1}-01-01T07:59Z` });
+  if (!dias.length) d.events = [];
+  encuentros(d).forEach((c, i) => { c.date = `${dias[i % dias.length]}T12:00Z`; });
+  return d;
+}
+const semana = (desde, n) => Array.from({ length: n }, (_, i) => new Date(Date.parse(desde) + i * 864e5).toISOString().slice(0, 10));
+const fechas = b => b.peticiones.map(p => new URL(p.url).searchParams.get('dates'));
+
+test('tenis sin fecha: hoy sin encuentros abre el último día confirmado y › se cierra en una temporada sin calendario', async () => {
+  // Como la ATP el 30/11/2026: el calendario acaba con las Finals el 22/11 y 2027 aún no tiene días.
+  const finals = semana('2026-11-15', 8);
+  const b = banco({ respuestas: [marcadorTenis({ calendario: finals }), marcadorTenis({ dias: finals, calendario: finals }),
+    marcadorTenis({ temporada: 2027 })] });
+  b.avanzar(Date.parse('2026-11-30T12:00Z') - Date.parse('2026-11-05T12:00Z'));
+  const { d } = await b.pedir({ id: idLista('atp') });
+  assert.deepEqual(fechas(b), ['20261130', '20261122', '20270102']);
+  assert.deepEqual([d.ficha.fecha, d.ficha.desplazada, d.ficha.anterior, d.ficha.siguiente], ['2026-11-22', true, '2026-11-21', null]);
+  assert.ok(d.ficha.partidos.length && d.ficha.partidos.every(p => p.inicio.startsWith('2026-11-22')));
+});
+
+test('tenis: un candidato sin encuentros no basta; más de tres cargas dejan el lado sin comprobar', async () => {
+  // El calendario marca días con torneo: del 5 al 9/11 no hay encuentros.
+  const calendario = semana('2026-11-05', 6);
+  const b = banco({ respuestas: [marcadorTenis({ dias: ['2026-11-10'], calendario }), ...Array(3).fill(marcadorTenis({ calendario })),
+    marcadorTenis({ temporada: 2027 })] });
+  const { d } = await b.pedir({ id: idLista('atp'), fecha: '2026-11-10' });
+  assert.deepEqual(fechas(b), ['20261110', '20261109', '20261108', '20261107', '20270102']);
+  assert.deepEqual([d.estado, 'anterior' in d.ficha, d.ficha.siguiente], ['ok', false, null]);
+});
+
 // El panel se ejecuta con sus módulos reales y un DOM mínimo, sin navegador ni red.
 function panelTenis(idioma = 'es') {
   const peticiones = [];
