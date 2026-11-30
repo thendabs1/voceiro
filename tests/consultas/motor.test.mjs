@@ -21,7 +21,9 @@ function banco({ resultadoF1, carreraMoto, categoria = sesionMoto.category.id } 
     assert.match(opciones.headers['User-Agent'], /^Voceiro/);
     assert.deepEqual(Object.keys(opciones.headers).sort(), ['Accept', 'User-Agent']);
     if (u.host === 'api.openf1.org') {
-      if (u.pathname === '/v1/sessions') return Response.json(muestra('openf1-sesiones'));
+      // Como OpenF1: un año sin calendario responde 404 «No results found».
+      if (u.pathname === '/v1/sessions') return u.searchParams.get('year') === '2026' ? Response.json(muestra('openf1-sesiones'))
+        : Response.json({ detail: 'No results found.' }, { status: 404 });
       if (u.pathname === '/v1/meetings') return Response.json(muestra('openf1-gp'));
       if (u.pathname === '/v1/session_result') return resultadoF1?.() || Response.json(muestra(u.searchParams.get('session_key') === '11400' ? 'openf1-qualifying' : 'openf1-race'));
       if (u.pathname === '/v1/drivers') return Response.json(muestra(u.searchParams.get('session_key') === '11400' ? 'openf1-pilotos-qualifying' : 'openf1-pilotos-race'));
@@ -44,7 +46,7 @@ function banco({ resultadoF1, carreraMoto, categoria = sesionMoto.category.id } 
     }
     assert.fail(`Petición no prevista: ${direccion}`);
   } });
-  return { peticiones, guardadas, pausas, async pedir(id, fecha, idioma) {
+  return { peticiones, guardadas, pausas, avanzar: ms => { tiempo += ms; }, async pedir(id, fecha, idioma) {
     const r = await consultar(new URL(`https://voceiro.test/consulta/ficha?${new URLSearchParams({ id, ...(fecha === undefined ? {} : { fecha }), ...(idioma ? { idioma } : {}) })}`));
     return { r, d: await r.json() };
   } };
@@ -109,6 +111,7 @@ test('F1: lista por fecha cuesta 2 GET y abrir sesión añade 2; vuelta y repeti
   const lista = await b.pedir('openf1:resultados/f1', '2026-11-01');
   assert.equal(lista.d.ficha.partidos.length, 1); assert.equal(lista.d.ficha.partidos[0].vista, 'sesion_motor');
   assert.equal(lista.d.ficha.fecha, '2026-11-01'); assert.equal(b.peticiones.length, 2);
+  assert.deepEqual([lista.d.ficha.anterior, lista.d.ficha.siguiente], ['2026-10-31', '2026-12-06']);
   const { d } = await b.pedir(idF1);
   assert.equal(d.ficha.vista, 'sesion_motor'); assert.equal(d.ficha.estado, 'final');
   assert.equal(d.ficha.estado_original, null); assert.equal(d.ficha.filas.length, 3);
@@ -119,6 +122,37 @@ test('F1: lista por fecha cuesta 2 GET y abrir sesión añade 2; vuelta y repeti
   const vacio = await b.pedir('openf1:resultados/f1', '2026-11-02');
   assert.equal(vacio.d.estado, 'vacio'); assert.equal(b.peticiones.length, 4);
   assert.ok(!/headshot|country_flag|records/.test(JSON.stringify(d.ficha)));
+});
+
+test('F1: al cruzar de año se mira el contiguo; un año sin calendario cierra el lado y las canceladas cuentan', async () => {
+  const b = banco();
+  const fin = await b.pedir('openf1:resultados/f1', '2026-12-06');
+  assert.deepEqual([fin.d.ficha.anterior, fin.d.ficha.siguiente], ['2026-11-01', null]);
+  assert.deepEqual(b.peticiones.map(u => `${u.pathname}?${u.searchParams}`), ['/v1/sessions?year=2026', '/v1/sessions?year=2027', '/v1/meetings?year=2026']);
+  const inicio = await b.pedir('openf1:resultados/f1', '2026-04-10');
+  assert.deepEqual(inicio.d.ficha.partidos.map(p => p.estado), ['cancelado', 'cancelado']);
+  assert.deepEqual([inicio.d.ficha.anterior, inicio.d.ficha.siguiente], [null, '2026-04-11']);
+});
+
+test('F1 sin fecha: hoy sin sesiones abre el último día con ellas; en enero, el del año anterior', async () => {
+  const b = banco();
+  const { d } = await b.pedir('openf1:resultados/f1');
+  assert.deepEqual([d.ficha.fecha, d.ficha.desplazada, d.ficha.anterior, d.ficha.siguiente], ['2026-11-01', true, '2026-10-31', '2026-12-06']);
+  const enero = banco();
+  enero.avanzar(70 * 864e5);
+  const e = await enero.pedir('openf1:resultados/f1');
+  assert.deepEqual([e.d.ficha.fecha, e.d.ficha.temporada, e.d.ficha.desplazada, e.d.ficha.siguiente], ['2026-12-06', 2026, true, null]);
+  // El año vacío se pide una sola vez en la consulta.
+  assert.deepEqual(enero.peticiones.map(u => `${u.pathname}?${u.searchParams}`), ['/v1/sessions?year=2027', '/v1/sessions?year=2026', '/v1/meetings?year=2026']);
+});
+
+test('F1 sin fecha que cruza medianoche por la espera entre peticiones no se guarda con el día de ayer', async () => {
+  const b = banco();
+  b.avanzar(Date.parse('2026-11-06T23:59:59.500Z') - Date.parse('2026-11-06T12:00:00Z'));
+  const a = await b.pedir('openf1:resultados/f1');
+  assert.ok(b.pausas.length && Date.parse(a.d.consultado) < Date.parse('2026-11-07T00:00:00Z'));
+  assert.equal(a.r.headers.get('cache-control'), 'no-store');
+  assert.equal((await b.pedir('openf1:resultados/f1')).r.headers.get('x-cache'), null);
 });
 
 test('F1: detalle frío cuesta 4 GET y clasificación conserva las tres tandas', async () => {

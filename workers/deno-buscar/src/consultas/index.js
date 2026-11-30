@@ -2,10 +2,11 @@ import { CONSULTAS, ESPN, admiteConsultaESPN, admiteConsultaMotor } from '../sha
 import * as normalizar from './normalizar.js';
 import { normalizarPartido } from './partido.js';
 import { crearTenis, leerIdTenis } from './tenis.js';
-import { FUENTE_EUROLIGA, temporadaEuroliga, urlJuegosEuroliga, urlJuegoEuroliga, resultadosEuroliga, partidoEuroliga } from './euroliga.js';
+import { FUENTE_EUROLIGA, urlJuegoEuroliga, partidoEuroliga, crearEuroliga } from './euroliga.js';
 import { crearMotor } from './motor.js';
 import { leerIdMotor, FUENTES_MOTOR } from './motor-normalizar.js';
 import { crearPresupuestoMotor } from './presupuesto-motor.js';
+import { diaUTC, vecinosConContiguos, diaPorDefecto, medianocheSiguiente } from './dias.js';
 
 const DIA = 86400;
 const IDIOMAS = new Set(['es', 'gl', 'ca', 'eu', 'en']);
@@ -74,7 +75,8 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
     const max = Number.isInteger(configurado) && configurado >= 0 ? configurado : 1000;
     return presupuesto(proveedor, async () => {
       const r = await descargar(url, { headers, signal: AbortSignal.timeout(proveedor === 'euroliga' ? 15000 : 8000) });
-      if (r.status === 404 && proveedor === 'openf1' && new URL(url).pathname === '/v1/session_result') return [];
+      // OpenF1 responde 404 «No results found» a una consulta vacía (un año sin calendario).
+      if (r.status === 404 && proveedor === 'openf1' && ['/v1/session_result', '/v1/sessions'].includes(new URL(url).pathname)) return [];
       if (!r.ok) throw fallo(`${proveedor}: respuesta ${r.status}`);
       const d = await r.json();
       if (!d || typeof d !== 'object' || d.error || d.errors || d.success === false) throw fallo(`${proveedor}: respuesta no válida`);
@@ -89,6 +91,57 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
   }
 
   const tenis = crearTenis({ pedir, abrirCache, ahora });
+  const euroliga = crearEuroliga({ pedir, abrirCache, ahora });
+
+  // Índice diario de ESPN (calendarType=day): `leagues[0].calendar` son los días con
+  // partidos de la temporada de la fecha pedida. Champions y Copa traen fases, no días.
+  const sumarDia = (dia, paso) => diaUTC(Date.parse(dia) + paso * 864e5);
+  function indiceESPN(d) {
+    const l = d.leagues?.[0];
+    if (l?.calendarType !== 'day' || !Array.isArray(l.calendar)) return null;
+    const dia = x => typeof x === 'string' && normalizar.fechaResultadosValida(x.slice(0, 10)) ? x.slice(0, 10) : null;
+    const [desde, hasta] = [dia(l.calendarStartDate), dia(l.calendarEndDate)];
+    return { dias: [...new Set(l.calendar.filter(x => typeof x === 'string').map(x => x.slice(0, 10))
+      .filter(normalizar.fechaResultadosValida))].sort(), temporada: l.season?.year ?? null,
+    desde, hasta, antes: desde && sumarDia(desde, -1), despues: hasta && sumarDia(hasta, 1) };
+  }
+  async function resultadosESPN(codigo, recurso, fecha) {
+    const hoy = diaUTC(ahora()), vistos = [];
+    const indiceDe = d => { const i = indiceESPN(d); if (i) vistos.push(i); return i; };
+    const marcador = async dia => {
+      const d = await pedir('espn', dia ? url(recurso, { dates: dia.replaceAll('-', '') }) : recurso);
+      if (!Array.isArray(d.events)) throw fallo('ESPN: marcador no válido');
+      if (dia && d.day?.date && d.day.date !== dia) throw fallo('ESPN: fecha distinta de la solicitada');
+      return d;
+    };
+    // La temporada contigua sale del día anterior a su inicio o posterior a su final;
+    // la que ya se vio en esta consulta no se pide otra vez. Si ESPN devuelve la
+    // misma, no hay otra publicada.
+    const contigua = indice => async paso => {
+      const dia = paso < 0 ? indice.antes : indice.despues;
+      if (!dia) return undefined;
+      const otro = vistos.find(i => i.desde && i.hasta && i.desde <= dia && dia <= i.hasta) || indiceDe(await marcador(dia));
+      return otro ? otro.temporada === indice.temporada ? [] : otro.dias : undefined;
+    };
+    let scoreboard = await marcador(fecha), indice = indiceDe(scoreboard), dia = fecha, desplazada = false;
+    if (!fecha) {
+      const propio = normalizar.fechaResultadosValida(scoreboard.day?.date) ? scoreboard.day.date : null;
+      // El día de ESPN vale si no es futuro y tiene partidos: de madrugada en Europa
+      // conserva la jornada de anoche de la NBA.
+      if (!indice || (propio && propio <= hoy && scoreboard.events.length)) {
+        dia = propio;
+        desplazada = Boolean(indice && dia < hoy && !indice.dias.includes(hoy));
+      } else {
+        ({ dia, desplazada } = await diaPorDefecto(indice.dias, hoy, contigua(indice)));
+        scoreboard = await marcador(dia); indice = indiceDe(scoreboard);
+      }
+    }
+    const partidos = normalizar.resultados(scoreboard, codigo, dia);
+    const dias = dia && indice ? await vecinosConContiguos(indice.dias, dia, contigua(indice)) : {};
+    const enJuego = partidos.partidos.some(p => p.estado === 'en_juego') || scoreboard.events.some(e => e.status?.type?.state === 'in');
+    return { ficha: { ...partidos, ...dias, ...(desplazada ? { desplazada } : {}) },
+      ttl: enJuego ? 60 : hastaSaque(partidos.partidos, 3600), vacio: !partidos.partidos.length };
+  }
 
   async function producir(tipo, texto, id, idioma, fecha) {
     if (leerIdMotor(id) || (!id && admiteConsultaMotor(tipo, texto))) return motor(texto, id, fecha);
@@ -127,12 +180,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       return { candidatos: normalizar.paginas(await pedir('wikipedia', url(`${wp}/w/rest.php/v1/search/page`, { q: texto, limit: '10' })), idioma) };
     }
     const valor = id.slice(id.indexOf(':') + 1);
-    if (id === 'euroliga:resultados') {
-      const dia = fecha || new Date(ahora()).toISOString().slice(0, 10);
-      const temporada = temporadaEuroliga(dia);
-      const ficha = resultadosEuroliga(await pedir('euroliga', urlJuegosEuroliga(temporada)), dia, temporada, ahora());
-      return { ficha, ttl: 900, vacio: !ficha.partidos.length };
-    }
+    if (id === 'euroliga:resultados') return euroliga(fecha);
     if (id.startsWith('euroliga:partido/')) {
       const [temporada, codigo] = id.slice('euroliga:partido/'.length).split('/');
       const ficha = partidoEuroliga(await pedir('euroliga', urlJuegoEuroliga(temporada, codigo)), temporada, codigo, ahora());
@@ -173,12 +221,11 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       const codigo = valor.split('/')[1];
       const circuito = ESPN[codigo].join('/');
       const recurso = `https://site.api.espn.com/apis/site/v2/sports/${circuito}/scoreboard`;
-      const scoreboard = await pedir('espn', fecha ? url(recurso, { dates: fecha.replaceAll('-', '') }) : recurso);
+      if (tipo === 'resultados') return resultadosESPN(codigo, recurso, fecha);
+      const scoreboard = await pedir('espn', recurso);
       if (!Array.isArray(scoreboard.events)) throw fallo('ESPN: marcador no válido');
-      if (fecha && scoreboard.day?.date && scoreboard.day.date !== fecha) throw fallo('ESPN: fecha distinta de la solicitada');
-      const partidos = normalizar.resultados(scoreboard, codigo, fecha);
+      const partidos = normalizar.resultados(scoreboard, codigo);
       const enJuego = partidos.partidos.some(p => p.estado === 'en_juego') || (scoreboard.events || []).some(e => e.status?.type?.state === 'in');
-      if (tipo === 'resultados') return { ficha: partidos, ttl: enJuego ? 60 : hastaSaque(partidos.partidos, 3600), vacio: !partidos.partidos.length };
       const d = await pedir('espn', `https://site.api.espn.com/apis/v2/sports/${circuito}/standings`);
       if (!Array.isArray(d.children) && !d.standings) throw fallo('ESPN: clasificación no válida');
       const ficha = normalizar.clasificacion(d, codigo, ESPN[codigo][0]);
@@ -246,7 +293,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
           : tipo === 'pelicula' || tipo === 'serie' ? 'TMDB; JustWatch' : fuente,
         consultado: new Date(ahora()).toISOString(), caduca: null, incompleto: false };
       const clave = new URL('/consulta/cache', url);
-      clave.search = new URLSearchParams({ v: '3', idioma, ...(id ? { id } : { tipo, texto }), ...(fecha ? { fecha } : {}) });
+      clave.search = new URLSearchParams({ v: '4', idioma, ...(id ? { id } : { tipo, texto }), ...(fecha ? { fecha } : {}) });
       const req = new Request(clave);
       const cache = await abrirCache();
       const hit = await cache.match(req);
@@ -260,9 +307,13 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       if (enCurso.has(req.url)) return (await enCurso.get(req.url)).clone();
       const produccion = (async () => {
         try {
-          const { ttl = tipo === 'pelicula' || tipo === 'serie' ? DIA : tipo === 'clasificacion' || tipo === 'resultados' || tipo === 'partido' ? 900 : 7 * DIA,
+          const inicio = ahora();
+          const { ttl: propio = tipo === 'pelicula' || tipo === 'serie' ? DIA : tipo === 'clasificacion' || tipo === 'resultados' || tipo === 'partido' ? 900 : 7 * DIA,
             vacio = false, ...datos } = await producir(tipo, texto, id, idioma, fecha);
-          const cuerpo = { ...base, ...datos, caduca: new Date(ahora() + ttl * 1000).toISOString() };
+          // Sin fecha, la lista es la del día en que empezó la consulta: no pasa de su
+          // medianoche, aunque las esperas del proveedor la crucen (entonces no se guarda).
+          const ttl = tipo === 'resultados' && !fecha ? Math.min(propio, Math.floor((medianocheSiguiente(inicio) - ahora()) / 1000)) : propio;
+          const cuerpo = { ...base, ...datos, caduca: new Date(ahora() + Math.max(ttl, 0) * 1000).toISOString() };
           if (cuerpo.ficha?.fuente) {
             const f = cuerpo.ficha.fuente;
             Object.assign(cuerpo, { fuente: f.nombre, enlace: f.url, atribucion: f.nombre,
@@ -270,7 +321,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
           }
           if (vacio || (!cuerpo.ficha && !cuerpo.candidatos.length)) cuerpo.estado = 'vacio';
           const r = responder(cuerpo, 200, ttl);
-          await cache.put(req, r.clone()).catch(() => {});
+          if (ttl > 0) await cache.put(req, r.clone()).catch(() => {});
           return r;
         } catch (e) {
           return responder({ ...base, estado: 'no_disponible', incompleto: true, motivo: String(e.message).slice(0, 160) }, 200);

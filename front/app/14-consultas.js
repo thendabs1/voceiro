@@ -125,8 +125,8 @@ const errorConsulta = motivo => Object.assign(new Error(motivo), { motivo });
 // se comparte. Los fallos no se guardan.
 function pedirConsulta(ruta, params){
   // Versionar también la URL pública: el navegador puede conservar respuestas
-  // anteriores a las fichas de partido, cuyos marcadores no incluían un ID.
-  const url = `${CONSULTA_URL}${ruta}?${new URLSearchParams({ ...params, idioma: idiomaConsulta(), v: '3' })}`;
+  // anteriores a las fichas de partido (sin ID) o a los días vecinos (#398).
+  const url = `${CONSULTA_URL}${ruta}?${new URLSearchParams({ ...params, idioma: idiomaConsulta(), v: '4' })}`;
   const guardada = PUNTUAL.cache.get(url);
   if (guardada && guardada.caduca > Date.now()) return Promise.resolve(guardada.datos);
   if (PUNTUAL.enCurso.has(url)) return PUNTUAL.enCurso.get(url);
@@ -219,7 +219,9 @@ function pintarConsulta({ conservarPlegado = false } = {}){
   pintarCabeceraCompeticion();
   // El foco solo se mueve tras un toque en el panel, nunca al llegar datos de lo que se escribe.
   // Mientras carga no: la ficha repinta el panel y el foco se perdería.
-  const destino = PUNTUAL.enfocar && PUNTUAL.estado !== 'cargando' && el.querySelector(PUNTUAL.enfocar);
+  let destino = PUNTUAL.enfocar && PUNTUAL.estado !== 'cargando' && el.querySelector(PUNTUAL.enfocar);
+  // Al llegar al último día con datos su flecha se desactiva: el foco pasa a la fecha.
+  if (destino?.disabled && !PUNTUAL.cargandoFecha && destino.dataset?.accion === 'dia') destino = el.querySelector('[data-fecha-resultados]');
   if (destino && !destino.disabled){ PUNTUAL.enfocar = ''; destino.focus(); }
 }
 
@@ -268,12 +270,14 @@ function pulsarConsulta(ev){
       if (p.fallo) p.reintentar?.();
       else abrirFichaConsulta(p.id, { candidato: p.candidato, callado: true, fecha: p.fecha });
       break;
-    case 'dia':
-      if (fechaValida(p.fecha) && ['-1', '1'].includes(b.dataset.direccion)){
-        consultarFechaResultados(sumarDiasCalendario(p.fecha, Number(b.dataset.direccion)),
-          `[data-accion="dia"][data-direccion="${b.dataset.direccion}"]`);
-      }
+    case 'dia': {
+      // Con índice del proveedor, el botón lleva el día vecino con datos; sin él, un día civil.
+      const direccion = b.dataset.direccion;
+      const destino = fechaValida(b.dataset.fecha || '') ? b.dataset.fecha
+        : fechaValida(p.fecha) ? sumarDiasCalendario(p.fecha, Number(direccion)) : '';
+      if (destino && ['-1', '1'].includes(direccion)) consultarFechaResultados(destino, `[data-accion="dia"][data-direccion="${direccion}"]`);
       break;
+    }
     case 'valor': cambiarTextoConsulta(b.dataset.valor); break;
     case 'orden':
       escribirAcceso(b.dataset.orden);
@@ -372,17 +376,36 @@ function htmlConsulta(){
     ${otras}${p.estado === 'ficha' ? '' : htmlFechasResultados()}${cuerpoConsulta()}`;
 }
 
+// Días vecinos con datos de la ficha visible (#398): una fecha, null si el
+// proveedor confirma que no hay más (se desactiva) o undefined si no lo sabe.
+function vecinoResultados(direccion){
+  const f = PUNTUAL.ficha?.ficha;
+  if (!f || f.fecha !== PUNTUAL.fecha) return undefined;
+  const v = f[direccion < 0 ? 'anterior' : 'siguiente'];
+  return v === null ? null : fechaValida(v || '') ? v : undefined;
+}
+const diaVecinoConsulta = fecha => new Intl.DateTimeFormat(idiomaConsulta(), { weekday: 'short', day: 'numeric', month: 'short',
+  ...(fecha.slice(0, 4) === (PUNTUAL.fecha || fecha).slice(0, 4) ? {} : { year: 'numeric' }) }).format(new Date(fecha + 'T12:00:00'));
+const textoVecino = (direccion, v) => v ? t(direccion < 0 ? 'conIrAnterior' : 'conIrSiguiente', { x: diaVecinoConsulta(v) })
+  : t(direccion < 0 ? 'conSinAnteriores' : 'conSinSiguientes');
+
 // `resumen`: lo que dice la lista del día, en la misma fila que la fecha.
 function htmlFechasResultados(resumen = ''){
   const p = PUNTUAL;
   if (!idResultadosConsulta(p.id)) return '';
   const cargando = p.cargandoFecha || p.estado === 'cargando';
-  const mover = (direccion, texto, flecha) => botonConsulta('dia', flecha,
-    ` data-direccion="${direccion}" title="${escapeHtml(t(texto))}" aria-label="${escapeHtml(t(texto))}"${cargando || !fechaValida(p.fecha) ? ' disabled' : ''}`);
+  const mover = (direccion, texto, flecha) => {
+    const v = vecinoResultados(direccion), rotulo = v === undefined ? t(texto) : textoVecino(direccion, v);
+    return botonConsulta('dia', flecha, ` data-direccion="${direccion}"${v ? ` data-fecha="${v}"` : ''} title="${escapeHtml(rotulo)}" aria-label="${escapeHtml(rotulo)}"${
+      cargando || !fechaValida(p.fecha) || v === null ? ' disabled' : ''}`);
+  };
+  // Sin fecha pedida, hoy no tenía nada y se abrió el último día con algo.
+  const f = p.ficha?.ficha, desplazada = f?.desplazada === true && f.fecha === p.fecha
+    ? `<p class="consulta-nota">${escapeHtml(t(idResultadosMotorValido(p.id) ? 'conHoySinSesiones' : 'conHoySinPartidos'))}</p>` : '';
   return `<div class="consulta-fechas-fila"><div class="consulta-fechas" role="group" aria-label="${escapeHtml(t('conFechaResultados'))}" aria-busy="${cargando}">
     ${mover(-1, 'conDiaAnterior', '‹')}
     <label><span class="sr-only">${escapeHtml(t('conFechaResultados'))}</span><input type="date" data-fecha-resultados value="${escapeHtml(p.fecha)}" min="0001-01-01" max="9999-12-31"${cargando ? ' disabled' : ''}></label>
-    ${mover(1, 'conDiaSiguiente', '›')}</div>${resumen}</div>${notaFechaMotor(p.id)}${/^espn:resultados\/(nba|wnba)$/.test(p.id) ? `<p class="consulta-nota">${escapeHtml(t('conFechaMadrugada'))}</p>` : ''}`;
+    ${mover(1, 'conDiaSiguiente', '›')}</div>${resumen}</div>${desplazada}${notaFechaMotor(p.id)}${/^espn:resultados\/(nba|wnba)$/.test(p.id) ? `<p class="consulta-nota">${escapeHtml(t('conFechaMadrugada'))}</p>` : ''}`;
 }
 
 function cuerpoConsulta(){
@@ -429,7 +452,7 @@ function htmlCandidatos(d){
 function htmlFicha(d){
   const vacio = idResultadosMotorValido(PUNTUAL.id) ? 'conMotorSinSesiones' : d.tipo === 'resultados' ? 'conSinPartidos' : d.tipo === 'clasificacion' ? 'conSinTabla' : 'conSinResultados';
   const estado = estadoConsulta(d, vacio, { x: PUNTUAL.activa.texto });
-  if (estado) return htmlFechasResultados() + estado + htmlPieConsulta(d);
+  if (estado) return htmlFechasResultados() + estado + vecinosVacioConsulta(d) + htmlPieConsulta(d);
   const pintar = d.ficha?.vista ? VISTAS_CONSULTA[d.ficha.vista]?.ficha : FICHAS_CONSULTA[d.tipo];
   if (!pintar || !d.ficha) return htmlFechasResultados() + msgConsulta('conNoAdmitida');
   const r = pintar(d.ficha);
@@ -442,6 +465,16 @@ function htmlFicha(d){
   const resumen = `<p class="consulta-resumen consulta-foco" tabindex="-1">${titulo}</p>`;
   const cabecera = htmlFechasResultados(resumen) || r.cabecera?.(linea) || resumen;
   return `<div class="consulta-deporte"><div class="consulta-ficha">${cabecera}<div class="consulta-cuerpo">${r.cuerpo}</div></div>${htmlPieConsulta(d)}</div>`;
+}
+
+// Un día sin nada, también elegido a mano, ofrece los vecinos con datos.
+function vecinosVacioConsulta(d){
+  if (d.estado !== 'vacio' || !idResultadosConsulta(PUNTUAL.id)) return '';
+  const [antes, despues] = [-1, 1].map(vecinoResultados);
+  const boton = (direccion, v) => botonConsulta('dia', direccion < 0 ? `‹ ${diaVecinoConsulta(v)}` : `${diaVecinoConsulta(v)} ›`,
+    ` data-direccion="${direccion}" data-fecha="${v}" aria-label="${escapeHtml(textoVecino(direccion, v))}"`);
+  const botones = (antes ? boton(-1, antes) : '') + (despues ? boton(1, despues) : '');
+  return (antes === null ? `<p class="consulta-nota">${escapeHtml(t('conSinAnteriores'))}</p>` : '') + (botones ? opcionesConsulta(botones) : '');
 }
 
 // Fuente y licencia, siempre a la vista; en deportes, la hora y Actualizar.

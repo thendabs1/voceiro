@@ -67,13 +67,17 @@ en las pruebas. La muestra de calendario Liga F vive separada en
 
 ## Navegación
 
-Al abrir Resultados se mantiene la selección actual de ESPN y se muestra
-`day.date`, la fecha declarada por el proveedor. No equivale necesariamente
-a hoy: en las respuestas comprobadas del 2 de noviembre, Segunda declaraba
-ese día; NBA, el 1 de noviembre; WNBA, el 31 de octubre.
+Sin fecha, Resultados abre hoy si hay algo y, si no, el último día anterior con
+partidos o sesiones, con la nota «Hoy sin partidos» (`ficha.desplazada`). Nunca
+salta al futuro. En ESPN diario vale el `day.date` del proveedor si no es futuro y
+tiene partidos: de madrugada en Europa conserva la jornada de anoche de la NBA.
 
-Los controles anterior, fecha y siguiente consultan un día cada vez, solo por
-acción del lector. Un día vacío muestra «Sin partidos» y conserva los controles.
+La ficha trae `anterior` y `siguiente` (#398), los días vecinos con datos según el
+índice del proveedor: `leagues[0].calendar` de ESPN diario, las sesiones del año
+de OpenF1 y la temporada de la Euroliga. ‹ › saltan a ellos con la fecha en `title`
+y `aria-label`. `null` es un extremo comprobado y desactiva el botón; sin el dato
+(Champions, Copa, tenis y motos, pendientes del PR 2 de #398) se mueve un día civil.
+Una fecha elegida a mano se respeta aunque esté vacía, y el vacío ofrece los vecinos.
 Al abrir un partido y volver se recuperan la fecha, la parrilla y el foco sin
 volver a pedir los resultados. Si falla otra fecha, se mantiene la vista buena
 con su fecha y se permite reintentar la consulta fallida.
@@ -91,13 +95,16 @@ válida y solo se admite en fichas de resultados. Las fichas individuales
 conservan sus IDs y su consulta actual, sin parámetro de fecha.
 
 La fecha forma parte de las claves de caché del cliente y del worker. La URL
-pública y la clave interna usan la versión 3 del contrato para evitar respuestas
-antiguas sin IDs de partido o sin fecha. Se conservan las caducidades actuales:
-60 segundos si hay encuentros en juego y una hora para los demás resultados.
-No hay refresco automático ni consultas a otros días al abrir la vista.
+pública y la clave interna usan la versión 4 del contrato para evitar respuestas
+antiguas sin IDs, sin fecha o sin días vecinos. Se conservan las caducidades actuales:
+60 segundos si hay encuentros en juego y una hora para los demás resultados; la
+respuesta sin fecha caduca como tarde a medianoche UTC. No hay refresco automático.
 
 Cada día cuesta un GET de origen cuando no está cacheado; abrir las estadísticas
-añade otro GET si falta el detalle en caché. No se añaden base de resultados,
+añade otro GET si falta el detalle en caché. El índice sale de esa misma respuesta;
+solo el borde de una temporada o un año pide el periodo contiguo (+1 GET), y abrir
+sin fecha un día sin nada pide el último con datos. La Euroliga guarda su temporada
+compacta diez minutos, en vez de descargarla entera para cada día. No se añaden base de resultados,
 recogida programada, jornadas oficiales ni cruces de proveedores.
 
 ## Ficha de partido
