@@ -633,6 +633,24 @@ test('en Deportes, si la ficha del GP falla la carrera sigue como cita y el día
   assert.doesNotMatch(html, /cal-todo-dia|Cargando/);
 });
 
+test('en Deportes, lo de antes de las 6:00 va bajo «Madrugada»; en la agenda, no', async () => {
+  const partido = (id, hora) => tarjeta(id, '2026-10-27', { hora, clase: 'encuentro', competiciones: ['nba'], categoria: 'deportes' });
+  const c = contexto({ responder: u => u.pathname === '/calendario/eventos' && u.searchParams.get('chips')
+    ? { ...META, siguiente: null, eventos: [partido('Heat — Wizards', '00:30'), partido('Bulls — Cavaliers', '03:00'), partido('Lakers — Suns', '19:00')] } : api(u) });
+  await c.deportes();
+  await c.click('grupo', '2026-10-27|baloncesto', { abierto: 'false' });
+  await esperar();
+  const html = diaDeportes(c, '2026-10-27');
+  assert.equal((html.match(/Madrugada/g) || []).length, 1);
+  assert.match(html, /<p class="cal-sin-hora">Madrugada<\/p><article[^>]*><span class="cal-hora">01:30<[\s\S]*?04:00<[\s\S]*?20:00</);
+  // En la agenda una cita de las 2:00 es de ese día: sin rótulo.
+  const agenda = contexto({ responder: u => { const r = api(u);
+    return u.pathname === '/calendario/resumen' ? { ...r, dias: r.dias.map(d => ({ ...d, muestras: [tarjeta('Pronto ' + d.dia, d.dia, { hora: '01:00' })] })) } : r; } });
+  await agenda.abrir();
+  assert.match(agenda.api.calContenido(), /<span class="cal-hora">02:00</);
+  assert.doesNotMatch(agenda.api.calContenido(), /Madrugada/);
+});
+
 test('en Deportes, el rally sin sesiones sale en sus días con su sede; en la agenda sigue fuera', async () => {
   const rally = { ...tarjeta('Rally Saudi Arabia', '2026-10-30', { presentacion: 'prolongada', competiciones: ['wrc'], categoria: 'deportes' }),
     lugar: { nombre: 'Jeddah', municipio: 'Jeddah' }, programacion: { valor: { cuando: { inicio: extremo('2026-10-30'), fin: extremo('2026-11-01') } } }, desde: '2026-10-30', hasta: '2026-11-02' };

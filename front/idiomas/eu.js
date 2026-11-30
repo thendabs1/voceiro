@@ -839,6 +839,7 @@ export default {
   "calFueraHorizonte": "Aldi hau argitaratutako datetatik kanpo dago.",
   "calFechaPendiente": "Data zehazteke",
   "calSinHora": "Ordua baieztatu gabe",
+  "calMadrugada": "Goizaldea",
   "calTodoElDia": "Egun osoa",
   "calDiaDeN": "{n}. eguna / {total}",
   "calSinZona": "Tokiko ordua, ordu-eremua baieztatu gabe",

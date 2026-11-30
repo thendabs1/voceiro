@@ -839,6 +839,7 @@ export default {
   "calFueraHorizonte": "Este período queda fóra das datas publicadas.",
   "calFechaPendiente": "Data pendente",
   "calSinHora": "Sen hora confirmada",
+  "calMadrugada": "Madrugada",
   "calTodoElDia": "Todo o día",
   "calDiaDeN": "Día {n} de {total}",
   "calSinZona": "Hora local, fuso sen confirmar",
