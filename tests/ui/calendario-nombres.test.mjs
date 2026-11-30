@@ -47,8 +47,10 @@ test('resultados de MotoGP: «GRAND PRIX DE FRANCE» y San Marino abreviado dan 
   assert.equal(nombresEvento({ und: 'GRAND PRIX DE FRANCE' })?.es, 'GP de Francia');
   assert.deepEqual(nombresEvento({ und: 'GRAND PRIX OF SAN MARINO' }),
     nombresEvento({ und: 'GRAND PRIX OF SAN MARINO AND THE RIMINI RIVIERA' }));
-  // «DE» con un lugar desconocido no se toca.
+  // «DE» con un lugar desconocido o dentro de otro título no se toca.
   assert.equal(nombresEvento({ und: 'Grand Prix de Zzland' }), null);
+  assert.equal(nombresEvento({ und: 'Exposición: Grand Prix de France' }), null);
+  assert.equal(nombresEvento({ und: 'Cartel del Grand Prix de Barcelona' }), null);
 });
 
 test('tenis: se quita la ciudad repetida solo si coincide con el lugar', () => {

@@ -118,8 +118,9 @@ export function enMinusculas(s){
 // MotoGP: «PETRONAS GRAND PRIX OF MALAYSIA»; F1: «Mexico City Grand Prix» (ESPN,
 // con patrocinio delante: solo se quitan los observados).
 const GP_DE = /\bGRAND PRIX OF (?:THE )?(.+?)\s*$/i, GP = /^(.+?)\s+Grand Prix\s*$/i;
-// Resultados de MotoGP: «GRAND PRIX DE FRANCE». Solo con un lugar conocido.
-const GP_FRANCES = /\bGRAND PRIX DE (.+?)\s*$/i;
+// Resultados de MotoGP: «GRAND PRIX DE FRANCE». Solo el nombre entero y con un
+// lugar conocido: un título que lo cite («Cartel del Grand Prix de…») no se toca.
+const GP_FRANCES = /^GRAND PRIX DE (.+?)\s*$/i;
 const PATROCINIO_F1 = /^(?:Qatar Airways|Heineken|Aramco|Gulf Air|STC|Crypto\.com|Lenovo|MSC Cruises|Pirelli|Moët & Chandon|AWS|Tag Heuer|Singapore Airlines|Etihad Airways)\s+/i;
 // WRC: «FORUM8 Rally Japan», «Rally d'Italia Sardegna», «Safari Rally Kenya».
 const PATROCINIO_RALLY = /^(?:FORUM8|EKO|Vodafone|Delfi|Secto|ueno)\s+/i;
