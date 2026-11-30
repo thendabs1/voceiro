@@ -39,7 +39,7 @@ export default {
   "calAsCancelar": "Cancelar", "calAsGuardar": "Guardar y ver calendario", "calAsGuardado": "Calendario configurado",
   "calAsNoGuardado": "No se ha podido guardar en este dispositivo; vale para esta sesión",
   "calAsInvitacion": "Tu calendario, a tu manera", "calAsInvitacionTexto": "Elige tu sitio, los planes que te interesan y las competiciones que sigues.",
-  "calAsAhoraNo": "Ahora no", "calAsSitio": "¿Dónde quieres ver planes?",
+  "calAsAhoraNo": "Ahora no", "calAsConfigurar": "Configurar", "calAsSitio": "¿Dónde quieres ver planes?",
   "calAsSitioAyuda": "Usaremos este sitio para la agenda local. Las competiciones se ven se celebren donde se celebren.",
   "calAsSinSitio": "Sin sitio: solo competiciones", "calAsProvincia": "Provincia de {x}", "calAsBuscarOtro": "Buscar otro municipio, provincia o comunidad",
   "calAsIntereses": "¿Qué te interesa en {x}?", "calAsInteresesSinSitio": "¿Qué te interesa?",

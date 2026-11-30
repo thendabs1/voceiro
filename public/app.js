@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=5f4c300c7a';
+} from './parser.js?v=1cf596a51e';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=5f4c300c7a';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=5f4c300c7a';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=5f4c300c7a';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=5f4c300c7a';
-import { comparador } from './busqueda/orden.js?v=5f4c300c7a';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=1cf596a51e';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=1cf596a51e';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=1cf596a51e';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=1cf596a51e';
+import { comparador } from './busqueda/orden.js?v=1cf596a51e';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=5f4c300c7a';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=5f4c300c7a';
+} from './sync/fusion.js?v=1cf596a51e';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=1cf596a51e';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=5f4c300c7a';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=5f4c300c7a';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=1cf596a51e';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=1cf596a51e';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=5f4c300c7a';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=1cf596a51e';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=5f4c300c7a';
+} from './tiempo/avisos.js?v=1cf596a51e';
 
-import { I18N, traducir } from './idiomas/index.js?v=5f4c300c7a';
+import { I18N, traducir } from './idiomas/index.js?v=1cf596a51e';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=5f4c300c7a';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=5f4c300c7a';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=5f4c300c7a';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=5f4c300c7a';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=1cf596a51e';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=1cf596a51e';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=1cf596a51e';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=1cf596a51e';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=5f4c300c7a';
+import { ADMINISTRACION } from './territorios/administracion.js?v=1cf596a51e';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1953,7 +1953,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=5f4c300c7a');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=1cf596a51e');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -4990,6 +4990,9 @@ function calTira(){
   // ‹ mes › va siempre en la barra, junto a los atajos: no se mueve al abrir el
   // mes ni al cambiar de ancho, y deja el alto de la ventana a las semanas.
   s.navEnBarra = nav;
+  // Hoy, Mañana y Finde van directos a la lista: a 553 px la semana dejaba
+  // una sola fila a la vista. El mes sigue en ‹ mes ›.
+  if (s.rango && !s.mesAbierto) return '';
   const ancho = s.mesAbierto && calMesAncho();
   return `<div class="cal-tira">
     ${ancho ? calMesTitulos(dias, rodante) : `<div class="cal-mes" role="group" aria-label="${calEsc(t(s.mesAbierto ? 'calMes' : 'calSemana'))}">${calCabeceraSemana(dias)}${dias.map(dia =>
@@ -5187,8 +5190,8 @@ function calEntrarDeportes(){
 // Primera vez sin configurar: invitar al asistente (se puede dejar para otro día).
 function calInvitacion(){
   if (CALENDARIO.orden || calPreferencias()) return '';
-  return `<section class="cal-invitacion"><h2>${calEsc(t('calAsInvitacion'))}</h2><p>${calEsc(t('calAsInvitacionTexto'))}</p>
-    <div class="as-acciones">${calBoton('ahora-no', t('calAsAhoraNo'))}${calBoton('asistente', t('calAsTitulo'), '0', 'class="primary"')}</div></section>`;
+  // En una línea, para no empujar la semana; la explicación va en el asistente.
+  return `<p class="cal-invitacion cal-invitacion-linea"><span>${calEsc(t('calAsInvitacion'))}</span>${calBoton('asistente', t('calAsConfigurar'), '0', 'class="primary"')}${calBoton('ahora-no', t('calAsAhoraNo'))}</p>`;
 }
 // Asistente: borrador en memoria; solo se escribe al guardar (como el de modos).
 function calAbrirAsistente(paso = 0){
@@ -5238,7 +5241,7 @@ function calAsistente(){
     titulo = t('calAsSitio');
     const candidatos = calSitiosCandidatos();
     if (b.sitio && !candidatos.has(b.sitio.id)) candidatos.set(b.sitio.id, b.sitio.nombre);
-    cuerpo = `<p class="aj-hint">${calEsc(t('calAsSitioAyuda'))}</p><fieldset class="cal-as-grupo"><legend class="sr-only">${calEsc(titulo)}</legend>
+    cuerpo = `<p class="aj-hint">${calEsc(t('calAsInvitacionTexto'))} ${calEsc(t('calAsSitioAyuda'))}</p><fieldset class="cal-as-grupo"><legend class="sr-only">${calEsc(titulo)}</legend>
       ${[...candidatos].map(([id, nombre]) => caja('cal-as-sitio', id, nombre, b.sitio?.id === id)).join('')}
       ${caja('cal-as-sitio', '', t('calAsSinSitio'), !b.sitio)}</fieldset>
       <div class="cal-campo-sug"><label for="cal-donde">${calEsc(t('calAsBuscarOtro'))}</label>
@@ -5460,7 +5463,9 @@ function wireCalendario(){
     if (a === 'quedarse') return calQuitarPrefijos(o => v === 'deportes' ? !calEsDeportiva(o) : calEsDeportiva(o));
     // En el mes, tocar un día lo elige y pliega la tira (Apple Calendar).
     if (a === 'dia'){ calElegirDia(v); s.mesAbierto = false; }
+    // Un atajo pide una lista, no el mes, como al escribirlo en la barra.
     if (a === 'rango'){
+      s.mesAbierto = false;
       if (s.rango === v) calElegirDia(calHoy());
       else calElegirRango(v);
     }
@@ -7146,7 +7151,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=5f4c300c7a')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=1cf596a51e')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
