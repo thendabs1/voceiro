@@ -945,19 +945,40 @@ async function calPedirProgramas(dia){
 }
 // Un GP o rally en su día: las sesiones de ese día en hora local o, si no hay,
 // qué día es. «Todo el día» no vale: un GP son unas horas de varios días.
-function calGpDia(b, dia){
-  const s = CALENDARIO, ficha = s.detalles.get(b.id), lugar = calLugar(b);
-  const sesiones = (ficha?.programa || []).map(p => ({ p, ...extremoVisible(p.programacion?.valor?.cuando?.inicio, s.zona) }))
-    .filter(x => x.fecha === dia).sort((x, y) => (x.hora || '').localeCompare(y.hora || ''));
-  const filas = sesiones.map(({ p, hora }) => {
+// Las categorías que corren juntas (calGruposMotor) van en un bloque, como su
+// barra del mes: sesiones por hora con la pastilla de la suya; título, ficha y
+// resultados, los de la principal.
+function calGpDia(grupo, dia){
+  const s = CALENDARIO, [b] = grupo, varias = grupo.length > 1, lugar = calLugar(b);
+  const sesiones = grupo.flatMap(g => { const ficha = s.detalles.get(g.id); return (ficha?.programa || []).map(p => ({ p, g, ficha, ...extremoVisible(p.programacion?.valor?.cuando?.inicio, s.zona) })); })
+    // Sin hora, detrás, como en calCitas: no parezca la primera del día.
+    .filter(x => x.fecha === dia).sort((x, y) => !x.hora - !y.hora || (x.hora || '').localeCompare(y.hora || ''));
+  const filas = sesiones.map(({ p, g, ficha, hora }) => {
     const anulada = calEstadoAnulado(p.programacion?.valor?.programacion);
-    return `<p class="cal-cita cal-fila${anulada ? ' cal-anulada' : ''}"><span class="cal-hora">${calEsc(hora || '')}</span><span class="cal-cita-cuerpo">${calEsc(calNombreSesion(p, ficha))}${anulada ? ` · ${calEsc(t(anulada))}` : ''}</span></p>`;
+    return `<p class="cal-cita cal-fila${anulada ? ' cal-anulada' : ''}"><span class="cal-hora">${calEsc(hora || '')}</span><span class="cal-cita-cuerpo">${varias ? calPastillasMotor(g) : ''}${calEsc(calNombreSesion(p, ficha))}${anulada ? ` · ${calEsc(t(anulada))}` : ''}</span></p>`;
   }).join('');
-  const nota = ficha === undefined && b.tiene_programa ? t('calCargando') : [calDiaDeN(b, dia), lugar].filter(Boolean).join(' · ');
-  const titulo = [...(b.competiciones || []).map(calNombreCompeticion), calNombreEvento(b)].join(' · ');
-  const destino = dia <= calHoy() && calEmpezada(b) ? destinoResultados(b, dia) : null;
+  // Con una categoría ya cargada y otra en camino, el bloque aún no está completo.
+  const cargando = grupo.some(g => g.tiene_programa && s.detalles.get(g.id) === undefined);
+  const nota = cargando ? t('calCargando') : [calDiaDeN(b, dia), lugar].filter(Boolean).join(' · ');
+  const titulo = varias ? grupo.flatMap(g => (g.competiciones || []).map(c => CAL_MARCAS[c])).filter(Boolean).join(' ') + ' · ' + calNombreEvento(b)
+    : [...(b.competiciones || []).map(calNombreCompeticion), calNombreEvento(b)].join(' · ');
+  const destino = dia <= calHoy() ? grupo.filter(calEmpezada).map(g => destinoResultados(g, dia)).find(Boolean) : null;
   return `<article class="cal-gp"><div class="cal-gp-cab"><h3>${calTituloDesplegable(b, dia, true, titulo)}</h3>${calEnlaceResultados(destino)}</div>
-    ${filas || `<p class="cal-nota">${calEsc(nota)}</p>`}${calDesplegado(b, dia, true)}</article>`;
+    ${filas}${!filas || cargando ? `<p class="cal-nota">${calEsc(nota)}</p>` : ''}${calDesplegado(b, dia, true)}</article>`;
+}
+const calPastillasMotor = g => (g.competiciones || []).filter(c => CAL_MARCAS[c]).map(c =>
+  `<span class="cal-marca cal-dep cal-dep-motor" title="${calEsc(calNombreCompeticion(c))}">${calEsc(CAL_MARCAS[c])}</span> `).join('');
+// Barras de motor de un día por familia (CAL_FAMILIAS_MOTOR), la mayor primero.
+// No se funden (calFundirBarras): cada una conserva su id y pide su ficha.
+function calGruposMotor(barras){
+  const orden = b => CAL_COMPETICIONES.indexOf((b.competiciones || []).find(c => CAL_DEPORTE_DE[c]));
+  const familia = b => CAL_FAMILIAS_MOTOR.findIndex(f => (b.competiciones || []).some(c => f.includes(c)));
+  const grupos = [];
+  for (const b of [...barras].sort((x, y) => orden(x) - orden(y))){
+    const g = familia(b) >= 0 && grupos.find(x => familia(x[0]) === familia(b));
+    if (g) g.push(b); else grupos.push([b]);
+  }
+  return grupos;
 }
 // En Deportes el día va por deporte (FlashScore, SofaScore): cada grupo con
 // las cuentas de sus competiciones (del resumen, sin pedir nada) y, abierto,
@@ -1010,7 +1031,7 @@ function calDiaDeportes(d){
     const id = `cal-grupo-${d.dia}-${k}`, nombre = k === 'otras' ? t('calOtras') : t(CAL_NOMBRES_DEPORTE[k]);
     return `<div class="cal-grupo cal-dep-${k}"><button type="button" class="cal-grupo-cab" data-cal="grupo" data-valor="${d.dia}|${k}" data-abierto="${abierto}" aria-expanded="${abierto}"${abierto ? ` aria-controls="${id}"` : ''}>
       <span class="cal-grupo-nombre">${abierto ? '▾' : '▸'} ${calEsc(nombre)}</span> <span class="cal-grupo-cuentas">${calEsc(cuentas)}</span></button>
-      ${abierto ? `<div id="${id}">${suyas.map(b => calGpDia(b, d.dia)).join('')}${cargada ? calPorCompeticion(propias, d.dia, k, una) : `<p class="cal-nota">${calEsc(t('calCargando'))}</p>`}</div>` : ''}</div>`;
+      ${abierto ? `<div id="${id}">${calGruposMotor(suyas).map(g => calGpDia(g, d.dia)).join('')}${cargada ? calPorCompeticion(propias, d.dia, k, una) : `<p class="cal-nota">${calEsc(t('calCargando'))}</p>`}</div>` : ''}</div>`;
   }).join('');
   const mas = cargada && l.siguiente ? `<div class="cal-paginacion">${calBoton('mas-dia', t('calCargarMas'), d.dia, l.cargando ? 'disabled' : '')}</div>` : '';
   const hoy = calHoy();
