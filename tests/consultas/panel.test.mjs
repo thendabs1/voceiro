@@ -503,6 +503,24 @@ test('las pestañas de la competición conservan el día; los resultados de una 
   assert.equal(new URL(pedidas.at(-1),BASE).searchParams.has('fecha'),false);
 });
 
+test('un día futuro vuelve a Resultados solo si se llegó a él en Resultados',async()=>{
+  const {ctx,pedidas,actualizar}=contexto({responder:ruta=>json(envoltorio('resultados',{estado:'vacio',
+    ficha:{competicion:'primera',fecha:new URL(ruta,BASE).searchParams.get('fecha')||'2026-11-06',partidos:[]}}))});
+  ctx.aplicarFiltros=()=>actualizar(ctx.$('#buscar').value);
+  ctx.conPaso=f=>f(); ctx.escribirAcceso=o=>{ ctx.$('#buscar').value=o; ctx.aplicarFiltros(); };
+  // calHoy() es el 6/11: › llevó a Resultados al 8/11 y se pasa por la clasificación.
+  actualizar('resultados:primera'); await esperar();
+  ctx.api.PUNTUAL.fecha='2026-11-08';
+  ctx.api.irACompeticion('clasificacion:primera'); await esperar();
+  ctx.api.irACompeticion('resultados:primera'); await esperar();
+  assert.equal(new URL(pedidas.at(-1),BASE).searchParams.get('fecha'),'2026-11-08');
+  // Por el calendario ya no pasa: Resultados abre hoy o el último día con datos.
+  ctx.api.irACompeticion('calendario:primera'); await esperar();
+  Object.assign(ctx.CALENDARIO,{abierto:true,fecha:'2026-11-08'}); ctx.calCabCompeticion=()=>'primera';
+  ctx.api.irACompeticion('resultados:primera'); await esperar();
+  assert.equal(ctx.api.PUNTUAL.fecha,'2026-11-06');
+});
+
 test('al llegar al último día con datos, su flecha se desactiva y el foco pasa a la fecha',async()=>{
   const {ctx,panel,actualizar,pulsar}=contexto({responder:ruta=>{
     const ultima=new URL(ruta,BASE).searchParams.has('fecha');

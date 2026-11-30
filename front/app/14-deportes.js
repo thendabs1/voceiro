@@ -139,7 +139,8 @@ function htmlCabeceraCompeticion(codigo, tipo){
     <button type="button" class="dep-cerrar" data-cerrar aria-label="${escapeHtml(t('conCerrar'))}" title="${escapeHtml(t('conCerrar'))}">${ico('x')}</button></div>`;
 }
 // `de`: la competición del día recordado; solo sus resultados lo heredan.
-const DEPORTES_CAB = { html: '', dia: '', de: '', agenda: false };
+// `deResultados`: el día salió de una ficha de resultados, no del calendario.
+const DEPORTES_CAB = { html: '', dia: '', de: '', deResultados: false, agenda: false };
 function pintarCabeceraCompeticion(){
   const nav = document.getElementById('competicion-cab');
   if (!nav) return;
@@ -159,7 +160,7 @@ function pintarCabeceraCompeticion(){
     if (activa && competicionConsulta()) pintarConsulta({ conservarPlegado: true });
   }
   // Al salir del calendario hay un repintado sin competición: no es dejarla.
-  if (!v && !PASOS.dentro) Object.assign(DEPORTES_CAB, { dia: '', de: '' });
+  if (!v && !PASOS.dentro) Object.assign(DEPORTES_CAB, { dia: '', de: '', deResultados: false });
   if (html === DEPORTES_CAB.html) return;
   const foco = nav.contains(document.activeElement) ? document.activeElement : null;
   const orden = foco?.dataset.orden, zona = foco?.closest('.dep-hermanas') ? '.dep-hermanas' : '.dep-tabs';
@@ -170,16 +171,17 @@ function pintarCabeceraCompeticion(){
   if (foco) (nav.querySelector(`${zona} [data-orden="${orden}"]`) || nav.querySelector('.dep-tabs [aria-current]'))?.focus({ preventScroll: true });
 }
 // Cambiar de vista conserva el día: clasificación no tiene fecha, pero se recuerda
-// para la vuelta. Resultados solo sabe de días pasados y de hoy. Los resultados de
-// una hermana abren su propio día: el de LaLiga dejaba la Champions vacía (#398).
+// para la vuelta. Resultados vuelve a un día futuro solo si se llegó a él en
+// Resultados (con ›); del calendario hereda hoy o antes. Los resultados de una
+// hermana abren su propio día: el de LaLiga dejaba la Champions vacía (#398).
 function irACompeticion(orden){
   const s = CALENDARIO, p = PUNTUAL, tipo = orden.slice(0, orden.indexOf(':'));
   // Sin ficha activa, su fecha es de una visita anterior: vale la recordada, con
   // su competición (pasar por la clasificación de una hermana no se la lleva).
   const propio = s.abierto ? s.fecha : p.activa && (p.origen?.fecha || p.fecha);
-  if (propio) Object.assign(DEPORTES_CAB, { dia: propio, de: vistaCompeticion()?.codigo || '' });
+  if (propio) Object.assign(DEPORTES_CAB, { dia: propio, de: vistaCompeticion()?.codigo || '', deResultados: !s.abierto });
   const dia = DEPORTES_CAB.dia, misma = DEPORTES_CAB.de === orden.slice(orden.indexOf(':') + 1);
-  if (tipo === 'resultados' && misma && fechaValida(dia) && dia <= calHoy()) p.fechaPedida = dia;
+  if (tipo === 'resultados' && misma && fechaValida(dia) && (dia <= calHoy() || DEPORTES_CAB.deResultados)) p.fechaPedida = dia;
   if (tipo === 'calendario') s.diaPedido = dia;
   conPaso(() => {
     if (s.abierto && tipo !== 'calendario') cerrarCalendario(false);
