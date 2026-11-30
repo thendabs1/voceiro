@@ -303,11 +303,12 @@ horaria acreditada, se conservan como día, sin inventar un instante.
 
 ## Coincidencias e identidad
 
-`atletismo_coincidencias` (versión 6) compara federaciones y las dos
+`atletismo_coincidencias` (versión 8) compara federaciones y las dos
 distribuciones RFEA sin consultar webs. Normaliza mayúsculas, acentos,
 puntuación, año, variantes castellano/gallego/catalán, sufijos ordinales
 (`103a`→`103`, `60è`→`60`), las etiquetas exactas `(RFEA)` y `[RFEA]` y, solo en
-el nombre, `mixt` y `ST`. La sede se lee como ciudad, detalle y país: `(i)` no
+el nombre, `mixt`, `ST` y las conjunciones `e`/`i` en minúscula como `y` (la
+«i» catalana no es la edición I; «I Circuíto» o «C.I.C» no cambian). La sede se lee como ciudad, detalle y país: `(i)` no
 cuenta, y un detalle (instalación, provincia o sufijo de pista como `-SE`) o un
 país solo contradicen a otro distinto, no a quien lo calla. Una cita nueva
 comparte identidad cuando hay un único candidato y:
