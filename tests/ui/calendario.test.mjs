@@ -440,14 +440,25 @@ test('atajos de fecha: hoy, mañana y el finde enseñan solo sus días', async (
   const c = contexto();
   c.hoy = '2026-10-22';   // jueves
   await c.abrir();
+  assert.match(c.api.calContenido(), /class="cal-tira"/);
   await c.click('rango', 'manana', { dia: '2026-10-23' });
   assert.deepEqual([c.api.s.fecha, secciones(c.api.calContenido())], ['2026-10-23', 1]);
+  // Directos a la lista: sin la semana, con ‹ mes › en la barra.
+  assert.doesNotMatch(c.api.calContenido(), /class="cal-tira"/);
+  assert.match(c.api.s.navEnBarra, /data-cal="mes"[^>]*aria-expanded="false"/);
   await c.click('rango', 'finde');
   assert.equal(c.api.s.fecha, '2026-10-24');
   assert.deepEqual(c.api.calContenido().match(/id="cal-dia-[\d-]+"/g), ['id="cal-dia-2026-10-24"', 'id="cal-dia-2026-10-25"']);
-  // Pulsar otra vez el atajo activo vuelve a hoy sin atajo.
-  await c.click('rango', 'finde');
+  // El mes abierto a mano se ve; otro atajo lo pliega.
+  await c.click('mes');
+  assert.match(c.api.calContenido(), /class="cal-tira"/);
+  await c.click('rango', 'hoy', { dia: '2026-10-22' });
+  assert.deepEqual([c.api.s.mesAbierto, c.api.s.rango], [false, 'hoy']);
+  assert.doesNotMatch(c.api.calContenido(), /class="cal-tira"/);
+  // Pulsar otra vez el atajo activo vuelve a hoy sin atajo, con su semana.
+  await c.click('rango', 'hoy', { dia: '2026-10-22' });
   assert.deepEqual([c.api.s.fecha, c.api.s.rango], ['2026-10-22', '']);
+  assert.match(c.api.calContenido(), /class="cal-tira"/);
 });
 
 test('chips: Todo, categorías con su segunda fila, deporte local y Gratis', async () => {
@@ -697,7 +708,11 @@ test('en Deportes, lo que sigo va primero y abierto; lo elegido a mano se recuer
 test('sin configurar, el calendario invita al asistente; «Ahora no» lo recuerda', async () => {
   const c = contexto();
   await c.abrir();
-  assert.match(c.api.calContenido(), /Tu calendario, a tu manera[\s\S]*data-cal="ahora-no"/);
+  // Una línea: la explicación está en el primer paso del asistente.
+  assert.match(c.api.calContenido(), /<p class="cal-invitacion cal-invitacion-linea"><span>Tu calendario, a tu manera<\/span><button[^>]*data-cal="asistente"[^>]*>Configurar<\/button><button[^>]*data-cal="ahora-no"/);
+  await c.click('asistente', '0');
+  assert.match(c.api.calAsistente(), /Elige tu sitio, los planes que te interesan y las competiciones que sigues\. Usaremos este sitio/);
+  await c.click('as-cancelar');
   await c.click('ahora-no');
   assert.deepEqual(JSON.parse(c.almacen['voceiro-calendario-preferencias-v1']), { v: 1, estado: 'omitido' });
   assert.doesNotMatch(c.api.calContenido(), /cal-invitacion/);

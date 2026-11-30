@@ -782,6 +782,7 @@ export default {
   "calAsInvitacion": "Zure egutegia, zure erara",
   "calAsInvitacionTexto": "Aukeratu zure lekua, interesatzen zaizkizun planak eta jarraitzen dituzun lehiaketak.",
   "calAsAhoraNo": "Orain ez",
+  "calAsConfigurar": "Konfiguratu",
   "calAsSitio": "Non ikusi nahi dituzu planak?",
   "calAsSitioAyuda": "Leku hau erabiliko dugu tokiko agendarako. Lehiaketak non egiten diren gorabehera ikusiko dira.",
   "calAsSinSitio": "Lekurik gabe: lehiaketak soilik",

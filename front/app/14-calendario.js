@@ -1276,6 +1276,9 @@ function calTira(){
   // ‹ mes › va siempre en la barra, junto a los atajos: no se mueve al abrir el
   // mes ni al cambiar de ancho, y deja el alto de la ventana a las semanas.
   s.navEnBarra = nav;
+  // Hoy, Mañana y Finde van directos a la lista: a 553 px la semana dejaba
+  // una sola fila a la vista. El mes sigue en ‹ mes ›.
+  if (s.rango && !s.mesAbierto) return '';
   const ancho = s.mesAbierto && calMesAncho();
   return `<div class="cal-tira">
     ${ancho ? calMesTitulos(dias, rodante) : `<div class="cal-mes" role="group" aria-label="${calEsc(t(s.mesAbierto ? 'calMes' : 'calSemana'))}">${calCabeceraSemana(dias)}${dias.map(dia =>
@@ -1473,8 +1476,8 @@ function calEntrarDeportes(){
 // Primera vez sin configurar: invitar al asistente (se puede dejar para otro día).
 function calInvitacion(){
   if (CALENDARIO.orden || calPreferencias()) return '';
-  return `<section class="cal-invitacion"><h2>${calEsc(t('calAsInvitacion'))}</h2><p>${calEsc(t('calAsInvitacionTexto'))}</p>
-    <div class="as-acciones">${calBoton('ahora-no', t('calAsAhoraNo'))}${calBoton('asistente', t('calAsTitulo'), '0', 'class="primary"')}</div></section>`;
+  // En una línea, para no empujar la semana; la explicación va en el asistente.
+  return `<p class="cal-invitacion cal-invitacion-linea"><span>${calEsc(t('calAsInvitacion'))}</span>${calBoton('asistente', t('calAsConfigurar'), '0', 'class="primary"')}${calBoton('ahora-no', t('calAsAhoraNo'))}</p>`;
 }
 // Asistente: borrador en memoria; solo se escribe al guardar (como el de modos).
 function calAbrirAsistente(paso = 0){
@@ -1524,7 +1527,7 @@ function calAsistente(){
     titulo = t('calAsSitio');
     const candidatos = calSitiosCandidatos();
     if (b.sitio && !candidatos.has(b.sitio.id)) candidatos.set(b.sitio.id, b.sitio.nombre);
-    cuerpo = `<p class="aj-hint">${calEsc(t('calAsSitioAyuda'))}</p><fieldset class="cal-as-grupo"><legend class="sr-only">${calEsc(titulo)}</legend>
+    cuerpo = `<p class="aj-hint">${calEsc(t('calAsInvitacionTexto'))} ${calEsc(t('calAsSitioAyuda'))}</p><fieldset class="cal-as-grupo"><legend class="sr-only">${calEsc(titulo)}</legend>
       ${[...candidatos].map(([id, nombre]) => caja('cal-as-sitio', id, nombre, b.sitio?.id === id)).join('')}
       ${caja('cal-as-sitio', '', t('calAsSinSitio'), !b.sitio)}</fieldset>
       <div class="cal-campo-sug"><label for="cal-donde">${calEsc(t('calAsBuscarOtro'))}</label>
@@ -1746,7 +1749,9 @@ function wireCalendario(){
     if (a === 'quedarse') return calQuitarPrefijos(o => v === 'deportes' ? !calEsDeportiva(o) : calEsDeportiva(o));
     // En el mes, tocar un día lo elige y pliega la tira (Apple Calendar).
     if (a === 'dia'){ calElegirDia(v); s.mesAbierto = false; }
+    // Un atajo pide una lista, no el mes, como al escribirlo en la barra.
     if (a === 'rango'){
+      s.mesAbierto = false;
       if (s.rango === v) calElegirDia(calHoy());
       else calElegirRango(v);
     }

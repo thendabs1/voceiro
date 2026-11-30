@@ -782,6 +782,7 @@ export default {
   "calAsInvitacion": "O teu calendario, ao teu xeito",
   "calAsInvitacionTexto": "Escolle o teu sitio, os plans que che interesan e as competicións que segues.",
   "calAsAhoraNo": "Agora non",
+  "calAsConfigurar": "Configurar",
   "calAsSitio": "Onde queres ver plans?",
   "calAsSitioAyuda": "Usaremos este sitio para a axenda local. As competicións vense onde queira que se celebren.",
   "calAsSinSitio": "Sen sitio: só competicións",

@@ -96,6 +96,7 @@
 .cal-as-fila{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--border)}
 .cal-as-fila dt{flex:0 0 8em;font-weight:700}.cal-as-fila dd{margin:0}.cal-as-fila dd:not(:last-child){flex:1 1 12em;min-width:0;overflow-wrap:anywhere}
 .cal-invitacion{border:1px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 12px}.cal-invitacion h2{font-size:1em;margin:4px 0}
+.cal-invitacion-linea{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 10px}.cal-invitacion-linea span{margin-right:auto;font-weight:600}.cal-invitacion-linea button{font-size:.85em}
 /* Mes con títulos (ancho): semanas en cuadrícula; el día ocupa su columna entera y las barras van encima. */
 .cal-mg{border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .cal-mg-cabecera{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.cal-mg-cabecera .cal-semana-nombre{padding:2px 0}

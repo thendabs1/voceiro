@@ -782,6 +782,7 @@ export default {
   "calAsInvitacion": "Your calendar, your way",
   "calAsInvitacionTexto": "Choose your place, the activities that interest you and the competitions you follow.",
   "calAsAhoraNo": "Not now",
+  "calAsConfigurar": "Set up",
   "calAsSitio": "Where would you like to find things to do?",
   "calAsSitioAyuda": "We will use this place for the local calendar. Competitions appear wherever they take place.",
   "calAsSinSitio": "No place: competitions only",
