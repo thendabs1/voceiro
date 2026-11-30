@@ -245,10 +245,46 @@ test('ESPN: temporada contigua sin publicar cierra el lado; si falla o no hay í
   ({ d } = await b.pedir({ id: 'espn:resultados/primera', fecha: '2027-05-30' }, true));
   assert.equal(d.estado, 'ok');
   assert.deepEqual([d.ficha.anterior, 'siguiente' in d.ficha], ['2027-05-23', false]);
-  // Champions y Copa traen fases, no días: el panel moverá un día civil.
-  b = banco({ respuestas: ['espn-resultados-champions'] });
-  ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '2026-05-06' }, true));
-  assert.deepEqual(['anterior' in d.ficha, 'siguiente' in d.ficha, b.peticiones.length], [false, false, 1]);
+});
+
+// Champions y Copa traen fases, no días: su índice es el marcador del mes.
+const mesESPN = dias => ({ leagues: [{ calendarType: 'list', season: { year: 2026 } }],
+  events: dias.map((d, i) => eventoESPN(String(500 + i), `${d}T20:00Z`)) });
+const diaESPN = dia => ({ events: [eventoESPN('601', `${dia}T20:00Z`)] });
+const parametro = (b, nombre) => b.peticiones.map(p => p.url.searchParams.get(nombre));
+const caducaMes = (b, codigo, mes) => b.guardadas.get(`https://voceiro.invalid/consulta/origen-espn-mes/v1/${codigo}/${mes}`).clone().json();
+
+test('Copa sin fecha: el último día con partidos del mes, nunca el futuro, y › cruza al mes siguiente', async () => {
+  const b = banco({ respuestas: [mesESPN(['2026-11-10', '2026-11-12', '2026-11-13', '2026-11-18']), diaESPN('2026-11-18'),
+    mesESPN(['2026-12-01', '2026-12-02', '2026-12-03']), diaESPN('2026-11-13')] });
+  b.avanzar(Date.parse('2026-11-30T12:00:00Z') - Date.parse('2026-10-29T12:00:00Z'));
+  // Sin fecha, ESPN propone el 1/12: no se pide el marcador sin fecha.
+  const { d } = await ficha(b, 'espn:resultados/copa-del-rey');
+  assert.deepEqual(parametro(b, 'dates'), ['202611', '20261118', '202612']);
+  assert.deepEqual(parametro(b, 'limit'), ['1000', null, '1000']);
+  assert.deepEqual([d.ficha.fecha, d.ficha.desplazada, d.ficha.anterior, d.ficha.siguiente], ['2026-11-18', true, '2026-11-13', '2026-12-01']);
+  // El mes en curso caduca en una hora; otro día de esos meses solo pide su marcador.
+  assert.equal((await caducaMes(b, 'copa-del-rey', '202611')).caduca - Date.parse('2026-11-30T12:00:00Z'), 3600e3);
+  const otro = await b.pedir({ id: 'espn:resultados/copa-del-rey', fecha: '2026-11-13' }, true);
+  assert.deepEqual([otro.d.ficha.anterior, otro.d.ficha.siguiente, b.peticiones.length], ['2026-11-12', '2026-11-18', 4]);
+});
+
+test('Champions y Copa: los meses vacíos se recorren hasta seis; más allá el lado se cierra y un fallo lo deja sin comprobar', async () => {
+  // Copa: de la previa de septiembre a la final de abril hay cuatro meses vacíos.
+  let b = banco({ respuestas: [diaESPN('2026-09-26'), mesESPN(['2026-09-26', '2026-09-27']), ...Array(4).fill(mesESPN([])), mesESPN(['2026-04-18'])] });
+  let { d } = await b.pedir({ id: 'espn:resultados/copa-del-rey', fecha: '2026-09-26' }, true);
+  assert.deepEqual(parametro(b, 'dates').slice(1), ['202609', '202608', '202607', '202606', '202605', '202604']);
+  assert.deepEqual([d.ficha.anterior, d.ficha.siguiente], ['2026-04-18', '2026-09-27']);
+  // Un mes pasado (el reloj marca octubre) caduca en un día.
+  assert.equal((await caducaMes(b, 'copa-del-rey', '202609')).caduca - Date.parse('2026-10-29T12:00:00Z'), 864e5);
+  // Siete meses vacíos (el del día y seis más): extremo comprobado.
+  b = banco({ respuestas: [diaESPN('2026-09-08'), mesESPN(['2026-09-08', '2026-09-09']), ...Array(6).fill(mesESPN([]))] });
+  ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '2026-09-08' }, true));
+  assert.deepEqual([d.ficha.anterior, d.ficha.siguiente, b.peticiones.length], [null, '2026-09-09', 8]);
+  // Si el índice falla, ‹ › siguen moviendo un día civil.
+  b = banco({ respuestas: [diaESPN('2026-09-08'), new Error('red')] });
+  ({ d } = await b.pedir({ id: 'espn:resultados/champions', fecha: '2026-09-08' }, true));
+  assert.deepEqual([d.estado, 'anterior' in d.ficha, 'siguiente' in d.ficha, b.peticiones.length], ['ok', false, false, 2]);
 });
 
 test('contexto: homónimos, resumen y Wikidata con licencia enlazada', async () => {
@@ -489,15 +525,23 @@ for (const [codigo, slug, evento] of [['copa-del-rey', 'esp.copa_del_rey', '4019
   test(`${codigo}: resultados por día, candidatos y summary por el slug acreditado, con caché`, async () => {
     const datos = muestra(`espn-resultados-${codigo}`);
     const fecha = datos.day?.date || datos.events[0].date.slice(0, 10);
-    const b = banco({ respuestas: [datos, datos, `espn-partido-${codigo}`] });
+    // Champions y Copa piden además el marcador del mes, con un día antes y otro después.
+    const vecinos = [fecha.slice(0, 8) + '01', fecha.slice(0, 8) + '30'];
+    const mes = codigo === 'liga-f' ? [] : [mesESPN([vecinos[0], fecha, vecinos[1]])];
+    const b = banco({ respuestas: [datos, ...mes, datos, `espn-partido-${codigo}`] });
     const params = { id: `espn:resultados/${codigo}`, fecha };
     const { d, r } = await b.pedir(params, true);
     assert.equal(d.estado, 'ok');
     assert.equal(d.ficha.fecha, fecha);
     assert.ok(d.ficha.partidos.some(p => p.id === `espn:partido/${codigo}/${evento}`));
-    assert.equal(b.peticiones.length, 1);
+    assert.equal(b.peticiones.length, 1 + mes.length);
     assert.equal(b.peticiones[0].url.pathname, `/apis/site/v2/sports/soccer/${slug}/scoreboard`);
     assert.equal(b.peticiones[0].url.search, `?dates=${fecha.replaceAll('-', '')}`);
+    if (mes.length) {
+      assert.equal(b.peticiones[1].url.search, `?dates=${fecha.slice(0, 7).replace('-', '')}&limit=1000`);
+      assert.deepEqual([d.ficha.anterior, d.ficha.siguiente], vecinos);
+      b.peticiones.splice(1, 1);
+    }
     assert.equal(r.headers.get('cache-control'), 'public, max-age=3600');
     assert.equal((await b.pedir(params, true)).r.headers.get('x-cache'), 'HIT');
     const candidatos = await buscar(b, 'partido', codigo);
@@ -514,15 +558,16 @@ for (const [codigo, slug, evento] of [['copa-del-rey', 'esp.copa_del_rey', '4019
 }
 
 test('Copa sin tabla: rechaza búsqueda y ficha antes de caché, red o presupuesto; previas fuera', async () => {
-  const b = banco({ maxDiario: 1, respuestas: ['espn-resultados-copa-del-rey'] });
+  const b = banco({ maxDiario: 2, respuestas: [mesESPN(['2026-10-29']), 'espn-resultados-copa-del-rey'] });
   for (const codigo of ['copa-del-rey', 'liga-f', 'champions_qual', 'uefa.champions_qual']) {
     assert.equal((await buscar(b, 'clasificacion', codigo)).r.status, 400);
     assert.equal((await ficha(b, `espn:clasificacion/${codigo}`)).r.status, 400);
   }
   assert.equal((await ficha(b, 'espn:resultados/champions_qual')).r.status, 400);
   assert.equal(b.peticiones.length, 0); assert.equal(b.guardadas.size, 0);
+  // Sin fecha: el mes y el día. Los meses contiguos ya no caben en el presupuesto.
   assert.equal((await ficha(b, 'espn:resultados/copa-del-rey')).d.estado, 'ok');
-  assert.equal(b.peticiones.length, 1);
+  assert.equal(b.peticiones.length, 2);
 });
 
 test('Champions standings conserva dos GET, tabla completa y caducidad actual', async () => {

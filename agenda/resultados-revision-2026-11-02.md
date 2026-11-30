@@ -73,10 +73,23 @@ salta al futuro. En ESPN diario vale el `day.date` del proveedor si no es futuro
 tiene partidos: de madrugada en Europa conserva la jornada de anoche de la NBA.
 
 La ficha trae `anterior` y `siguiente` (#398), los días vecinos con datos según el
-índice del proveedor: `leagues[0].calendar` de ESPN diario, las sesiones del año
-de OpenF1 y la temporada de la Euroliga. ‹ › saltan a ellos con la fecha en `title`
-y `aria-label`. `null` es un extremo comprobado y desactiva el botón; sin el dato
-(Champions, Copa, tenis y motos, pendientes del PR 2 de #398) se mueve un día civil.
+índice del proveedor:
+
+- ESPN diario: `leagues[0].calendar`. OpenF1: las sesiones del año. Euroliga: la temporada.
+- Champions y Copa: los días del marcador del mes (`dates=AAAAMM&limit=1000`), en
+  caché de origen (un día si el mes ya pasó; una hora el actual y los futuros). Hay
+  meses vacíos (la Copa en noviembre de 2025, hasta cuatro en verano): cada lado
+  recorre hasta seis meses.
+- MotoGP, Moto2 y Moto3: los días de `date_start` a `date_end` de los GP. Se unen
+  `isFinished=true` y `false`, porque el primero podría dejar fuera el GP en curso y
+  fuera de temporada no se puede comprobar. Una temporada que aún no existe cierra el lado.
+- Tenis: el calendario de ESPN marca días con torneo, no con encuentros, y solo
+  propone candidatos. Cada carga los confirma con `groupings[].competitions[].date` y
+  trae los días de sus torneos completos. Como mucho tres cargas por lado.
+
+‹ › saltan a ellos con la fecha en `title` y `aria-label`. `null` es un extremo
+comprobado y desactiva el botón; sin el dato (un fallo, o el tope del tenis) se
+mueve un día civil.
 Una fecha elegida a mano se respeta aunque esté vacía, y el vacío ofrece los vecinos.
 Al abrir un partido y volver se recuperan la fecha, la parrilla y el foco sin
 volver a pedir los resultados. Si falla otra fecha, se mantiene la vista buena

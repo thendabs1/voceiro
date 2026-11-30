@@ -24,6 +24,21 @@ export async function vecinosConContiguos(dias, dia, contiguo) {
   return { anterior: await lado(v.anterior, -1), siguiente: await lado(v.siguiente, 1) };
 }
 
+// Índice por periodos cortos (los meses de una copa), con meses vacíos dentro de la
+// temporada y en verano: un lado sigue por los contiguos mientras estén vacíos, hasta
+// `tope` más allá del periodo del día. Sin nada se cierra (null); un fallo lo deja
+// sin comprobar (undefined).
+export async function ladoPorPeriodos(dia, paso, periodo, tope) {
+  try {
+    for (let i = 0; i <= tope; i++) {
+      const dias = await periodo(paso * i);
+      const vecino = paso < 0 ? dias.filter(d => d < dia).at(-1) : dias.find(d => d > dia);
+      if (vecino) return vecino;
+    }
+    return null;
+  } catch { return undefined; }
+}
+
 // Sin fecha: hoy si hay algo; si no, el último día anterior con algo, también en el
 // periodo previo. Nunca salta al futuro: sin nada anterior se queda en hoy, vacío.
 export async function diaPorDefecto(dias, hoy, contiguo) {

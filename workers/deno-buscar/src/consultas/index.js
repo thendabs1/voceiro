@@ -6,7 +6,7 @@ import { FUENTE_EUROLIGA, urlJuegoEuroliga, partidoEuroliga, crearEuroliga } fro
 import { crearMotor } from './motor.js';
 import { leerIdMotor, FUENTES_MOTOR } from './motor-normalizar.js';
 import { crearPresupuestoMotor } from './presupuesto-motor.js';
-import { diaUTC, vecinosConContiguos, diaPorDefecto, medianocheSiguiente } from './dias.js';
+import { diaUTC, vecinosConContiguos, diaPorDefecto, medianocheSiguiente, ladoPorPeriodos } from './dias.js';
 
 const DIA = 86400;
 const IDIOMAS = new Set(['es', 'gl', 'ca', 'eu', 'en']);
@@ -105,15 +105,21 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       .filter(normalizar.fechaResultadosValida))].sort(), temporada: l.season?.year ?? null,
     desde, hasta, antes: desde && sumarDia(desde, -1), despues: hasta && sumarDia(hasta, 1) };
   }
+  const marcadorESPN = recurso => async dia => {
+    const d = await pedir('espn', dia ? url(recurso, { dates: dia.replaceAll('-', '') }) : recurso);
+    if (!Array.isArray(d.events)) throw fallo('ESPN: marcador no válido');
+    if (dia && d.day?.date && d.day.date !== dia) throw fallo('ESPN: fecha distinta de la solicitada');
+    return d;
+  };
+  function fichaESPN(scoreboard, codigo, dia, extra) {
+    const partidos = normalizar.resultados(scoreboard, codigo, dia);
+    const enJuego = partidos.partidos.some(p => p.estado === 'en_juego') || scoreboard.events.some(e => e.status?.type?.state === 'in');
+    return { ficha: { ...partidos, ...extra }, ttl: enJuego ? 60 : hastaSaque(partidos.partidos, 3600), vacio: !partidos.partidos.length };
+  }
   async function resultadosESPN(codigo, recurso, fecha) {
     const hoy = diaUTC(ahora()), vistos = [];
     const indiceDe = d => { const i = indiceESPN(d); if (i) vistos.push(i); return i; };
-    const marcador = async dia => {
-      const d = await pedir('espn', dia ? url(recurso, { dates: dia.replaceAll('-', '') }) : recurso);
-      if (!Array.isArray(d.events)) throw fallo('ESPN: marcador no válido');
-      if (dia && d.day?.date && d.day.date !== dia) throw fallo('ESPN: fecha distinta de la solicitada');
-      return d;
-    };
+    const marcador = marcadorESPN(recurso);
     // La temporada contigua sale del día anterior a su inicio o posterior a su final;
     // la que ya se vio en esta consulta no se pide otra vez. Si ESPN devuelve la
     // misma, no hay otra publicada.
@@ -136,11 +142,53 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
         scoreboard = await marcador(dia); indice = indiceDe(scoreboard);
       }
     }
-    const partidos = normalizar.resultados(scoreboard, codigo, dia);
     const dias = dia && indice ? await vecinosConContiguos(indice.dias, dia, contigua(indice)) : {};
-    const enJuego = partidos.partidos.some(p => p.estado === 'en_juego') || scoreboard.events.some(e => e.status?.type?.state === 'in');
-    return { ficha: { ...partidos, ...dias, ...(desplazada ? { desplazada } : {}) },
-      ttl: enJuego ? 60 : hastaSaque(partidos.partidos, 3600), vacio: !partidos.partidos.length };
+    return fichaESPN(scoreboard, codigo, dia, { ...dias, ...(desplazada ? { desplazada } : {}) });
+  }
+
+  // Champions y Copa (calendarType=list) traen fases, no días: su índice son los días
+  // con partidos del marcador del mes (`dates=AAAAMM`), en caché de origen. Hay meses
+  // vacíos dentro de la temporada (Copa, noviembre de 2025) y hasta cuatro seguidos en
+  // verano, así que cada lado recorre hasta seis meses.
+  const POR_MES = new Set(['champions', 'copa-del-rey']), MESES = 6;
+  const mesDe = dia => dia.slice(0, 7).replace('-', '');
+  const sumarMes = (mes, paso) => mesDe(new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(4)) - 1 + paso, 1)).toISOString());
+  async function diasDelMes(codigo, recurso, mes) {
+    const req = new Request(`https://voceiro.invalid/consulta/origen-espn-mes/v1/${codigo}/${mes}`), cache = await abrirCache();
+    const hit = await cache.match(req);
+    if (hit) {
+      const datos = await hit.json();
+      if (datos.caduca > ahora()) return datos.dias;
+    }
+    const d = await pedir('espn', url(recurso, { dates: mes, limit: '1000' }));
+    if (!Array.isArray(d.events)) throw fallo('ESPN: marcador no válido');
+    const dias = [...new Set(d.events.map(e => typeof e?.date === 'string' ? e.date.slice(0, 10) : null)
+      .filter(normalizar.fechaResultadosValida))].sort();
+    // Un mes pasado ya no cambia; el actual y los futuros ganan partidos con los sorteos.
+    const ttl = mes < mesDe(diaUTC(ahora())) ? DIA : 3600;
+    await cache.put(req, Response.json({ dias, caduca: ahora() + ttl * 1000 })).catch(() => {});
+    return dias;
+  }
+  async function resultadosPorMes(codigo, recurso, fecha) {
+    const meses = new Map();
+    const periodo = dia => paso => {
+      const mes = sumarMes(mesDe(dia), paso);
+      if (!meses.has(mes)) meses.set(mes, diasDelMes(codigo, recurso, mes));
+      return meses.get(mes);
+    };
+    let dia = fecha, desplazada = false;
+    if (!fecha) {
+      // Sin fecha, ESPN propone el próximo partido de la Copa: no se salta al futuro.
+      // Si no se puede leer el índice, hoy.
+      dia = diaUTC(ahora());
+      const actual = await periodo(dia)(0).catch(() => null);
+      const anterior = actual && !actual.includes(dia) ? await ladoPorPeriodos(dia, -1, periodo(dia), MESES) : null;
+      if (anterior) [dia, desplazada] = [anterior, true];
+    }
+    const scoreboard = await marcadorESPN(recurso)(dia);
+    const anterior = await ladoPorPeriodos(dia, -1, periodo(dia), MESES);
+    const siguiente = await ladoPorPeriodos(dia, 1, periodo(dia), MESES);
+    return fichaESPN(scoreboard, codigo, dia, { anterior, siguiente, ...(desplazada ? { desplazada } : {}) });
   }
 
   async function producir(tipo, texto, id, idioma, fecha) {
@@ -221,7 +269,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       const codigo = valor.split('/')[1];
       const circuito = ESPN[codigo].join('/');
       const recurso = `https://site.api.espn.com/apis/site/v2/sports/${circuito}/scoreboard`;
-      if (tipo === 'resultados') return resultadosESPN(codigo, recurso, fecha);
+      if (tipo === 'resultados') return (POR_MES.has(codigo) ? resultadosPorMes : resultadosESPN)(codigo, recurso, fecha);
       const scoreboard = await pedir('espn', recurso);
       if (!Array.isArray(scoreboard.events)) throw fallo('ESPN: marcador no válido');
       const partidos = normalizar.resultados(scoreboard, codigo);
