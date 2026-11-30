@@ -9,7 +9,9 @@ const evento = muestra('motogp-eventos')[0];
 const sesionMoto = muestra('motogp-sesiones').find(s => s.type === 'RAC');
 const idMoto = `motogp:sesion/2026/${evento.id}/${sesionMoto.id}`;
 const idF1 = 'openf1:sesion/2026/11404';
-function banco({ resultadoF1, carreraMoto, categoria = sesionMoto.category.id } = {}) {
+// `eventos(terminados)`: los GP de 2026 que trae cada lista; por defecto, como fuera de
+// temporada, todos terminados.
+function banco({ resultadoF1, carreraMoto, categoria = sesionMoto.category.id, eventos = t => t ? muestra('motogp-eventos') : [] } = {}) {
   let tiempo = Date.parse('2026-11-06T12:00:00Z');
   const peticiones = [], guardadas = new Map(), pausas = [];
   const ahora = () => tiempo;
@@ -31,7 +33,12 @@ function banco({ resultadoF1, carreraMoto, categoria = sesionMoto.category.id } 
     const ruta = u.pathname.split('/results/')[1];
     const archivos = { seasons: 'motogp-temporadas', categories: 'motogp-categorias', events: 'motogp-eventos', sessions: 'motogp-sesiones' };
     if (archivos[ruta]) {
-      if (['categories', 'events'].includes(ruta)) assert.equal(u.searchParams.get('seasonUuid'), evento.season.id);
+      if (ruta === 'categories') assert.equal(u.searchParams.get('seasonUuid'), evento.season.id);
+      if (ruta === 'events') {
+        assert.ok(['true', 'false'].includes(u.searchParams.get('isFinished')));
+        // Otra temporada (2025, al cruzar de año) no tiene GP en la muestra.
+        return Response.json(u.searchParams.get('seasonUuid') === evento.season.id ? eventos(u.searchParams.get('isFinished') === 'true') : []);
+      }
       if (ruta === 'sessions') {
         assert.equal(u.searchParams.get('eventUuid'), evento.id);
         assert.equal(u.searchParams.get('categoryUuid'), categoria);
@@ -181,17 +188,17 @@ test('F1: el nombre del GP sale de meeting_key, sin unir country_name y location
   assert.equal(baseF1(s).gp.nombre, null);
 });
 
-test('MotoGP: lista fría 4 GET, detalle añade 1; metadatos y fechas comparten caché', async () => {
+test('MotoGP: lista fría 5 GET, detalle añade 1; metadatos y fechas comparten caché', async () => {
   const b = banco(); const { d } = await b.pedir('motogp:resultados/motogp', '2026-11-01');
-  assert.equal(d.estado, 'ok'); assert.equal(d.ficha.partidos.length, 2); assert.equal(b.peticiones.length, 4);
+  assert.equal(d.estado, 'ok'); assert.equal(d.ficha.partidos.length, 2); assert.equal(b.peticiones.length, 5);
   assert.ok(d.ficha.partidos.every(p => p.inicio === null && p.vista === 'sesion_motor'));
-  const detalle = await b.pedir(idMoto); assert.equal(b.peticiones.length, 5);
+  const detalle = await b.pedir(idMoto); assert.equal(b.peticiones.length, 6);
   assert.equal(detalle.d.fuente, 'MotoGP'); assert.equal(detalle.d.ficha.filas.length, 4);
   assert.equal(detalle.d.ficha.id, idMoto); assert.equal(detalle.d.ficha.sesion.nombre, 'RAC');
   const otroDia = await b.pedir('motogp:resultados/motogp', '2026-10-31');
-  assert.equal(otroDia.d.ficha.partidos.length, 4); assert.equal(b.peticiones.length, 5);
+  assert.equal(otroDia.d.ficha.partidos.length, 4); assert.equal(b.peticiones.length, 6);
   const vacio = await b.pedir('motogp:resultados/motogp', '2026-11-02');
-  assert.equal(vacio.d.estado, 'vacio'); assert.equal(b.peticiones.length, 5);
+  assert.equal(vacio.d.estado, 'vacio'); assert.equal(b.peticiones.length, 6);
   const prueba = muestra('motogp-eventos')[1];
   assert.equal((await b.pedir('motogp:resultados/motogp', prueba.date_start)).d.estado, 'vacio');
   assert.ok(!/records|session_files|constructor|event_files/.test(JSON.stringify(detalle.d.ficha)));
@@ -215,12 +222,28 @@ test('Moto2 y Moto3: su categoría en la lista y en el detalle; MotoGP conserva 
   }
 });
 
-test('MotoGP: detalle frío 5 GET y un día sin GP 2 GET; sin clasificación conserva ficha', async () => {
-  const b = banco(); await b.pedir(idMoto); assert.equal(b.peticiones.length, 5);
+test('MotoGP: detalle frío 6 GET y un día sin GP 3 GET; sin clasificación conserva ficha', async () => {
+  const b = banco(); await b.pedir(idMoto); assert.equal(b.peticiones.length, 6);
   const vacio = banco(); assert.equal((await vacio.pedir('motogp:resultados/motogp', '2026-11-02')).d.estado, 'vacio');
-  assert.equal(vacio.peticiones.length, 2);
+  assert.equal(vacio.peticiones.length, 3);
   const sinFilas = banco({ carreraMoto: () => Response.json({ classification: [] }) });
   const { d } = await sinFilas.pedir(idMoto); assert.equal(d.estado, 'ok'); assert.deepEqual(d.ficha.filas, []);
+});
+
+test('MotoGP: el GP en curso entra aunque no esté terminado; sin fecha abre su último día y › se cierra sin 2027', async () => {
+  // Como podría pasar en temporada: isFinished=true aún no trae el GP del fin de semana.
+  const b = banco({ eventos: terminados => terminados ? [] : muestra('motogp-eventos') });
+  const { d } = await b.pedir('motogp:resultados/motogp', '2026-10-31');
+  assert.equal(d.estado, 'ok'); assert.equal(d.ficha.partidos.length, 4);
+  assert.deepEqual(b.peticiones.filter(u => u.pathname.endsWith('/events')).map(u => u.searchParams.get('isFinished')), ['true', 'false']);
+  assert.deepEqual([d.ficha.anterior, d.ficha.siguiente], ['2026-10-30', '2026-11-01']);
+  // Sin fecha, el 6/11: el domingo del GP con la nota. La temporada 2027 aún no existe.
+  const sin = (await b.pedir('motogp:resultados/motogp')).d.ficha;
+  assert.deepEqual([sin.fecha, sin.desplazada, sin.anterior, sin.siguiente, sin.partidos.length], ['2026-11-01', true, '2026-10-31', null, 2]);
+  // Fuera de temporada la lista sin terminar está vacía y también se guarda.
+  const fuera = banco();
+  await fuera.pedir('motogp:resultados/motogp', '2026-10-31'); await fuera.pedir('motogp:resultados/motogp', '2026-11-01');
+  assert.equal(fuera.peticiones.filter(u => u.searchParams.get('isFinished') === 'false').length, 1);
 });
 
 test('un fallo real de clasificación no se presenta como vacío ni se cachea como ficha', async () => {
