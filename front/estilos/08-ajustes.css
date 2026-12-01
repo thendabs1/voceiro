@@ -102,7 +102,7 @@
     background:var(--save-bg); color:var(--fg); font-size:.75em; line-height:1.5;
   }
   /* Acordeón: líneas entre secciones en vez de tarjetas, que dentro ya
-     tienen cajas propias (lista de medios, grupos). */
+     tienen cajas propias (la de Temas). */
   .aj-bloque{ border-top:1px solid var(--border); padding:0 0 20px; }
   .aj-bloque:not([open]){ padding-bottom:0; }
   .aj-bloque > summary{
@@ -201,7 +201,6 @@
   .aj-bloque textarea.preset-texto{ min-height:110px; padding:8px 10px; margin-bottom:8px; }
   .aj-pegar{ margin:8px 0; }
   .aj-pegar > summary{ cursor:pointer; color:var(--save); font-size:.75em; font-weight:600; }
-  .aj-resumen{ margin-top:6px; }
   .aj-zona-peligro{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;
     padding-top:20px; border-top:1px solid var(--border); }
   .aj-zona-peligro button{ font-size:.75em; }
@@ -238,7 +237,6 @@
   .aj-atajos dd{ margin:0; color:var(--muted); }
 
   @container ajustes (max-width: 520px){
-    .ctrl-medios{ grid-template-columns:minmax(0, 1fr); }
     .aj-bloque > summary{ flex-wrap:wrap; }
     .aj-bloque .aj-n{ font-size:.9em; }
     .aj-bloque > summary::after{ position:absolute; right:6px; top:22px; }
@@ -247,9 +245,7 @@
     .aj-modo-fila{ flex-wrap:wrap; }
   }
   @container ajustes (max-width: 400px){
-    .medio-fila{ grid-template-columns:minmax(0, 1fr); }
     .aj-atras span{ display:none; }
-    .list-grupos{ padding:4px; }
   }
 
   @media (max-width: 819.98px){

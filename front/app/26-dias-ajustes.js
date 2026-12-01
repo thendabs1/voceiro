@@ -195,16 +195,6 @@ function wireAjustes(){
   });
   ta.addEventListener('blur', ajGuardarTemas);
 
-  $('#lista-grupos').addEventListener('change', () => {
-    const modo = modoEnPanel();
-    if (!modo) return;
-    modo.grupos = [...document.querySelectorAll('#lista-grupos input[data-grupo]:checked')]
-      .map(c => c.dataset.grupo);
-    guardarPresets();
-    ajModoCambiado(modo);
-    renderListaMedios();
-  });
-
   // ── Feed: mismo estado que el panel Filtros ──
   document.querySelectorAll('input[name="aj-hide"]').forEach(r =>
     r.addEventListener('change', () => { if (r.checked) ponerHideMode(r.value); }));

@@ -98,7 +98,6 @@ function aplicarTextos(){
     return `<li><code>${escapeHtml(ej)}</code> → ${escapeHtml(txt || '')}</li>`;
   }).join('');
   $('#aj-fuentes-tit').textContent = t('ajFuentes');
-  $('#cfg-medios').textContent = t('cfgMedios');
   $('#aj-guardado').textContent = t('ajGuardadoAutomatico');
   $('#ov-add-include').textContent = t('cfgMedioAddForce');
   $('#ov-add-ignore').textContent = t('cfgMedioAddIgnore');
@@ -109,19 +108,8 @@ function aplicarTextos(){
   $('#fu-anadir-hint').textContent = t('asDominioHint');
   $('#filtro-medio').placeholder = t('fuBuscar');
   $('#filtro-medio').setAttribute('aria-label', t('fuBuscar'));
-  $('#filtro-grupo-medio').setAttribute('aria-label', t('cfgTodosGrupos'));
-  const estados = $('#filtro-estado-medio');
-  const estadoActual = estados.value;
-  estados.setAttribute('aria-label', t('cfgFiltrarEstado'));
-  estados.innerHTML = [
-    ['', 'cfgMediosTodos'], ['configurados', 'cfgMediosConfigurados'],
-    ['include', 'cfgMedioIncluir'], ['first', 'cfgMedioDestacar'], ['ignore', 'cfgMedioBloquear'],
-  ].map(([v, k]) => `<option value="${v}">${escapeHtml(t(k))}</option>`).join('');
-  estados.value = estadoActual;
   $('#medios-vacio').textContent = t('cfgMediosVacio');
   $('#aj-temas').setAttribute('aria-labelledby', 'aj-temas-tit');
-  if ($('#filtro-grupo-medio').options[0]) $('#filtro-grupo-medio').options[0].text = t('cfgTodosGrupos');
-  $('#cfg-grupos').textContent = t('cfgGrupos');
 
   // Lectura
   $('#ac-tema').textContent = t('acTema');

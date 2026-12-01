@@ -287,23 +287,10 @@ function renderListaModos(){
 function ajEditarModo(id){
   ajGuardarTemas();
   MODO_EDITADO = id;
-  MEDIOS_CATS_ABIERTAS = new Set();
-  $('#filtro-medio').value = '';
-  $('#filtro-grupo-medio').value = '';
-  $('#filtro-estado-medio').value = '';
   $('#ov-pegar').value = '';
   $('#aj-bloque-temas').open = true;
-  $('#aj-bloque-medios').open = false;
-  $('#aj-bloque-grupos').open = false;
   if (ajRuta() === 'modo') ajPintar();
   else ajEmpujar('modo');
-}
-
-// Ayudas que cambian con la regla: sin ella (modos antiguos) fuentes y
-// temas se suman; con ella se cruzan, y con «todas» los grupos no cuentan.
-function clavePistaRegla(base, regla){
-  if (!regla) return base;
-  return base + (regla.fuentes === 'todas' ? 'Todas' : 'Elegidas');
 }
 
 function pintarModo(){
@@ -312,8 +299,6 @@ function pintarModo(){
   const regla = normalizarRegla(modo.regla);
   $('#aj-regla').value = regla ? regla.fuentes : 'sumar';
   $('#aj-regla-hint').textContent = t(regla ? 'asRegla' + (regla.fuentes === 'todas' ? 'Todas' : 'Elegidas') : 'asReglaSumar');
-  $('#cfg-medios-hint').textContent = t(clavePistaRegla('cfgMediosHint', regla));
-  $('#cfg-grupos-hint').textContent = t(clavePistaRegla('cfgGruposHint', regla));
   const activo = PRESET_ACTIVO && modo.id === PRESETS.activo;
   const estado = $('#aj-modo-estado');
   estado.textContent = t('ajModoActivo');
@@ -328,20 +313,11 @@ function pintarModo(){
     ta.value = (modo.palabras || []).join('\n');
     ta.dataset.modoId = modo.id;
   }
-  renderListaGrupos(modo);
-  renderListaMedios();
   ajContadores(modo);
 }
 function ajContadores(modo){
   $('#aj-temas-n').textContent = '· ' + compilarTemas(parseLista($('#aj-temas').value)).length;
   pintarResumenFuentes(modo);
-  const ov = Object.values(modo.overrides || {});
-  $('#aj-medios-n').textContent = '· ' + t('ajMediosN', {
-    f: ov.filter(overrideIncluye).length,
-    s: ov.filter(v => v === 'first').length,
-    b: ov.filter(v => v === 'ignore').length,
-  });
-  $('#aj-grupos-n').textContent = '· ' + (modo.grupos || []).length;
 }
 
 // Medios nuevos al cargar capas: el árbol los pone al final de su grupo y el
@@ -349,7 +325,7 @@ function ajContadores(modo){
 function ajMediosNuevos(){
   const modo = modoEnPanel();
   if (ajRuta() === 'fuentes') pintarFuentes();
-  else if (ajRuta() === 'modo' && modo){ renderListaMedios(); pintarResumenFuentes(modo); }
+  else if (ajRuta() === 'modo' && modo) pintarResumenFuentes(modo);
 }
 function pintarResumenFuentes(modo){
   const r = resumenFuentes(modo);

@@ -6,7 +6,8 @@ import { runInNewContext } from 'node:vm';
 import { leerAplicacion } from '../soporte/frontend.mjs';
 import { normalizarRegla } from '../../shared/busqueda/reglas.js';
 import { normalize } from '../../shared/parser.js';
-import { traducir } from '../../front/idiomas/index.js';
+import { I18N, traducir } from '../../front/idiomas/index.js';
+import { readFileSync } from 'node:fs';
 import { crearDocumento } from '../soporte/dom-minimo.mjs';
 
 const codigo = leerAplicacion();
@@ -460,4 +461,23 @@ test('el resumen del modo cuenta con el mismo criterio que las cabeceras del ár
   // Un grupo entero sin bloqueos se nombra solo; sus inclusiones no se repiten.
   const entero = s.ctx.resumenFuentes({ grupos: ['Nacional'], overrides: { 'elpais.com': 'include' } });
   assert.deepEqual([entero.seleccion, entero.cuenta], ['Nacional', '2 medios']);
+});
+
+test('los textos de Fuentes y los nombres de la regla están en los cinco idiomas', () => {
+  const plantilla = readFileSync(new URL('../../plantilla.html', import.meta.url), 'utf8');
+  const usadas = new Set([...codigo.matchAll(/'(fu[A-Z]\w*|ajFuentes|as(?:Sumar|Cruzar|Todas))'/g)].map(m => m[1]));
+  assert.ok(usadas.size > 25, `${usadas.size} claves`);
+  for (const [idioma, textos] of Object.entries(I18N)){
+    for (const clave of usadas) assert.ok(textos[clave], `${idioma}: ${clave}`);
+  }
+  // Lo retirado (#417) no queda ni en el código ni en los diccionarios.
+  for (const clave of ['cfgGrupos', 'cfgGruposHint', 'cfgMediosHint', 'cfgResumen', 'cfgTodosGrupos',
+    'cfgFiltrarEstado', 'cfgMediosCategoria', 'ajMediosN', 'cfgMedioDestacar']){
+    assert.doesNotMatch(codigo, new RegExp(`'${clave}`), clave);
+    for (const [idioma, textos] of Object.entries(I18N)) assert.equal(textos[clave], undefined, `${idioma}: ${clave}`);
+  }
+  for (const id of ['filtro-grupo-medio', 'filtro-estado-medio', 'lista-medios', 'lista-grupos', 'resumen-medios',
+    'aj-bloque-medios', 'aj-bloque-grupos', 'cfg-medios-hint', 'cfg-grupos-hint', 'aj-medios-n', 'aj-grupos-n']){
+    assert.ok(!codigo.includes(`#${id}`) && !plantilla.includes(`"${id}"`), id);
+  }
 });
