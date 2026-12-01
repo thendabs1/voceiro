@@ -389,6 +389,7 @@ export default {
   "ajModos": "Modes and outlets",
   "ajFuentes": "Sources",
   "fuEnEsteModo": "In this mode",
+  "fuGenerales": "General",
   "fuGrupoEntero": "whole group",
   "fuTodoGrupo": "Whole group (including outlets added later)",
   "fuBloqueado": "Blocked",

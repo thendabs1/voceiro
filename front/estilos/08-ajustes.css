@@ -137,7 +137,9 @@
 
   /* Página Fuentes: un solo desplazamiento (el de la página), el buscador
      fijo arriba y filas de una línea con objetivos de 44 px. */
-  .fu-buscar{ position:sticky; top:0; z-index:3; padding:4px 0 8px; background:var(--bg); }
+  /* La sombra tapa el relleno del cuerpo que queda encima al quedarse fijo. */
+  .fu-buscar{ position:sticky; top:0; z-index:3; padding:4px 0 8px; background:var(--bg);
+    box-shadow:0 -16px 0 var(--bg); }
   .fu-buscar input{
     width:100%; min-height:44px; box-sizing:border-box; padding:8px 10px;
     border:1px solid var(--btn-border); border-radius:6px;

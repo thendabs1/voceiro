@@ -219,19 +219,20 @@ function cargarConstante(ctx, nombre){
   assert.ok(inicio >= 0, nombre);
   runInNewContext(codigo.slice(inicio).match(/^const \w+ = [\s\S]*?;[^\n]*\n/)[0], ctx);
 }
-function escenarioArbol(modelo = MODO_LOCAL()){
+function escenarioArbol(modelo = MODO_LOCAL(), catalogo = CATALOGO){
   const document = crearDocumento();
   const s = { document, modelo, cambios: [] };
   s.ctx = {
-    document, MEDIOS_UNICOS: CATALOGO.map(m => ({ ...m })), ACCES: { lang: 'es' },
+    document, MEDIOS_UNICOS: catalogo.map(m => ({ ...m })), ACCES: { lang: 'es' },
     t: (k, v) => traducir('es', k, v), normalize, normalizarRegla, ico: () => '<svg></svg>',
   };
   cargarConstante(s.ctx, 'ORDEN_SUPER');
   cargarConstante(s.ctx, 'FUENTES_FUERA');
+  cargarConstante(s.ctx, 'FUENTES_GENERALES');
   cargar(s.ctx, 'superGrupo', 'ordenSuper', 'bucketPorSuper', 'ordenarGruposPorIdioma', 'getOverride',
     'overrideIncluye', 'medioPorDefecto', 'medioActivoEnModo', 'transicionMedio', 'mediosDelPanel',
-    'ordenFuentes', 'etiquetaGrupoFuentes', 'fuCoincide', 'crearArbolFuentes', 'fuConstruir', 'fuCrear',
-    'fuSeccion', 'fuGrupo', 'fuAnadirMedio', 'fuPintarCuerpo', 'fuCrearFila', 'fuAbierto', 'fuVista', 'fuFila',
+    'ordenFuentes', 'etiquetaGrupoFuentes', 'fuGrupoDe', 'fuCoincide', 'crearArbolFuentes', 'fuConstruir', 'fuCrear',
+    'fuSeccion', 'fuGrupo', 'fuGrupoPara', 'fuAnadirMedio', 'fuMover', 'fuPintarCuerpo', 'fuCrearFila', 'fuAbierto', 'fuVista', 'fuFila',
     'fuBuscar', 'fuFiltrar', 'fuAlternar', 'fuActualizar', 'fuMostrar', 'fuAplicar', 'fuNodo', 'fuCerrarMenu', 'fuCablear');
   s.cont = document.createElement('div');
   // El dueño escribe cada cambio en su modelo, como hará el editor.
@@ -255,7 +256,7 @@ function escenarioArbol(modelo = MODO_LOCAL()){
 
 test('el orden se fija al entrar: lo del modo primero y el resto bajo su categoría', () => {
   const s = escenarioArbol();
-  assert.deepEqual(s.secciones(), ['En este modo', 'Deportes', 'Regional']);
+  assert.deepEqual(s.secciones(), ['En este modo', 'Generales', 'Regional']);
   assert.deepEqual(s.cont.todos('fu-cab-nombre').map(e => e.textContent),
     ['Regional · Galicia', 'Nacional', 'Fuera del catálogo', 'Deportes', 'Andalucía']);
   assert.equal(s.cabecera('Regional · Galicia'), '2/3 · todo el grupo');
@@ -480,4 +481,46 @@ test('los textos de Fuentes y los nombres de la regla están en los cinco idioma
     'aj-bloque-medios', 'aj-bloque-grupos', 'cfg-medios-hint', 'cfg-grupos-hint', 'aj-medios-n', 'aj-grupos-n']){
     assert.ok(!codigo.includes(`#${id}`) && !plantilla.includes(`"${id}"`), id);
   }
+});
+
+test('si el catálogo llega con Fuentes abierta se ordena sin perder filas transitorias, grupos abiertos ni foco', () => {
+  const s = escenarioArbol(MODO_LOCAL(), []);
+  assert.deepEqual(s.cont.todos('fu-cab-nombre').map(e => e.textContent), ['Fuera del catálogo']);
+  s.abrir('Fuera del catálogo');
+  s.document.pulsarCasilla(s.fila('propio.net').casilla);   // sin excepción: fila transitoria
+  s.fila('propio.net').casilla.focus();
+  s.ctx.MEDIOS_UNICOS = CATALOGO.map(m => ({ ...m }));
+  s.arbol.actualizar(s.modelo);
+  assert.deepEqual(s.secciones(), ['En este modo', 'Generales', 'Regional']);
+  assert.deepEqual(s.nombres('Fuera del catálogo'), ['propio.net']);
+  assert.equal(s.document.activeElement, s.fila('propio.net').casilla);
+});
+
+test('un dominio externo que llega al catálogo pasa al final de su grupo y lo cuenta su cabecera', () => {
+  const s = escenarioArbol();
+  s.abrir('Nacional');
+  s.abrir('Fuera del catálogo');
+  const fila = s.fila('propio.net');
+  s.ctx.MEDIOS_UNICOS.push({ dominio: 'propio.net', medio: 'Propio', grupo: 'Nacional', lang: 'es' });
+  s.arbol.actualizar(s.modelo);
+  assert.equal(s.cabecera('Nacional'), '2/3');
+  assert.deepEqual(s.nombres('Nacional'), ['elDiario.es', 'El País', 'Propio']);
+  assert.equal(s.fila('propio.net'), fila);          // la misma fila, movida
+  assert.equal(s.grupo('Fuera del catálogo').visible, false);
+});
+
+test('cruzar el punto de corte en Fuentes conserva el desplazamiento y el foco', () => {
+  const ctx = escenarioNav(['modos', 'modo', 'fuentes']);
+  const cuerpo = { scrollTop: 480, contains: el => el === casilla };
+  const casilla = { focus(){ ctx.document.activeElement = casilla; } };
+  const $ = ctx.$;
+  ctx.$ = sel => sel === '#panel-ajustes .aj-cuerpo' ? cuerpo : $(sel);
+  ctx.el('#panel-ajustes').querySelector = () => cuerpo;   // ajPintar lo devuelve a 0
+  ctx.document.activeElement = casilla;
+  cargar(ctx, 'ajCambioDeAncho');
+  ctx.el('#aj-titulo-pagina').focus = () => { ctx.document.activeElement = 'título'; };
+  ctx.ajCambioDeAncho();
+  assert.equal(cuerpo.scrollTop, 480);
+  assert.equal(ctx.document.activeElement, casilla);
+  assert.equal(ctx.ajRuta(), 'fuentes');
 });

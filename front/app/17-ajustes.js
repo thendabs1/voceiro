@@ -146,6 +146,19 @@ function ajAtras(){
   ajPintar();
 }
 
+// Al cruzar el punto de corte móvil/escritorio se repinta (lista o barra
+// lateral); si la página sigue siendo la misma, no se pierden sitio ni foco.
+function ajCambioDeAncho(){
+  if (!ajAbierto()) return;
+  ajGuardarTemas();
+  const ruta = ajRuta(), cuerpo = $('#panel-ajustes .aj-cuerpo');
+  const y = cuerpo.scrollTop, foco = document.activeElement;
+  ajPintar();
+  if (ajRuta() !== ruta) return;
+  cuerpo.scrollTop = y;
+  if (cuerpo.contains(foco)) foco.focus({ preventScroll: true });
+}
+
 function ajPopstate(e){
   if (!ajAbierto()) return;
   const d = (e.state && e.state.aj) || 0;

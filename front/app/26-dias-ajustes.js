@@ -135,9 +135,7 @@ function wireAjustes(){
   const panel = $('#panel-ajustes');
   if (!panel) return;
   ajPrepararAncho();
-  window.matchMedia('(max-width: 819.98px)').addEventListener('change', () => {
-    if (ajAbierto()){ ajGuardarTemas(); ajPintar(); }
-  });
+  window.matchMedia('(max-width: 819.98px)').addEventListener('change', ajCambioDeAncho);
   window.addEventListener('popstate', ajPopstate);
   panel.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;

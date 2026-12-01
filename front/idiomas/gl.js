@@ -389,6 +389,7 @@ export default {
   "ajModos": "Modos e medios",
   "ajFuentes": "Fontes",
   "fuEnEsteModo": "Neste modo",
+  "fuGenerales": "Xerais",
   "fuGrupoEntero": "todo o grupo",
   "fuTodoGrupo": "Todo o grupo (tamén os que se engadan)",
   "fuBloqueado": "Bloqueado",

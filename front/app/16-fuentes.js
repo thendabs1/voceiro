@@ -8,6 +8,7 @@
    sitio, sin reordenar ni mover el foco. Las filas se crean al desplegar.
    ═══════════════════════════════════════════════════════════════ */
 const FUENTES_FUERA = '\u0000fuera';   // «Fuera del catálogo»: agrupación visual, no un grupo
+const FUENTES_GENERALES = '\u0000generales';   // categorías de un solo grupo con su nombre
 
 // Orden de una sesión: primero los grupos donde el modo tiene algo y luego
 // el resto bajo su categoría. Dentro de cada grupo, lo configurado primero.
@@ -31,9 +32,15 @@ function ordenFuentes(medios, modelo){
     .sort((a, b) => activos(b) - activos(a) || base.indexOf(a) - base.indexOf(b));
   if (porGrupo.has(FUENTES_FUERA)) propios.push(FUENTES_FUERA);
   const secciones = propios.length ? [{ id: '', grupos: propios.map(grupo) }] : [];
+  const generales = { id: FUENTES_GENERALES, grupos: [] };
   supers.forEach(s => {
     const resto = buckets.get(s).filter(id => !enModo(id));
-    if (resto.length) secciones.push({ id: s, grupos: resto.map(grupo) });
+    if (!resto.length) return;
+    // «Deportes» dentro de DEPORTES repetiría el título: van juntas en «Generales».
+    if (buckets.get(s).length === 1 && buckets.get(s)[0] === s){
+      if (!generales.grupos.length) secciones.push(generales);
+      generales.grupos.push(grupo(s));
+    } else secciones.push({ id: s, grupos: resto.map(grupo) });
   });
   return secciones;
 }
@@ -62,6 +69,7 @@ function etiquetaGrupoFuentes(id, seccion){
   if (id === FUENTES_FUERA) return t('cfgMediosOtros');
   return (seccion && id.startsWith(seccion + ' · ') ? id.slice(seccion.length + 3) : id) || seccion;
 }
+function fuGrupoDe(m){ return m.fuera ? FUENTES_FUERA : m.grupo; }
 function fuCoincide(m, q){
   return normalize([m.medio, m.dominio, m.fuera ? t('cfgMediosOtros') : m.grupo].join(' ')).includes(q);
 }
@@ -81,18 +89,32 @@ function crearArbolFuentes(contenedor, modelo, alCambiar){
     mostrar: d => fuMostrar(a, d),
   };
 }
+// Fija el orden. Si se vuelve a ordenar porque llega el catálogo tras abrir,
+// se conservan las filas transitorias, los grupos abiertos y el foco.
 function fuConstruir(a){
+  const antes = a.medios && {
+    medios: [...a.medios.values()].map(r => r.m),
+    abiertos: new Set([...a.grupos.values()].filter(g => g.abiertoMano).map(g => g.id)),
+    foco: fuNodo(a, document.activeElement)?.d,
+  };
   a.secciones = [];
   a.grupos = new Map();
   a.medios = new Map();
   a.nodos = new Map();   // elemento → qué representa (cabecera, fila, menú, acción)
   a.conCatalogo = MEDIOS_UNICOS.length > 0;
   a.contenedor.replaceChildren();
-  ordenFuentes(mediosDelPanel(a.modelo), a.modelo).forEach(s => {
+  const medios = mediosDelPanel(a.modelo);
+  if (antes){
+    const hay = new Set(medios.map(m => m.dominio));
+    antes.medios.forEach(m => { if (!hay.has(m.dominio)) medios.push(m); });
+  }
+  ordenFuentes(medios, a.modelo).forEach(s => {
     const sec = fuSeccion(a, s.id);
     s.grupos.forEach(g => fuGrupo(a, sec, g.id, g.medios));
   });
-  fuVista(a);
+  if (antes) a.grupos.forEach(g => { g.abiertoMano = antes.abiertos.has(g.id); });
+  fuFiltrar(a, true);
+  if (antes?.foco) fuMostrar(a, antes.foco);
 }
 function fuCrear(tag, clase){
   const el = document.createElement(tag);
@@ -124,14 +146,18 @@ function fuGrupo(a, sec, id, medios){
   medios.forEach(m => { g.medios.push(m.dominio); a.medios.set(m.dominio, { m, g, fila: null }); });
   return g;
 }
+// Grupo de la sesión para un id; uno nuevo va al final de su categoría.
+function fuGrupoPara(a, id){
+  if (a.grupos.has(id)) return a.grupos.get(id);
+  const sid = id === FUENTES_FUERA ? '' : superGrupo(id);
+  const sec = a.secciones.find(s => s.id === sid)
+    || (sid === id && a.secciones.find(s => s.id === FUENTES_GENERALES))
+    || fuSeccion(a, sid === id ? FUENTES_GENERALES : sid);
+  return fuGrupo(a, sec, id, []);
+}
 // Un medio que aparece durante la sesión va al final de su grupo.
 function fuAnadirMedio(a, m){
-  const id = m.fuera ? FUENTES_FUERA : m.grupo;
-  let g = a.grupos.get(id);
-  if (!g){
-    const sid = id === FUENTES_FUERA ? '' : superGrupo(id);
-    g = fuGrupo(a, a.secciones.find(s => s.id === sid) || fuSeccion(a, sid), id, []);
-  }
+  const g = fuGrupoPara(a, fuGrupoDe(m));
   const r = { m, g, fila: null };
   g.medios.push(m.dominio);
   a.medios.set(m.dominio, r);
@@ -177,7 +203,9 @@ function fuAbierto(a, g){ return a.q ? g.abiertoBusqueda : g.abiertoMano; }
 // nada (salvo las filas de un grupo que se abre por primera vez).
 function fuVista(a){
   const modelo = a.modelo, todas = normalizarRegla(modelo?.regla)?.fuentes === 'todas';
-  a.secciones.forEach(sec => { sec.tit.textContent = sec.id || t('fuEnEsteModo'); });
+  a.secciones.forEach(sec => {
+    sec.tit.textContent = sec.id === '' ? t('fuEnEsteModo') : sec.id === FUENTES_GENERALES ? t('fuGenerales') : sec.id;
+  });
   a.grupos.forEach(g => {
     const medios = g.medios.map(d => a.medios.get(d).m);
     const activos = medios.filter(m => medioActivoEnModo(m, modelo)).length;
@@ -239,7 +267,7 @@ function fuFiltrar(a, nueva){
     const antes = g.coincide;
     g.coincide = q ? new Set(g.medios.filter(d => fuCoincide(a.medios.get(d).m, q))) : null;
     if (q && (nueva || !antes?.size)) g.abiertoBusqueda = g.coincide.size > 0;
-    g.el.hidden = !!q && !g.coincide.size;
+    g.el.hidden = !g.medios.length || (!!q && !g.coincide.size);
     n += q ? g.coincide.size : g.medios.length;
   });
   a.secciones.forEach(sec => { sec.el.hidden = sec.grupos.every(g => g.el.hidden); });
@@ -258,12 +286,26 @@ function fuAlternar(a, g){
 function fuActualizar(a, modelo){
   a.modelo = modelo;
   if (!a.conCatalogo && MEDIOS_UNICOS.length){ fuConstruir(a); return; }
+  let foco = null;
   mediosDelPanel(modelo).forEach(m => {
     const r = a.medios.get(m.dominio);
-    if (r) r.m = m;
-    else fuAnadirMedio(a, m);
+    if (!r){ fuAnadirMedio(a, m); return; }
+    r.m = m;
+    if (fuGrupoDe(m) !== r.g.id && fuMover(a, r)) foco = m.dominio;
   });
   fuFiltrar(a, false);
+  if (foco) fuMostrar(a, foco);
+}
+// Un dominio de «Fuera del catálogo» que llega al catálogo (capas) pasa al
+// final de su grupo, para que lo cuente su cabecera. Devuelve si tenía el foco.
+function fuMover(a, r){
+  const d = r.m.dominio, foco = !!r.fila?.el.contains(document.activeElement);
+  r.g.medios = r.g.medios.filter(x => x !== d);
+  r.g = fuGrupoPara(a, fuGrupoDe(r.m));
+  r.g.medios.push(d);
+  if (r.fila && r.g.pintado) r.g.cuerpo.append(r.fila.el);
+  else if (r.fila){ r.fila.el.remove(); r.fila = null; }
+  return foco;
 }
 function fuMostrar(a, dominio){
   const r = a.medios.get(dominio);

@@ -389,6 +389,7 @@ export default {
   "ajModos": "Moduak eta hedabideak",
   "ajFuentes": "Iturriak",
   "fuEnEsteModo": "Modu honetan",
+  "fuGenerales": "Orokorrak",
   "fuGrupoEntero": "talde osoa",
   "fuTodoGrupo": "Talde osoa (gehitzen direnak ere bai)",
   "fuBloqueado": "Blokeatuta",

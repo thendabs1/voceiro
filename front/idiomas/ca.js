@@ -389,6 +389,7 @@ export default {
   "ajModos": "Modes i mitjans",
   "ajFuentes": "Fonts",
   "fuEnEsteModo": "En aquest mode",
+  "fuGenerales": "Generals",
   "fuGrupoEntero": "tot el grup",
   "fuTodoGrupo": "Tot el grup (també els que s'hi afegeixin)",
   "fuBloqueado": "Bloquejat",
