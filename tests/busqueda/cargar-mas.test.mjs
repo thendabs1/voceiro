@@ -128,7 +128,7 @@ function extension(){
     _fetchJSON: async () => ({ noticias: [{}] }),
     _mergearItemsEnNoticias: items => { mezclas.push(items); return items.length; },
     hidratarNoticias(){}, construirMediosUnicos(){}, construirIndicesBusqueda(){},
-    ajRuta: () => '', _itemsCargadosDeCapas: 0, LAYER_MAX_ITEMS: 40000,
+    ajMediosNuevos() {}, _itemsCargadosDeCapas: 0, LAYER_MAX_ITEMS: 40000,
   });
   runInNewContext(funcion('extenderCapasR2'), s.ctx);
   return { ...s, mezclas };

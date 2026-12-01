@@ -3,14 +3,15 @@
    AJ_PILA son las páginas abiertas, de la primera a la visible. Cada una
    tiene su paso en el historial (history.pushState): el botón atrás del
    móvil sube un nivel y al final cierra Ajustes, en vez de salir de la web.
-   Rutas: '' (lista de secciones, solo en móvil), las de AJ_SECCIONES
-   y 'modo' (el de MODO_EDITADO) o 'asistente' (un borrador sin guardar).
+   Rutas: '' (lista de secciones, solo en móvil), las de AJ_SECCIONES,
+   'modo' (el de MODO_EDITADO) y su 'fuentes', o 'asistente' (un borrador
+   sin guardar).
    ═══════════════════════════════════════════════════════════════ */
 const AJ_SECCIONES = ['modos', 'asistentes', 'lectura', 'feed', 'sync', 'lector', 'avanzado', 'ayuda'];
 const AJ_TITULOS = {
   '': 'ajTitulo', modos: 'ajModos', asistentes: 'ajAsistentes', lectura: 'ajLectura',
   feed: 'ajFeed', sync: 'ajSync', lector: 'ajLector', avanzado: 'ajAvanzado', ayuda: 'ajAyuda',
-  asistente: 'asTitulo',
+  asistente: 'asTitulo', fuentes: 'ajFuentes',
 };
 let AJ_PILA = [];             // vacía = Ajustes cerrado
 let MODO_EDITADO = null;      // id del modo de la página 'modo'
@@ -131,17 +132,26 @@ function ajIrSeccion(ruta){
   ajPintar();
 }
 
-// Botón «‹» de la cabecera: de un modo a Modos; de una sección a la lista.
+// Botón «‹» de la cabecera: de Fuentes a su modo, de un modo a Modos y de
+// una sección a la lista.
 function ajAtras(){
   ajGuardarTemas();
   if (ajRuta() === 'asistente' && ASISTENTE_MODO?.paso > 0){ avanzarAsistente(-1); return; }
-  const padre = ['modo', 'asistente'].includes(ajRuta()) ? 'modos' : '';
+  const padre = ajRuta() === 'fuentes' ? 'modo' : ['modo', 'asistente'].includes(ajRuta()) ? 'modos' : '';
   if (AJ_PILA.length > 1 && AJ_PILA[AJ_PILA.length - 2] === padre){
     history.back();
     return;
   }
   AJ_PILA[AJ_PILA.length - 1] = padre;   // sin paso previo: se sustituye
   ajPintar();
+}
+
+// Al cruzar el punto de corte móvil/escritorio se repinta (lista o barra
+// lateral); si la página sigue siendo la misma, no se pierden sitio ni foco.
+function ajCambioDeAncho(){
+  if (!ajAbierto()) return;
+  ajGuardarTemas();
+  ajPintar(true);
 }
 
 function ajPopstate(e){
@@ -164,8 +174,9 @@ function cerrarAjustes(){
   history.go(-pasos);   // el popstate llega con Ajustes ya cerrado y se ignora
 }
 function ajCerrarVista(){
-  ajGuardarTemas();
+  ajSoltarTemas();
   ASISTENTE_MODO = null;
+  FUENTES_ARBOL = null;
   ajVaciarLector();
   AJ_PILA = [];
   _ajPendiente = null;
@@ -178,16 +189,20 @@ function ajCerrarVista(){
   _ajOrigen = null;
 }
 
-// Muestra la página de la ruta visible y la rellena.
-function ajPintar(){
+// Muestra la página de la ruta visible y la rellena. Con «conservar», si la
+// página no cambia, no vuelve arriba ni mueve el foco (salvo que quede oculto).
+function ajPintar(conservar = false){
   const panel = $('#panel-ajustes');
   if (!panel || !ajAbierto()) return;
   let ruta = ajRuta();
+  const antes = ruta;
   if (ruta === '' && !ajEsMovil()) ruta = AJ_PILA[AJ_PILA.length - 1] = ajSeccionGuardada();
-  if (ruta === 'modo' && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
+  if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
+  if (ruta !== 'modo') ajSoltarTemas();
+  if (ruta !== 'fuentes') FUENTES_ARBOL = null;   // se sale de Fuentes: fin de su sesión
   panel.dataset.ruta = ruta;
   if (ruta !== 'asistente') ASISTENTE_MODO = null;
-  const seccion = ['modo', 'asistente'].includes(ruta) ? 'modos' : ruta;
+  const seccion = ['modo', 'fuentes', 'asistente'].includes(ruta) ? 'modos' : ruta;
   panel.querySelectorAll('.aj-secciones button').forEach(b => {
     if (b.dataset.ir === seccion) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -197,12 +212,14 @@ function ajPintar(){
   if (AJ_SECCIONES.includes(ruta)){
     try { localStorage.setItem(AJ_SECCION_KEY, ruta); } catch(e){}
   }
+  const quieto = conservar && ruta === antes;
   const cuerpo = panel.querySelector('.aj-cuerpo');
-  if (cuerpo) cuerpo.scrollTop = 0;
+  if (cuerpo && !quieto) cuerpo.scrollTop = 0;
   ajRefrescar();
   panel.setAttribute('aria-labelledby', ruta ? 'aj-titulo-pagina' : 'aj-titulo');
   const titulo = ruta ? $('#aj-titulo-pagina') : $('#aj-titulo');
-  titulo.focus({ preventScroll: true });
+  const foco = document.activeElement;
+  if (!quieto || !panel.contains(foco) || !foco.getClientRects().length) titulo.focus({ preventScroll: true });
 }
 
 // Repinta la página visible con los datos actuales. Se llama tras cualquier
@@ -210,14 +227,16 @@ function ajPintar(){
 function ajRefrescar(){
   if (!ajAbierto()) return;
   const ruta = ajRuta();
-  if (ruta === 'modo' && !modoEnPanel()){ ajPintar(); return; }
+  if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()){ ajPintar(); return; }
   const modo = modoEnPanel();
   $('#aj-titulo-pagina').textContent = ruta === 'modo' ? modo.nombre : t(AJ_TITULOS[ruta] || 'ajTitulo');
-  $('#aj-atras-lbl').textContent = t(['modo', 'asistente'].includes(ruta) ? 'ajModos' : 'ajTitulo');
+  $('#aj-atras-lbl').textContent = ruta === 'fuentes' ? modo.nombre
+    : t(['modo', 'asistente'].includes(ruta) ? 'ajModos' : 'ajTitulo');
   $('#aj-atras').setAttribute('aria-label', $('#aj-atras-lbl').textContent);
   if (ruta === 'modos') renderListaModos();
   else if (ruta === 'asistente') pintarAsistenteModo();
   else if (ruta === 'modo') pintarModo();
+  else if (ruta === 'fuentes') pintarFuentes();
   else if (ruta === 'feed'){ ajPintarVista(); renderListaPortadas(); }
   else if (ruta === 'avanzado') renderDiasSelector();
   else if (ruta === 'sync') ajPintarSync();
@@ -280,23 +299,10 @@ function renderListaModos(){
 function ajEditarModo(id){
   ajGuardarTemas();
   MODO_EDITADO = id;
-  MEDIOS_CATS_ABIERTAS = new Set();
-  $('#filtro-medio').value = '';
-  $('#filtro-grupo-medio').value = '';
-  $('#filtro-estado-medio').value = '';
   $('#ov-pegar').value = '';
   $('#aj-bloque-temas').open = true;
-  $('#aj-bloque-medios').open = false;
-  $('#aj-bloque-grupos').open = false;
   if (ajRuta() === 'modo') ajPintar();
   else ajEmpujar('modo');
-}
-
-// Ayudas que cambian con la regla: sin ella (modos antiguos) fuentes y
-// temas se suman; con ella se cruzan, y con «todas» los grupos no cuentan.
-function clavePistaRegla(base, regla){
-  if (!regla) return base;
-  return base + (regla.fuentes === 'todas' ? 'Todas' : 'Elegidas');
 }
 
 function pintarModo(){
@@ -305,8 +311,6 @@ function pintarModo(){
   const regla = normalizarRegla(modo.regla);
   $('#aj-regla').value = regla ? regla.fuentes : 'sumar';
   $('#aj-regla-hint').textContent = t(regla ? 'asRegla' + (regla.fuentes === 'todas' ? 'Todas' : 'Elegidas') : 'asReglaSumar');
-  $('#cfg-medios-hint').textContent = t(clavePistaRegla('cfgMediosHint', regla));
-  $('#cfg-grupos-hint').textContent = t(clavePistaRegla('cfgGruposHint', regla));
   const activo = PRESET_ACTIVO && modo.id === PRESETS.activo;
   const estado = $('#aj-modo-estado');
   estado.textContent = t('ajModoActivo');
@@ -321,19 +325,27 @@ function pintarModo(){
     ta.value = (modo.palabras || []).join('\n');
     ta.dataset.modoId = modo.id;
   }
-  renderListaGrupos(modo);
-  renderListaMedios();
   ajContadores(modo);
 }
 function ajContadores(modo){
   $('#aj-temas-n').textContent = '· ' + compilarTemas(parseLista($('#aj-temas').value)).length;
-  const ov = Object.values(modo.overrides || {});
-  $('#aj-medios-n').textContent = '· ' + t('ajMediosN', {
-    f: ov.filter(overrideIncluye).length,
-    s: ov.filter(v => v === 'first').length,
-    b: ov.filter(v => v === 'ignore').length,
-  });
-  $('#aj-grupos-n').textContent = '· ' + (modo.grupos || []).length;
+  pintarResumenFuentes(modo);
+}
+
+// Medios nuevos al cargar capas: el árbol los pone al final de su grupo y el
+// resumen del modo los cuenta.
+function ajMediosNuevos(){
+  const modo = modoEnPanel();
+  if (ajRuta() === 'fuentes') pintarFuentes();
+  else if (ajRuta() === 'modo' && modo) pintarResumenFuentes(modo);
+}
+function pintarResumenFuentes(modo){
+  const r = resumenFuentes(modo);
+  const sel = $('#aj-fuentes-sel');
+  sel.textContent = r.seleccion;
+  sel.classList.toggle('aj-fuentes-aviso', r.aviso);
+  $('#aj-fuentes-n').textContent = r.cuenta;
+  $('#aj-fuentes-n').hidden = !r.cuenta;
 }
 
 // Tras guardar un cambio de un modo. Si es el activo, se recompila; el feed
@@ -376,6 +388,14 @@ function ajGuardarTemas(){
   modo.palabras = nuevas;
   guardarPresets();
   ajModoCambiado(modo);
+}
+// Al salir de la página del modo, la caja oculta deja de representarlo: si
+// después llegan sus temas por sincronización, no se pisan con el texto
+// viejo al volver o al cerrar. pintarModo la vuelve a vincular.
+function ajSoltarTemas(){
+  ajGuardarTemas();
+  const ta = $('#aj-temas');
+  if (ta) delete ta.dataset.modoId;
 }
 
 // Lo que antes hacía «Guardar»: si el modo editado ha pasado de vacío a
@@ -508,23 +528,66 @@ function normalizarDominioInput(s){
 
 
 
+// «Más opciones» de Fuentes: una línea por dominio con «+» (añadir) o «-»
+// (bloquear). Las líneas sin signo o sin dominio válido no se aplican: se
+// quedan en la caja y se listan.
 function aplicarListaOverrides(){
   const modo = modoEnPanel();
   if (!modo) return;
-  const txt = $('#ov-pegar').value || '';
-  const lineas = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  let ok = 0, ko = 0;
-  lineas.forEach(l => {
-    const m = l.match(/^([+-]?)\s*(.+)$/);
-    if (!m){ ko++; return; }
-    const signo = m[1] || '-';
-    const d = normalizarDominioInput(m[2]);
-    if (!d || !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(d)){ ko++; return; }
-    setOverride(d, signo === '+' ? 'include' : 'ignore', modo);
+  const rechazadas = [];
+  let ok = 0;
+  ($('#ov-pegar').value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const m = l.match(/^([+-])\s*(.+)$/);
+    const d = m && normalizarDominioInput(m[2]);
+    if (!d || !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(d)){ rechazadas.push(l); return; }
+    setOverride(d, m[1] === '+' ? 'include' : 'ignore', modo);
     ok++;
   });
-  $('#ov-pegar').value = '';
+  $('#ov-pegar').value = rechazadas.join('\n');
+  $('#ov-pegar-estado').textContent = rechazadas.length
+    ? t('fuPegarRechazadas', { n: ok, X: rechazadas.join(' · ') }) : t('fuPegarAplicadas', { n: ok });
+  if (ok) ajModoCambiado(modo);
+  pintarFuentes();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AJUSTES · fuentes de un modo (#417)
+   La página conecta el árbol (16-fuentes.js) al modo editado. Su sesión
+   (orden, grupos abiertos, búsqueda, filas transitorias) dura mientras se
+   está en Fuentes, también si cambia el ancho; ajRefrescar solo la pone al día.
+   ═══════════════════════════════════════════════════════════════ */
+let FUENTES_ARBOL = null;
+let FUENTES_MODO = null;
+function pintarFuentes(){
+  const modo = modoEnPanel();
+  if (!modo || ajRuta() !== 'fuentes') return;
+  if (!FUENTES_ARBOL || FUENTES_MODO !== modo.id){
+    $('#filtro-medio').value = '';
+    $('#ov-pegar-estado').textContent = '';
+    FUENTES_MODO = modo.id;
+    FUENTES_ARBOL = crearArbolFuentes($('#fuentes-arbol'), modo, aplicarCambioFuentes);
+  } else FUENTES_ARBOL.actualizar(modo);
+  const regla = normalizarRegla(modo.regla);
+  $('#fu-leyenda').textContent = t(!regla ? 'fuLeyendaSumar'
+    : regla.fuentes === 'todas' ? 'fuLeyendaTodas' : 'fuLeyendaElegidas');
+  filtrarFuentes();
+}
+function filtrarFuentes(){
+  if (!FUENTES_ARBOL) return;
+  const visibles = FUENTES_ARBOL.buscar($('#filtro-medio').value);
+  $('#medios-vacio').hidden = visibles > 0;
+  actualizarAddBar(visibles);
+}
+// El modo se busca por id en cada cambio: sincronizar, importar o deshacer
+// pueden haberlo sustituido por otro objeto.
+function aplicarCambioFuentes(cambio){
+  const modo = modoEnPanel();
+  if (!modo) return;
+  if (cambio.grupo != null){
+    modo.grupos = (modo.grupos || []).filter(g => g !== cambio.grupo);
+    if (cambio.incluido) modo.grupos.push(cambio.grupo);
+    guardarPresets();
+  } else setOverride(cambio.dominio, cambio.valor, modo);
   ajModoCambiado(modo);
-  pintarModo();
-  toast(`OK: ${ok} · KO: ${ko}`, 2200);
+  if (FUENTES_ARBOL) FUENTES_ARBOL.actualizar(modo);
 }

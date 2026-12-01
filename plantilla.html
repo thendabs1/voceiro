@@ -190,6 +190,15 @@
             <select id="aj-regla" aria-describedby="aj-regla-hint"></select>
           </label>
           <p id="aj-regla-hint" class="aj-hint"></p>
+          <button type="button" id="aj-fuentes" class="aj-fuentes">
+            <span class="aj-fuentes-txt">
+              <span id="aj-fuentes-tit"></span>
+              <span id="aj-fuentes-sel" class="aj-fuentes-sel"></span>
+              <span id="aj-fuentes-n" class="aj-fuentes-n"></span>
+            </span>
+            <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          </button>
+
           <details class="aj-bloque" id="aj-bloque-temas" open>
             <summary><span id="aj-temas-tit"></span><span class="aj-n" id="aj-temas-n"></span></summary>
             <textarea id="aj-temas" class="preset-texto" spellcheck="false"></textarea>
@@ -199,41 +208,39 @@
             </details>
           </details>
 
-          <details class="aj-bloque" id="aj-bloque-medios">
-            <summary><span id="cfg-medios"></span><span class="aj-n" id="aj-medios-n"></span></summary>
-            <p id="cfg-medios-hint" class="aj-hint"></p>
-            <div class="ctrl-medios">
-              <input type="search" id="filtro-medio" autocomplete="off">
-              <select id="filtro-grupo-medio"><option value=""></option></select>
-              <select id="filtro-estado-medio"></select>
-            </div>
-            <div id="filtro-medio-add" class="filtro-medio-add" hidden>
-              <span class="filtro-medio-add-label" id="filtro-medio-add-label"></span>
-              <button id="ov-add-include" type="button" class="filtro-medio-add-btn force"></button>
-              <button id="ov-add-ignore" type="button" class="filtro-medio-add-btn ignore"></button>
-            </div>
-            <div id="lista-medios" class="list-medios"></div>
-            <p id="medios-vacio" class="aj-hint" role="status" hidden></p>
-            <p id="resumen-medios" class="aj-hint aj-resumen" role="status"></p>
-            <details id="ov-pegar-wrap" class="aj-pegar">
-              <summary></summary>
-              <textarea id="ov-pegar" class="preset-texto aj-mono" placeholder="+ dominio.com&#10;- otro.com"></textarea>
-              <div class="aj-fila-fin">
-                <button id="ov-pegar-aplicar" type="button" class="primary"></button>
-              </div>
-            </details>
-          </details>
-
-          <details class="aj-bloque" id="aj-bloque-grupos">
-            <summary><span id="cfg-grupos"></span><span class="aj-n" id="aj-grupos-n"></span></summary>
-            <p id="cfg-grupos-hint" class="aj-hint"></p>
-            <div id="lista-grupos" class="list-grupos"></div>
-          </details>
-
           <div class="aj-zona-peligro">
             <button id="aj-modo-vaciar" class="con-ico" type="button"><svg class="ico" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><span id="aj-modo-vaciar-lbl"></span></button>
             <button id="aj-modo-borrar" class="con-ico danger" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash-2"/></svg><span id="aj-modo-borrar-lbl"></span></button>
           </div>
+        </div>
+
+        <!-- ═══════════ FUENTES DEL MODO (el de MODO_EDITADO) ═══════════ -->
+        <!-- El árbol lo pinta crearArbolFuentes; buscador, añadir dominio y
+             pegar lista son de la página. -->
+        <div class="aj-pagina" data-pagina="fuentes" hidden>
+          <div class="fu-buscar">
+            <input type="search" id="filtro-medio" autocomplete="off">
+          </div>
+          <p id="fu-leyenda" class="aj-hint"></p>
+          <div id="filtro-medio-add" class="filtro-medio-add" hidden>
+            <span class="filtro-medio-add-label" id="filtro-medio-add-label"></span>
+            <button id="ov-add-include" type="button" class="filtro-medio-add-btn force"></button>
+            <button id="ov-add-ignore" type="button" class="filtro-medio-add-btn ignore"></button>
+            <p id="fu-anadir-hint" class="fu-anadir-hint"></p>
+          </div>
+          <p id="medios-vacio" class="aj-hint" role="status" hidden></p>
+          <div id="fuentes-arbol" class="fu-arbol"></div>
+          <details id="ov-pegar-wrap" class="aj-pegar">
+            <summary></summary>
+            <label class="as-campo" for="ov-pegar"><span id="ov-pegar-lbl"></span>
+              <textarea id="ov-pegar" class="preset-texto aj-mono" placeholder="+ dominio.com&#10;- otro.com" aria-describedby="ov-pegar-hint"></textarea>
+            </label>
+            <p id="ov-pegar-hint" class="aj-hint"></p>
+            <p id="ov-pegar-estado" class="aj-hint" role="status"></p>
+            <div class="aj-fila-fin">
+              <button id="ov-pegar-aplicar" type="button" class="primary"></button>
+            </div>
+          </details>
         </div>
 
         <!-- ═══════════ LECTURA ═══════════ -->

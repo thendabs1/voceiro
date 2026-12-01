@@ -12,7 +12,7 @@ export function datosEnlaces() {
     console: { log() {}, count() {} }, normalize, normStrict, normDomain,
     normalizeUrlForMatch,
     DIAS_MEMORIA: 2, DIAS_MEMORIA_MAX_SCOPE: 30,
-    ajRuta: () => '',
+    ajMediosNuevos() {},
   });
   runInContext(codigo + '\nthis.hostDeRuta = hostDeRuta;', contexto);
   return {

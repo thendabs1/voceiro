@@ -135,9 +135,7 @@ function wireAjustes(){
   const panel = $('#panel-ajustes');
   if (!panel) return;
   ajPrepararAncho();
-  window.matchMedia('(max-width: 819.98px)').addEventListener('change', () => {
-    if (ajAbierto()){ ajGuardarTemas(); ajPintar(); }
-  });
+  window.matchMedia('(max-width: 819.98px)').addEventListener('change', ajCambioDeAncho);
   window.addEventListener('popstate', ajPopstate);
   panel.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;
@@ -176,6 +174,7 @@ function wireAjustes(){
   });
   $('#aj-modo-vaciar').addEventListener('click', () => vaciarModo(MODO_EDITADO));
   $('#aj-modo-borrar').addEventListener('click', () => borrarModo(MODO_EDITADO));
+  $('#aj-fuentes').addEventListener('click', () => ajEmpujar('fuentes'));
   $('#aj-regla').addEventListener('change', e => {
     const modo = modoEnPanel();
     if (!modo) return;
@@ -193,16 +192,6 @@ function wireAjustes(){
     _ajTemasTimer = setTimeout(ajGuardarTemas, 600);
   });
   ta.addEventListener('blur', ajGuardarTemas);
-
-  $('#lista-grupos').addEventListener('change', () => {
-    const modo = modoEnPanel();
-    if (!modo) return;
-    modo.grupos = [...document.querySelectorAll('#lista-grupos input[data-grupo]:checked')]
-      .map(c => c.dataset.grupo);
-    guardarPresets();
-    ajModoCambiado(modo);
-    renderListaMedios();
-  });
 
   // ── Feed: mismo estado que el panel Filtros ──
   document.querySelectorAll('input[name="aj-hide"]').forEach(r =>

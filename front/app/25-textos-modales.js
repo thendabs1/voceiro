@@ -97,29 +97,19 @@ function aplicarTextos(){
     const [ej, txt] = l.split('|');
     return `<li><code>${escapeHtml(ej)}</code> → ${escapeHtml(txt || '')}</li>`;
   }).join('');
-  $('#cfg-medios').textContent = t('cfgMedios');
+  $('#aj-fuentes-tit').textContent = t('ajFuentes');
   $('#aj-guardado').textContent = t('ajGuardadoAutomatico');
   $('#ov-add-include').textContent = t('cfgMedioAddForce');
   $('#ov-add-ignore').textContent = t('cfgMedioAddIgnore');
   $('#ov-pegar-aplicar').textContent = t('cfgOverrideAplicar');
-  const det = $('#ov-pegar-wrap summary');
-  if (det) det.textContent = t('cfgOverridePegar');
-  $('#filtro-medio').placeholder = t('cfgBuscarMedio');
-  $('#filtro-medio').setAttribute('aria-label', t('cfgBuscarMedio'));
-  $('#filtro-grupo-medio').setAttribute('aria-label', t('cfgTodosGrupos'));
-  const estados = $('#filtro-estado-medio');
-  const estadoActual = estados.value;
-  estados.setAttribute('aria-label', t('cfgFiltrarEstado'));
-  estados.innerHTML = [
-    ['', 'cfgMediosTodos'], ['configurados', 'cfgMediosConfigurados'],
-    ['include', 'cfgMedioIncluir'], ['first', 'cfgMedioDestacar'], ['ignore', 'cfgMedioBloquear'],
-  ].map(([v, k]) => `<option value="${v}">${escapeHtml(t(k))}</option>`).join('');
-  estados.value = estadoActual;
+  $('#ov-pegar-wrap summary').textContent = t('fuMasOpciones');
+  $('#ov-pegar-lbl').textContent = t('cfgOverridePegar');
+  $('#ov-pegar-hint').textContent = t('fuPegarHint');
+  $('#fu-anadir-hint').textContent = t('asDominioHint');
+  $('#filtro-medio').placeholder = t('fuBuscar');
+  $('#filtro-medio').setAttribute('aria-label', t('fuBuscar'));
   $('#medios-vacio').textContent = t('cfgMediosVacio');
   $('#aj-temas').setAttribute('aria-labelledby', 'aj-temas-tit');
-  $('#ov-pegar').setAttribute('aria-label', t('cfgOverridePegar'));
-  if ($('#filtro-grupo-medio').options[0]) $('#filtro-grupo-medio').options[0].text = t('cfgTodosGrupos');
-  $('#cfg-grupos').textContent = t('cfgGrupos');
 
   // Lectura
   $('#ac-tema').textContent = t('acTema');

@@ -177,9 +177,7 @@ async function _cargarCapa(key, signal) {
     hidratarNoticias();
     construirMediosUnicos();
     construirIndicesBusqueda();
-    if (ajRuta() === 'modo') {
-      renderListaMedios();
-    }
+    ajMediosNuevos();
   }
   LAYERS.set(key, {
     files,
@@ -251,9 +249,7 @@ async function extenderCapasR2(capas, desde, hasta, vigente = () => true) {
       hidratarNoticias();
       construirMediosUnicos();
       construirIndicesBusqueda();
-      if (ajRuta() === 'modo') {
-        renderListaMedios();
-      }
+      ajMediosNuevos();
     }
     _itemsCargadosDeCapas += añadidos;
   }
