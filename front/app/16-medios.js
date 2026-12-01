@@ -155,6 +155,25 @@ function medioActivoEnModo(m, modo){
   return normalizarRegla(modo?.regla)?.fuentes === 'todas'
     || overrideIncluye(estado) || (modo?.grupos || []).includes(m.grupo);
 }
+// Un medio «entra por defecto» si el modo usa todas las fuentes o tiene su
+// grupo entero; entonces no necesita excepción para estar marcado.
+function medioPorDefecto(m, modo){
+  return normalizarRegla(modo?.regla)?.fuentes === 'todas'
+    || (!m.fuera && (modo?.grupos || []).includes(m.grupo));
+}
+// Página Fuentes: excepción que deja cada acción sobre un medio ('' = ninguna).
+// Repetir una acción no cambia nada: marcar lo marcado no añade un `include`.
+function transicionMedio(estado, accion, porDefecto){
+  estado = estado || '';
+  const marcado = estado === 'ignore' ? false : overrideIncluye(estado) || porDefecto;
+  if (accion === 'marcar') return marcado ? estado : porDefecto ? '' : 'include';
+  if (accion === 'desmarcar') return marcado ? (porDefecto ? 'ignore' : '') : estado;
+  if (accion === 'destacar') return 'first';
+  if (accion === 'quitarDestacado') return estado !== 'first' ? estado : porDefecto ? '' : 'include';
+  if (accion === 'bloquear') return 'ignore';
+  if (accion === 'desbloquear') return estado === 'ignore' ? '' : estado;
+  return estado;
+}
 function ordenarCategoriasMedios(medios, modo){
   const categorias = new Map();
   medios.forEach(m => {
