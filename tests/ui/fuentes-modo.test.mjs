@@ -509,18 +509,63 @@ test('un dominio externo que llega al catálogo pasa al final de su grupo y lo c
   assert.equal(s.grupo('Fuera del catálogo').visible, false);
 });
 
-test('cruzar el punto de corte en Fuentes conserva el desplazamiento y el foco', () => {
+test('cruzar el punto de corte en Fuentes conserva el desplazamiento y el foco, también dentro de un menú', () => {
   const ctx = escenarioNav(['modos', 'modo', 'fuentes']);
-  const cuerpo = { scrollTop: 480, contains: el => el === casilla };
-  const casilla = { focus(){ ctx.document.activeElement = casilla; } };
-  const $ = ctx.$;
-  ctx.$ = sel => sel === '#panel-ajustes .aj-cuerpo' ? cuerpo : $(sel);
-  ctx.el('#panel-ajustes').querySelector = () => cuerpo;   // ajPintar lo devuelve a 0
-  ctx.document.activeElement = casilla;
-  cargar(ctx, 'ajCambioDeAncho');
+  const cuerpo = { scrollTop: 480 };
+  let visible = true;
+  const boton = { getClientRects: () => (visible ? [1] : []) };   // «Bloquear» de un menú abierto
+  const panel = ctx.el('#panel-ajustes');
+  panel.querySelector = () => cuerpo;
+  panel.contains = el => el === boton;
   ctx.el('#aj-titulo-pagina').focus = () => { ctx.document.activeElement = 'título'; };
+  ctx.document.activeElement = boton;
+  cargar(ctx, 'ajCambioDeAncho');
   ctx.ajCambioDeAncho();
   assert.equal(cuerpo.scrollTop, 480);
-  assert.equal(ctx.document.activeElement, casilla);
+  assert.equal(ctx.document.activeElement, boton);
   assert.equal(ctx.ajRuta(), 'fuentes');
+  // Si lo enfocado queda oculto (p. ej. la barra lateral al pasar a móvil), el foco va al título.
+  visible = false;
+  ctx.ajCambioDeAncho();
+  assert.equal(ctx.document.activeElement, 'título');
+  // Desde la lista de secciones de móvil a escritorio cambia la página: arriba y al título.
+  const lista = escenarioNav(['']);
+  const c2 = { scrollTop: 300 };
+  lista.el('#panel-ajustes').querySelector = () => c2;
+  lista.el('#panel-ajustes').contains = () => true;
+  cargar(lista, 'ajCambioDeAncho');
+  lista.ajCambioDeAncho();
+  assert.equal(lista.ajRuta(), 'modos');
+  assert.equal(c2.scrollTop, 0);
+});
+
+test('al ordenar por la llegada del catálogo se conserva el foco en una cabecera y lo cerrado durante la búsqueda', () => {
+  const s = escenarioArbol(MODO_LOCAL(), []);
+  const cab = s.grupo('Fuera del catálogo').todos('fu-cab')[0];
+  cab.focus();
+  s.ctx.MEDIOS_UNICOS = CATALOGO.map(m => ({ ...m }));
+  s.arbol.actualizar(s.modelo);
+  assert.equal(s.document.activeElement, s.grupo('Fuera del catálogo').todos('fu-cab')[0]);
+  // Buscar, cerrar el grupo con coincidencias y que llegue el catálogo: sigue cerrado.
+  const b = escenarioArbol(MODO_LOCAL(), []);
+  b.arbol.buscar('propio');
+  b.abrir('Fuera del catálogo');                       // lo cierra
+  b.ctx.MEDIOS_UNICOS = CATALOGO.map(m => ({ ...m }));
+  b.arbol.actualizar(b.modelo);
+  assert.equal(b.grupo('Fuera del catálogo').todos('fu-cuerpo')[0].visible, false);
+  assert.equal(b.arbol.buscar('propio'), 1);
+});
+
+test('si un dominio con el menú abierto llega al catálogo, el menú se cierra y el foco va a su casilla', () => {
+  const s = escenarioArbol();
+  s.abrir('Nacional');
+  s.abrir('Fuera del catálogo');
+  const fila = s.fila('propio.net');
+  s.document.pulsarSummary(fila.summary);
+  fila.bloquear.focus();
+  s.ctx.MEDIOS_UNICOS.push({ dominio: 'propio.net', medio: 'Propio', grupo: 'Nacional', lang: 'es' });
+  s.arbol.actualizar(s.modelo);
+  assert.equal(fila.menu.open, false);
+  assert.equal(s.document.activeElement, fila.casilla);
+  assert.equal(s.cont._fuentes.menu, null);
 });

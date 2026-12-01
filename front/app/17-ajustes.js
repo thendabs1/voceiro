@@ -151,12 +151,7 @@ function ajAtras(){
 function ajCambioDeAncho(){
   if (!ajAbierto()) return;
   ajGuardarTemas();
-  const ruta = ajRuta(), cuerpo = $('#panel-ajustes .aj-cuerpo');
-  const y = cuerpo.scrollTop, foco = document.activeElement;
-  ajPintar();
-  if (ajRuta() !== ruta) return;
-  cuerpo.scrollTop = y;
-  if (cuerpo.contains(foco)) foco.focus({ preventScroll: true });
+  ajPintar(true);
 }
 
 function ajPopstate(e){
@@ -194,11 +189,13 @@ function ajCerrarVista(){
   _ajOrigen = null;
 }
 
-// Muestra la página de la ruta visible y la rellena.
-function ajPintar(){
+// Muestra la página de la ruta visible y la rellena. Con «conservar», si la
+// página no cambia, no vuelve arriba ni mueve el foco (salvo que quede oculto).
+function ajPintar(conservar = false){
   const panel = $('#panel-ajustes');
   if (!panel || !ajAbierto()) return;
   let ruta = ajRuta();
+  const antes = ruta;
   if (ruta === '' && !ajEsMovil()) ruta = AJ_PILA[AJ_PILA.length - 1] = ajSeccionGuardada();
   if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
   if (ruta !== 'modo') ajSoltarTemas();
@@ -215,12 +212,14 @@ function ajPintar(){
   if (AJ_SECCIONES.includes(ruta)){
     try { localStorage.setItem(AJ_SECCION_KEY, ruta); } catch(e){}
   }
+  const quieto = conservar && ruta === antes;
   const cuerpo = panel.querySelector('.aj-cuerpo');
-  if (cuerpo) cuerpo.scrollTop = 0;
+  if (cuerpo && !quieto) cuerpo.scrollTop = 0;
   ajRefrescar();
   panel.setAttribute('aria-labelledby', ruta ? 'aj-titulo-pagina' : 'aj-titulo');
   const titulo = ruta ? $('#aj-titulo-pagina') : $('#aj-titulo');
-  titulo.focus({ preventScroll: true });
+  const foco = document.activeElement;
+  if (!quieto || !panel.contains(foco) || !foco.getClientRects().length) titulo.focus({ preventScroll: true });
 }
 
 // Repinta la página visible con los datos actuales. Se llama tras cualquier

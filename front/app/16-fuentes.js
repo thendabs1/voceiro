@@ -90,13 +90,16 @@ function crearArbolFuentes(contenedor, modelo, alCambiar){
   };
 }
 // Fija el orden. Si se vuelve a ordenar porque llega el catálogo tras abrir,
-// se conservan las filas transitorias, los grupos abiertos y el foco.
+// se conservan las filas transitorias, lo abierto (a mano y en la búsqueda)
+// y el foco, en la cabecera o en la fila donde estuviera.
 function fuConstruir(a){
+  const n = a.medios && fuNodo(a, document.activeElement);
   const antes = a.medios && {
     medios: [...a.medios.values()].map(r => r.m),
-    abiertos: new Set([...a.grupos.values()].filter(g => g.abiertoMano).map(g => g.id)),
-    foco: fuNodo(a, document.activeElement)?.d,
+    grupos: new Map([...a.grupos.values()].map(g => [g.id, g])),
+    foco: n?.tipo === 'cab' ? { g: n.g.id } : n?.d ? { d: n.d } : null,
   };
+  a.menu = null;
   a.secciones = [];
   a.grupos = new Map();
   a.medios = new Map();
@@ -112,9 +115,15 @@ function fuConstruir(a){
     const sec = fuSeccion(a, s.id);
     s.grupos.forEach(g => fuGrupo(a, sec, g.id, g.medios));
   });
-  if (antes) a.grupos.forEach(g => { g.abiertoMano = antes.abiertos.has(g.id); });
+  if (antes) a.grupos.forEach(g => { g.abiertoMano = !!antes.grupos.get(g.id)?.abiertoMano; });
   fuFiltrar(a, true);
-  if (antes?.foco) fuMostrar(a, antes.foco);
+  if (antes) a.grupos.forEach(g => {
+    const previo = antes.grupos.get(g.id);
+    if (a.q && previo?.coincide?.size) g.abiertoBusqueda = previo.abiertoBusqueda;
+  });
+  fuVista(a);
+  if (antes?.foco?.g && a.grupos.has(antes.foco.g)) a.grupos.get(antes.foco.g).cab.focus();
+  else if (antes?.foco?.d) fuMostrar(a, antes.foco.d);
 }
 function fuCrear(tag, clase){
   const el = document.createElement(tag);
@@ -300,6 +309,7 @@ function fuActualizar(a, modelo){
 // final de su grupo, para que lo cuente su cabecera. Devuelve si tenía el foco.
 function fuMover(a, r){
   const d = r.m.dominio, foco = !!r.fila?.el.contains(document.activeElement);
+  if (a.menu === d) fuCerrarMenu(a, false);
   r.g.medios = r.g.medios.filter(x => x !== d);
   r.g = fuGrupoPara(a, fuGrupoDe(r.m));
   r.g.medios.push(d);

@@ -101,7 +101,7 @@ function escenarioTemas(){
     PRESETS: { lista: [{ id: 'a', nombre: 'A', grupos: [], palabras: ['viejo'], overrides: {}, actualizado: 1 }],
       activo: 'a', borrados: {} },
     AJ_PILA: ['modos', 'modo'], AJ_SECCIONES: ['modos'], MODO_EDITADO: 'a', ASISTENTE_MODO: null,
-    _ajTemasTimer: 0, clearTimeout() {}, localStorage: { setItem() {} },
+    _ajTemasTimer: 0, clearTimeout() {}, localStorage: { setItem() {} }, document: { activeElement: null },
     guardarPresets: () => s.guardados++, ajModoCambiado() {},
     ajEsMovil: () => false, ajSeccionGuardada: () => 'modos', ajVaciarLector() {}, ajRefrescar() {},
     normalizarRegla, huella, huellaModo, huellasDeModos: () => new Map(),
