@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { leerAplicacion } from '../soporte/frontend.mjs';
 import { I18N } from '../../front/idiomas/index.js';
 import { normalizarRegla } from '../../shared/busqueda/reglas.js';
+import { huella, huellaModo } from '../../shared/sync/fusion.js';
 
 const codigo = leerAplicacion();
 function cargar(ctx, ...nombres){
@@ -191,4 +192,61 @@ test('el resumen de un modo cuenta como medios solo los que suman fuentes', () =
     'ajResumenModo{"t":1,"g":1,"m":2}ajResumenBloqueados{"n":1}');
   assert.equal(ctx.resumenModo({ palabras: [], grupos: ['G'], overrides: {}, regla: { v: 1, fuentes: 'todas' } }),
     'ajResumenModoTodas{"t":0}');
+});
+
+// Ajustes con el modo «a» abierto y su caja de Temas vinculada. Usa la
+// navegación y la fusión de modos de la sincronización reales.
+function escenarioTemas(){
+  const ta = { dataset: { modoId: 'a' }, value: 'viejo' };
+  const panel = { dataset: {}, querySelectorAll: () => [], querySelector: () => null, setAttribute() {} };
+  const titulo = { focus() {} };
+  const s = { guardados: 0, ta };
+  s.ctx = {
+    $: sel => ({ '#aj-temas': ta, '#panel-ajustes': panel, '#aj-titulo-pagina': titulo, '#aj-titulo': titulo })[sel],
+    PRESETS: { lista: [{ id: 'a', nombre: 'A', grupos: [], palabras: ['viejo'], overrides: {}, actualizado: 1 }],
+      activo: 'a', borrados: {} },
+    AJ_PILA: ['modos', 'modo'], AJ_SECCIONES: ['modos'], MODO_EDITADO: 'a', ASISTENTE_MODO: null,
+    _ajTemasTimer: 0, clearTimeout() {}, localStorage: { setItem() {} },
+    guardarPresets: () => s.guardados++, ajModoCambiado() {},
+    ajEsMovil: () => false, ajSeccionGuardada: () => 'modos', ajVaciarLector() {}, ajRefrescar() {},
+    normalizarRegla, huella, huellaModo, huellasDeModos: () => new Map(),
+    recompilarPreset() {}, actualizarBotonPreset() {},
+  };
+  cargar(s.ctx, 'ajRuta', 'ajAbierto', 'modoEnPanel', 'parseLista', 'ajGuardarTemas', 'ajSoltarTemas', 'ajPintar',
+    'normalizarPreset', 'volcarModos');
+  // Otro dispositivo cambia los temas del modo: llega un objeto nuevo.
+  s.sincronizar = () => s.ctx.volcarModos({ borrados: {}, lista: [
+    { id: 'a', nombre: 'A', grupos: [], palabras: ['nuevo'], overrides: {}, actualizado: 2 }] }, false);
+  return s;
+}
+
+test('la caja de Temas oculta no pisa los temas que llegan por sincronización', () => {
+  const s = escenarioTemas();
+  s.ctx.AJ_PILA.pop();          // Atrás: de la página del modo a Modos
+  s.ctx.ajPintar();
+  assert.equal(s.ta.dataset.modoId, undefined);
+  s.sincronizar();
+  s.ctx.ajGuardarTemas();       // lo que hacen volver al modo o cerrar Ajustes
+  assert.deepEqual(Array.from(s.ctx.PRESETS.lista[0].palabras), ['nuevo']);
+  assert.equal(s.guardados, 0);
+
+  // Sin desvincular (el fallo de antes), el texto viejo pisaba lo recibido.
+  const antes = escenarioTemas();
+  antes.sincronizar();
+  antes.ctx.ajGuardarTemas();
+  assert.deepEqual(Array.from(antes.ctx.PRESETS.lista[0].palabras), ['viejo']);
+});
+
+test('al salir de la página del modo se guarda lo escrito antes de desvincular la caja', () => {
+  const s = escenarioTemas();
+  s.ta.value = 'viejo\nescrito';
+  s.ctx.AJ_PILA.pop();
+  s.ctx.ajPintar();
+  assert.deepEqual(Array.from(s.ctx.PRESETS.lista[0].palabras), ['viejo', 'escrito']);
+  assert.equal(s.guardados, 1);
+  assert.equal(s.ta.dataset.modoId, undefined);
+  // En la propia página del modo la caja sigue vinculada.
+  const quieto = escenarioTemas();
+  quieto.ctx.ajPintar();
+  assert.equal(quieto.ta.dataset.modoId, 'a');
 });

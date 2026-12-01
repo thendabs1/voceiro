@@ -164,7 +164,7 @@ function cerrarAjustes(){
   history.go(-pasos);   // el popstate llega con Ajustes ya cerrado y se ignora
 }
 function ajCerrarVista(){
-  ajGuardarTemas();
+  ajSoltarTemas();
   ASISTENTE_MODO = null;
   ajVaciarLector();
   AJ_PILA = [];
@@ -185,6 +185,7 @@ function ajPintar(){
   let ruta = ajRuta();
   if (ruta === '' && !ajEsMovil()) ruta = AJ_PILA[AJ_PILA.length - 1] = ajSeccionGuardada();
   if (ruta === 'modo' && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
+  if (ruta !== 'modo') ajSoltarTemas();
   panel.dataset.ruta = ruta;
   if (ruta !== 'asistente') ASISTENTE_MODO = null;
   const seccion = ['modo', 'asistente'].includes(ruta) ? 'modos' : ruta;
@@ -376,6 +377,14 @@ function ajGuardarTemas(){
   modo.palabras = nuevas;
   guardarPresets();
   ajModoCambiado(modo);
+}
+// Al salir de la página del modo, la caja oculta deja de representarlo: si
+// después llegan sus temas por sincronización, no se pisan con el texto
+// viejo al volver o al cerrar. pintarModo la vuelve a vincular.
+function ajSoltarTemas(){
+  ajGuardarTemas();
+  const ta = $('#aj-temas');
+  if (ta) delete ta.dataset.modoId;
 }
 
 // Lo que antes hacía «Guardar»: si el modo editado ha pasado de vacío a
