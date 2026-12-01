@@ -105,3 +105,93 @@ test('repetir una acción no cambia la excepción', () => {
   // Un medio fuera del catálogo nunca entra por su grupo.
   assert.equal(ctx.medioPorDefecto({ fuera: true, grupo: 'X' }, { grupos: ['X'] }), false);
 });
+
+// Ajustes en escritorio (o móvil) con la pila dada, un historial que dispara
+// popstate como el navegador y el modo «a» editado. Navegación real.
+function escenarioNav(pila, { movil = false, modos = [{ id: 'a', nombre: 'Local' }] } = {}){
+  const el = sel => (els[sel] ||= { dataset: {}, textContent: '', focus() {}, setAttribute() {}, closest: () => null });
+  const els = {};
+  const botones = ['modos', 'lectura'].map(ir => ({ dataset: { ir }, actual: false,
+    setAttribute() { this.actual = true; }, removeAttribute() { this.actual = false; } }));
+  const paginas = ['modos', 'modo', 'fuentes', 'lectura'].map(pagina => ({ dataset: { pagina }, hidden: true }));
+  const panel = Object.assign(el('#panel-ajustes'), {
+    querySelectorAll: s => s.includes('.aj-secciones') ? botones : s === '.aj-pagina' ? paginas : [],
+    querySelector: () => ({ scrollTop: 50 }),
+  });
+  const historial = { estados: [null, ...pila.map((_, i) => ({ aj: i + 1 }))], i: pila.length };
+  const ctx = {
+    $: el, document: { activeElement: null },
+    window: { matchMedia: () => ({ matches: movil }) },
+    history: {
+      pushState(estado){ historial.estados.length = ++historial.i; historial.estados.push(estado); },
+      go(n){ historial.i += n; ctx.ajPopstate({ state: historial.estados[historial.i] }); },
+      back(){ this.go(-1); },
+    },
+    localStorage: { getItem: () => null, setItem() {} },
+    AJ_SECCIONES: ['modos', 'lectura'], AJ_TITULOS: { modos: 'ajModos', fuentes: 'ajFuentes', lectura: 'ajLectura' },
+    AJ_PILA: [...pila], MODO_EDITADO: 'a', PRESETS: { lista: modos, activo: 'a' }, ASISTENTE_MODO: null,
+    _ajPendiente: null, _ajOrigen: null, _ajSinReglas: new Set(), _ajTemasTimer: 0, clearTimeout() {},
+    t: k => k, pintados: [], ajVaciarLector() {}, cerrarPanel() {}, ajActivarAlCerrar() {},
+    renderListaModos(){ ctx.pintados.push('modos'); }, pintarModo(){ ctx.pintados.push('modo'); },
+    pintarFuentes(){ ctx.pintados.push('fuentes'); },
+  };
+  cargar(ctx, 'ajEsMovil', 'ajAbierto', 'ajRuta', 'modoEnPanel', 'ajSeccionGuardada', 'ajEmpujar', 'ajIrSeccion',
+    'ajAtras', 'ajPopstate', 'ajPintar', 'ajRefrescar', 'cerrarAjustes', 'ajCerrarVista',
+    'ajGuardarTemas', 'ajSoltarTemas');
+  ctx.paginaVisible = () => paginas.find(p => !p.hidden)?.dataset.pagina;
+  ctx.seccionMarcada = () => botones.find(b => b.actual)?.dataset.ir;
+  ctx.historial = historial;
+  ctx.el = el;
+  return ctx;
+}
+
+test('Fuentes cuelga del modo: título, Atrás con su nombre y Modos marcado', () => {
+  const ctx = escenarioNav(['modos', 'modo']);
+  ctx.ajEmpujar('fuentes');
+  assert.deepEqual(Array.from(ctx.AJ_PILA), ['modos', 'modo', 'fuentes']);
+  assert.equal(ctx.paginaVisible(), 'fuentes');
+  assert.equal(ctx.el('#panel-ajustes').dataset.ruta, 'fuentes');
+  assert.equal(ctx.seccionMarcada(), 'modos');
+  assert.equal(ctx.el('#aj-titulo-pagina').textContent, 'ajFuentes');
+  assert.equal(ctx.el('#aj-atras-lbl').textContent, 'Local');
+  // Atrás vuelve un paso del historial hasta la página del modo.
+  ctx.ajAtras();
+  assert.deepEqual(Array.from(ctx.AJ_PILA), ['modos', 'modo']);
+  assert.equal(ctx.historial.i, 2);
+  assert.equal(ctx.paginaVisible(), 'modo');
+  // Sin paso previo (p. ej. tras recargar), Atrás sustituye por el modo.
+  const suelto = escenarioNav(['fuentes']);
+  suelto.ajAtras();
+  assert.deepEqual(Array.from(suelto.AJ_PILA), ['modo']);
+  assert.equal(suelto.paginaVisible(), 'modo');
+});
+
+test('cambiar de sección desde Fuentes vuelve al primer paso del historial (profundidad 3 y 4)', () => {
+  for (const pila of [['modos', 'modo', 'fuentes'], ['', 'modos', 'modo', 'fuentes']]){
+    const ctx = escenarioNav(pila);
+    ctx.ajIrSeccion('lectura');
+    assert.deepEqual(Array.from(ctx.AJ_PILA), ['lectura'], pila.join('›'));
+    assert.equal(ctx.historial.i, 1);
+    assert.equal(ctx.paginaVisible(), 'lectura');
+    assert.equal(ctx._ajPendiente, null);
+  }
+});
+
+test('si el modo desaparece estando en Fuentes, se va a Modos', () => {
+  const ctx = escenarioNav(['modos', 'modo', 'fuentes']);
+  ctx.PRESETS.lista = [];          // borrado en otro dispositivo
+  ctx.ajRefrescar();
+  assert.equal(ctx.ajRuta(), 'modos');
+  assert.equal(ctx.paginaVisible(), 'modos');
+});
+
+test('cerrar desde Fuentes conserva el modo editado hasta activarlo al cerrar', () => {
+  const ctx = escenarioNav(['modos', 'modo', 'fuentes']);
+  let editado;
+  ctx.ajActivarAlCerrar = () => { editado = ctx.modoEnPanel()?.id; };
+  ctx.el('#btn-config').closest = () => null;
+  ctx.cerrarAjustes();
+  assert.equal(editado, 'a');
+  assert.equal(ctx.ajAbierto(), false);
+  assert.equal(ctx.historial.i, 0);
+});

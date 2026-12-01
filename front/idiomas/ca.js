@@ -401,6 +401,7 @@ export default {
   "vsReset": "Restablir vista",
   "ajTitulo": "Configuració",
   "ajModos": "Modes i mitjans",
+  "ajFuentes": "Fonts",
   "accAbrir": "Accessos: resultats, calendari i classificació",
   "accTitulo": "Accessos",
   "accHoyDeportes": "Avui en esports",

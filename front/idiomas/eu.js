@@ -401,6 +401,7 @@ export default {
   "vsReset": "Vista berrezarri",
   "ajTitulo": "Ezarpenak",
   "ajModos": "Moduak eta hedabideak",
+  "ajFuentes": "Iturriak",
   "accAbrir": "Sarbideak: emaitzak, egutegia eta sailkapena",
   "accTitulo": "Sarbideak",
   "accHoyDeportes": "Gaur kiroletan",

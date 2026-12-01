@@ -97,6 +97,7 @@ function aplicarTextos(){
     const [ej, txt] = l.split('|');
     return `<li><code>${escapeHtml(ej)}</code> → ${escapeHtml(txt || '')}</li>`;
   }).join('');
+  $('#aj-fuentes-tit').textContent = t('ajFuentes');
   $('#cfg-medios').textContent = t('cfgMedios');
   $('#aj-guardado').textContent = t('ajGuardadoAutomatico');
   $('#ov-add-include').textContent = t('cfgMedioAddForce');

@@ -118,6 +118,17 @@
   }
   .aj-bloque[open] > summary::after{ transform:rotate(-135deg); }
   .aj-n{ color:var(--muted); font-weight:400; }
+  /* Fila que abre la página Fuentes: una línea más del acordeón, con flecha
+     de avance en vez de la de desplegar. */
+  .aj-fuentes{
+    display:flex; align-items:center; gap:8px; width:100%;
+    padding:16px 0; border:0; border-top:1px solid var(--border); border-radius:0;
+    background:transparent; color:var(--fg); text-align:left; font-size:.92em;
+  }
+  .aj-fuentes:hover{ filter:none; background:var(--quote-bg); }
+  .aj-fuentes-txt{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+  #aj-fuentes-tit{ font-weight:700; }
+  .aj-fuentes > .ico{ color:var(--muted); flex-shrink:0; }
   .aj-bloque textarea.preset-texto{ min-height:110px; padding:8px 10px; margin-bottom:8px; }
   .aj-pegar{ margin:8px 0; }
   .aj-pegar > summary{ cursor:pointer; color:var(--save); font-size:.75em; font-weight:600; }
@@ -198,7 +209,7 @@
     .aj-nav .panel-close{ display:none; }
     .aj-secciones .aj-flecha{ display:none; }
     .aj-atras{ display:none; }
-    .panel-ajustes:is([data-ruta="modo"], [data-ruta="asistente"]) .aj-atras{ display:inline-flex; }
+    .panel-ajustes:is([data-ruta="modo"], [data-ruta="fuentes"], [data-ruta="asistente"]) .aj-atras{ display:inline-flex; }
   }
 
   /* Asistente de modos: los controles mantienen el tamaño del panel. */

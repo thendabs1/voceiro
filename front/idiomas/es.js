@@ -480,6 +480,7 @@ export default {
   "vsReset": "Restablecer vista",
   "ajTitulo": "Ajustes",
   "ajModos": "Modos y medios",
+  "ajFuentes": "Fuentes",
   "accAbrir": "Accesos: resultados, calendario y clasificación",
   "accTitulo": "Accesos",
   "accHoyDeportes": "Hoy en deportes",

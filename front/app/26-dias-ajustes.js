@@ -176,6 +176,7 @@ function wireAjustes(){
   });
   $('#aj-modo-vaciar').addEventListener('click', () => vaciarModo(MODO_EDITADO));
   $('#aj-modo-borrar').addEventListener('click', () => borrarModo(MODO_EDITADO));
+  $('#aj-fuentes').addEventListener('click', () => ajEmpujar('fuentes'));
   $('#aj-regla').addEventListener('change', e => {
     const modo = modoEnPanel();
     if (!modo) return;

@@ -401,6 +401,7 @@ export default {
   "vsReset": "Restablecer vista",
   "ajTitulo": "Axustes",
   "ajModos": "Modos e medios",
+  "ajFuentes": "Fontes",
   "accAbrir": "Accesos: resultados, calendario e clasificación",
   "accTitulo": "Accesos",
   "accHoyDeportes": "Hoxe en deportes",

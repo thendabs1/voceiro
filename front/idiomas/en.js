@@ -401,6 +401,7 @@ export default {
   "vsReset": "Reset view",
   "ajTitulo": "Settings",
   "ajModos": "Modes and outlets",
+  "ajFuentes": "Sources",
   "accAbrir": "Shortcuts: results, calendar and standings",
   "accTitulo": "Shortcuts",
   "accHoyDeportes": "Today in sports",

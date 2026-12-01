@@ -3,14 +3,15 @@
    AJ_PILA son las páginas abiertas, de la primera a la visible. Cada una
    tiene su paso en el historial (history.pushState): el botón atrás del
    móvil sube un nivel y al final cierra Ajustes, en vez de salir de la web.
-   Rutas: '' (lista de secciones, solo en móvil), las de AJ_SECCIONES
-   y 'modo' (el de MODO_EDITADO) o 'asistente' (un borrador sin guardar).
+   Rutas: '' (lista de secciones, solo en móvil), las de AJ_SECCIONES,
+   'modo' (el de MODO_EDITADO) y su 'fuentes', o 'asistente' (un borrador
+   sin guardar).
    ═══════════════════════════════════════════════════════════════ */
 const AJ_SECCIONES = ['modos', 'asistentes', 'lectura', 'feed', 'sync', 'lector', 'avanzado', 'ayuda'];
 const AJ_TITULOS = {
   '': 'ajTitulo', modos: 'ajModos', asistentes: 'ajAsistentes', lectura: 'ajLectura',
   feed: 'ajFeed', sync: 'ajSync', lector: 'ajLector', avanzado: 'ajAvanzado', ayuda: 'ajAyuda',
-  asistente: 'asTitulo',
+  asistente: 'asTitulo', fuentes: 'ajFuentes',
 };
 let AJ_PILA = [];             // vacía = Ajustes cerrado
 let MODO_EDITADO = null;      // id del modo de la página 'modo'
@@ -131,11 +132,12 @@ function ajIrSeccion(ruta){
   ajPintar();
 }
 
-// Botón «‹» de la cabecera: de un modo a Modos; de una sección a la lista.
+// Botón «‹» de la cabecera: de Fuentes a su modo, de un modo a Modos y de
+// una sección a la lista.
 function ajAtras(){
   ajGuardarTemas();
   if (ajRuta() === 'asistente' && ASISTENTE_MODO?.paso > 0){ avanzarAsistente(-1); return; }
-  const padre = ['modo', 'asistente'].includes(ajRuta()) ? 'modos' : '';
+  const padre = ajRuta() === 'fuentes' ? 'modo' : ['modo', 'asistente'].includes(ajRuta()) ? 'modos' : '';
   if (AJ_PILA.length > 1 && AJ_PILA[AJ_PILA.length - 2] === padre){
     history.back();
     return;
@@ -184,11 +186,11 @@ function ajPintar(){
   if (!panel || !ajAbierto()) return;
   let ruta = ajRuta();
   if (ruta === '' && !ajEsMovil()) ruta = AJ_PILA[AJ_PILA.length - 1] = ajSeccionGuardada();
-  if (ruta === 'modo' && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
+  if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
   if (ruta !== 'modo') ajSoltarTemas();
   panel.dataset.ruta = ruta;
   if (ruta !== 'asistente') ASISTENTE_MODO = null;
-  const seccion = ['modo', 'asistente'].includes(ruta) ? 'modos' : ruta;
+  const seccion = ['modo', 'fuentes', 'asistente'].includes(ruta) ? 'modos' : ruta;
   panel.querySelectorAll('.aj-secciones button').forEach(b => {
     if (b.dataset.ir === seccion) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -211,10 +213,11 @@ function ajPintar(){
 function ajRefrescar(){
   if (!ajAbierto()) return;
   const ruta = ajRuta();
-  if (ruta === 'modo' && !modoEnPanel()){ ajPintar(); return; }
+  if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()){ ajPintar(); return; }
   const modo = modoEnPanel();
   $('#aj-titulo-pagina').textContent = ruta === 'modo' ? modo.nombre : t(AJ_TITULOS[ruta] || 'ajTitulo');
-  $('#aj-atras-lbl').textContent = t(['modo', 'asistente'].includes(ruta) ? 'ajModos' : 'ajTitulo');
+  $('#aj-atras-lbl').textContent = ruta === 'fuentes' ? modo.nombre
+    : t(['modo', 'asistente'].includes(ruta) ? 'ajModos' : 'ajTitulo');
   $('#aj-atras').setAttribute('aria-label', $('#aj-atras-lbl').textContent);
   if (ruta === 'modos') renderListaModos();
   else if (ruta === 'asistente') pintarAsistenteModo();
