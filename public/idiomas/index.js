@@ -1,8 +1,8 @@
-import es from './es.js?v=0add5b3237';
-import gl from './gl.js?v=0add5b3237';
-import ca from './ca.js?v=0add5b3237';
-import en from './en.js?v=0add5b3237';
-import eu from './eu.js?v=0add5b3237';
+import es from './es.js?v=e851553b60';
+import gl from './gl.js?v=e851553b60';
+import ca from './ca.js?v=e851553b60';
+import en from './en.js?v=e851553b60';
+import eu from './eu.js?v=e851553b60';
 
 export const I18N = { es, gl, ca, en, eu };
 

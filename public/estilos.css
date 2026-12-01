@@ -424,63 +424,6 @@
     font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.85em;
   }
 
-  .list-grupos{
-    display:grid;
-    grid-template-columns:repeat(auto-fill, minmax(min(100%, 240px),1fr));
-    gap:4px;
-    max-height:260px; overflow-y:auto;
-    padding:8px; border:1px solid var(--border); border-radius:6px;
-    background:var(--bg);
-  }
-  .grupo-item{
-    display:flex; align-items:center; gap:8px;
-    font-size:.75em; cursor:pointer;
-    padding:5px 8px; border-radius:4px;
-  }
-  .grupo-item:hover{background:var(--quote-bg)}
-  .grupo-item input{accent-color:var(--accent); width:1.1em; height:1.1em}
-  /* Con «todas las fuentes» los grupos no se aplican (16-medios.js). */
-  .grupo-item:has(input:disabled), .grupo-cat-toggle-wrap:has(input:disabled){opacity:.55; cursor:default}
-  .grupo-item:has(input:disabled):hover{background:none}
-  .grupo-item .flag{
-    font-size:.85em; color:var(--accent); opacity:.7;
-    margin-left:auto; padding-left:6px;
-  }
-/* ── Cabeceras de super-grupo (lista de grupos) ── */
-.grupo-cat-header{
-  grid-column: 1 / -1;
-  padding: 8px 8px 4px;
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-}
-.grupo-cat-header:first-child{ border-top: none; margin-top: 0; }
-.grupo-cat-toggle-wrap{
-  display: flex; align-items: center; gap: 8px;
-  font-size: .78em; color: var(--muted);
-  cursor: pointer; user-select: none;
-}
-.grupo-cat-toggle-wrap input{ accent-color: var(--accent); }
-.grupo-cat-toggle-wrap strong{ color: var(--fg); }
-.grupo-cat-count{
-  background: var(--quote-bg);
-  border: 1px solid var(--border);
-  padding: 0 6px;
-  border-radius: 8px;
-  font-size: .85em;
-  color: var(--muted);
-}
-  .ctrl-medios{
-    display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:8px;
-    margin-bottom:8px;
-  }
-  .ctrl-medios input{ grid-column:1 / -1; }
-  .ctrl-medios input,
-  .ctrl-medios select{
-    min-width:0; width:100%; min-height:44px;
-    font-size:.78em; padding:8px 10px;
-    border:1px solid var(--border); border-radius:6px;
-    background:var(--bg); color:var(--fg); font-family:inherit;
-  }
   .filtro-medio-add{
     display: flex;
     align-items: center;
@@ -526,56 +469,6 @@
     color: var(--block);
   }
   .filtro-medio-add-btn.ignore:hover{ background: var(--block-bg); }
-  .list-medios{
-    border:1px solid var(--border); border-radius:6px;
-    background:var(--bg);
-    max-height:420px; overflow-y:auto;
-  }
-  .medio-fila{
-    display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(0, 190px);
-    gap:8px; align-items:center;
-    padding:10px;
-    border-bottom:1px solid var(--border);
-    font-size:.72em;
-  }
-  .medio-fila:last-child{border-bottom:none}
-  .medio-fila.estado-incluir{background:var(--preset-bg)}
-  .medio-fila.estado-ignorar{background:var(--block-bg)}
-  .medio-identidad{ display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; }
-  .medio-dominio, .medio-identidad small{ color:var(--muted); }
-  .medio-identidad small{ font-size:.9em; }
-  .medio-estado{
-    width:100%; min-width:0; min-height:44px; padding:8px;
-    border:1px solid var(--btn-border); border-radius:6px;
-    background:var(--bg); color:var(--fg); font:inherit;
-  }
-/* ── Categorías plegables de la lista de medios ── */
-.medio-cat{ border-bottom:1px solid var(--border); }
-.medio-cat:last-child{ border-bottom:0; }
-.medio-cat-header{
-  display:flex; align-items:center; gap:10px;
-  padding: 10px;
-  cursor:pointer;
-  font-size: .72em;
-  font-weight: 700;
-  background: var(--quote-bg);
-  list-style:none;
-}
-.medio-cat-header::-webkit-details-marker{ display:none; }
-.medio-cat-header span{ flex:1; min-width:0; }
-.medio-cat-header small{ color:var(--muted); font-size:.9em; font-weight:400; white-space:nowrap; }
-.medio-cat-header::after{
-  content:''; width:.5em; height:.5em; flex:none;
-  border-right:2px solid var(--muted); border-bottom:2px solid var(--muted);
-  transform:rotate(45deg);
-}
-.medio-cat[open] .medio-cat-header::after{ transform:rotate(-135deg); }
-.medio-cat-header:hover{ filter:brightness(.97); }
-.medio-cat-header:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
-.medio-cat[open] .medio-cat-header{ border-bottom:1px solid var(--border); }
-.medio-cat .medio-fila:last-child{ border-bottom:0; }
-
   textarea.preset-texto{
     width:100%; min-height:180px; padding:12px;
     border-radius:6px; border:1px solid var(--border);
@@ -1842,7 +1735,7 @@
     background:var(--save-bg); color:var(--fg); font-size:.75em; line-height:1.5;
   }
   /* Acordeón: líneas entre secciones en vez de tarjetas, que dentro ya
-     tienen cajas propias (lista de medios, grupos). */
+     tienen cajas propias (la de Temas). */
   .aj-bloque{ border-top:1px solid var(--border); padding:0 0 20px; }
   .aj-bloque:not([open]){ padding-bottom:0; }
   .aj-bloque > summary{
@@ -1858,10 +1751,91 @@
   }
   .aj-bloque[open] > summary::after{ transform:rotate(-135deg); }
   .aj-n{ color:var(--muted); font-weight:400; }
+  /* Fila que abre la página Fuentes: una línea más del acordeón, con flecha
+     de avance en vez de la de desplegar. */
+  .aj-fuentes{
+    display:flex; align-items:center; gap:8px; width:100%;
+    padding:16px 0; border:0; border-top:1px solid var(--border); border-radius:0;
+    background:transparent; color:var(--fg); text-align:left; font-size:.92em;
+  }
+  .aj-fuentes:hover{ filter:none; background:var(--quote-bg); }
+  .aj-fuentes-txt{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+  #aj-fuentes-tit{ font-weight:700; }
+  .aj-fuentes-sel, .aj-fuentes-n{ font-size:.85em; color:var(--muted); }
+  /* La selección puede ser larga: dos líneas como mucho. */
+  .aj-fuentes-sel{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .aj-fuentes-sel.aj-fuentes-aviso{ color:var(--block); font-weight:600; }
+  .aj-fuentes-n[hidden]{ display:none; }
+  .aj-fuentes > .ico{ color:var(--muted); flex-shrink:0; }
+
+  /* Página Fuentes: un solo desplazamiento (el de la página), el buscador
+     fijo arriba y filas de una línea con objetivos de 44 px. */
+  /* La sombra tapa el relleno del cuerpo que queda encima al quedarse fijo. */
+  .fu-buscar{ position:sticky; top:0; z-index:3; padding:4px 0 8px; background:var(--bg);
+    box-shadow:0 -16px 0 var(--bg); }
+  .fu-buscar input{
+    width:100%; min-height:44px; box-sizing:border-box; padding:8px 10px;
+    border:1px solid var(--btn-border); border-radius:6px;
+    background:var(--bg); color:var(--fg); font:inherit; font-size:.85em;
+  }
+  .fu-anadir-hint{ flex-basis:100%; margin:0; color:var(--muted); line-height:1.4; }
+  .fu-arbol{ margin-bottom:12px; }
+  .fu-arbol [hidden]{ display:none; }
+  .fu-seccion-tit{
+    margin:16px 0 4px; padding:0; border:0;
+    font-size:.68em; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);
+  }
+  .fu-grupo{ border-top:1px solid var(--border); }
+  .fu-seccion .fu-grupo:last-child{ border-bottom:1px solid var(--border); }
+  .fu-cab{
+    display:flex; align-items:center; gap:8px; width:100%; min-height:44px;
+    padding:6px 10px 6px 0; border:0; border-radius:0;
+    background:transparent; color:var(--fg); text-align:left; font-size:.8em; font-weight:700;
+  }
+  .fu-cab:hover{ background:var(--quote-bg); filter:none; }
+  .fu-cab::before{
+    content:''; flex:none; width:.45em; height:.45em; margin:0 6px 0 14px;
+    border-right:2px solid var(--muted); border-bottom:2px solid var(--muted);
+    transform:rotate(-45deg); transition:transform .15s;
+  }
+  .fu-cab[aria-expanded="true"]::before{ transform:rotate(45deg); }
+  .fu-cab-nombre{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fu-cab-n{ color:var(--muted); font-weight:400; white-space:nowrap; }
+  .fu-cuerpo{ padding-left:12px; }
+  .fu-fila{ display:flex; align-items:center; min-height:44px; border-top:1px solid var(--border); font-size:.8em; }
+  .fu-medio, .fu-todo{ display:flex; align-items:center; gap:8px; flex:1; min-width:0; min-height:44px; cursor:pointer; }
+  .fu-casilla{ flex:none; width:18px; height:18px; margin:0 5px 0 8px; accent-color:var(--accent); }
+  .fu-nombre{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fu-todo .fu-nombre{ font-weight:600; }
+  .fu-dominio{ flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    color:var(--muted); font-size:.88em; }
+  .fu-etiqueta{ flex:none; padding-right:4px; color:var(--muted); font-size:.88em; }
+  .fu-etiqueta[role="img"]{ color:var(--preset); font-size:1.1em; }
+  .fu-bloqueado .fu-nombre{ color:var(--muted); }
+  .fu-bloqueado .fu-etiqueta{ color:var(--block); }
+  /* Menú ⋯ de cada medio, como el de la cabecera (#cab-menu). */
+  .fu-menu{ position:relative; flex:none; }
+  .fu-menu > summary{
+    display:flex; align-items:center; justify-content:center;
+    width:44px; height:44px; cursor:pointer; list-style:none; border-radius:6px; color:var(--muted);
+  }
+  .fu-menu > summary::-webkit-details-marker{ display:none; }
+  .fu-menu > summary:hover, .fu-menu[open] > summary{ background:var(--quote-bg); color:var(--fg); }
+  .fu-menu-panel{
+    position:absolute; right:0; top:calc(100% + 2px); z-index:4;
+    display:flex; flex-direction:column; min-width:13em; padding:6px;
+    background:var(--bg); border:1px solid var(--border); border-radius:8px;
+    box-shadow:0 8px 24px var(--shadow);
+  }
+  .fu-menu-panel button{
+    min-height:44px; padding:8px 10px; border:0; border-radius:6px;
+    background:transparent; color:var(--fg); text-align:left; font-size:1em; white-space:nowrap;
+  }
+  .fu-menu-panel button:hover{ background:var(--quote-bg); filter:none; }
+  .aj-pegar > summary{ display:flex; align-items:center; min-height:44px; }
   .aj-bloque textarea.preset-texto{ min-height:110px; padding:8px 10px; margin-bottom:8px; }
   .aj-pegar{ margin:8px 0; }
   .aj-pegar > summary{ cursor:pointer; color:var(--save); font-size:.75em; font-weight:600; }
-  .aj-resumen{ margin-top:6px; }
   .aj-zona-peligro{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;
     padding-top:20px; border-top:1px solid var(--border); }
   .aj-zona-peligro button{ font-size:.75em; }
@@ -1898,7 +1872,6 @@
   .aj-atajos dd{ margin:0; color:var(--muted); }
 
   @container ajustes (max-width: 520px){
-    .ctrl-medios{ grid-template-columns:minmax(0, 1fr); }
     .aj-bloque > summary{ flex-wrap:wrap; }
     .aj-bloque .aj-n{ font-size:.9em; }
     .aj-bloque > summary::after{ position:absolute; right:6px; top:22px; }
@@ -1907,9 +1880,7 @@
     .aj-modo-fila{ flex-wrap:wrap; }
   }
   @container ajustes (max-width: 400px){
-    .medio-fila{ grid-template-columns:minmax(0, 1fr); }
     .aj-atras span{ display:none; }
-    .list-grupos{ padding:4px; }
   }
 
   @media (max-width: 819.98px){
@@ -1938,7 +1909,7 @@
     .aj-nav .panel-close{ display:none; }
     .aj-secciones .aj-flecha{ display:none; }
     .aj-atras{ display:none; }
-    .panel-ajustes:is([data-ruta="modo"], [data-ruta="asistente"]) .aj-atras{ display:inline-flex; }
+    .panel-ajustes:is([data-ruta="modo"], [data-ruta="fuentes"], [data-ruta="asistente"]) .aj-atras{ display:inline-flex; }
   }
 
   /* Asistente de modos: los controles mantienen el tamaño del panel. */

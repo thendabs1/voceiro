@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=0add5b3237';
+} from './parser.js?v=e851553b60';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=0add5b3237';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=0add5b3237';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=0add5b3237';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=0add5b3237';
-import { comparador } from './busqueda/orden.js?v=0add5b3237';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=e851553b60';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=e851553b60';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=e851553b60';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=e851553b60';
+import { comparador } from './busqueda/orden.js?v=e851553b60';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=0add5b3237';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=0add5b3237';
+} from './sync/fusion.js?v=e851553b60';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=e851553b60';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=0add5b3237';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=0add5b3237';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=e851553b60';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=e851553b60';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=0add5b3237';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=e851553b60';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=0add5b3237';
+} from './tiempo/avisos.js?v=e851553b60';
 
-import { I18N, traducir } from './idiomas/index.js?v=0add5b3237';
+import { I18N, traducir } from './idiomas/index.js?v=e851553b60';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=0add5b3237';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=0add5b3237';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=0add5b3237';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=0add5b3237';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=e851553b60';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=e851553b60';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=e851553b60';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=e851553b60';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=0add5b3237';
+import { ADMINISTRACION } from './territorios/administracion.js?v=e851553b60';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1953,7 +1953,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=0add5b3237');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=e851553b60');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -2410,9 +2410,7 @@ async function _cargarCapa(key, signal) {
     hidratarNoticias();
     construirMediosUnicos();
     construirIndicesBusqueda();
-    if (ajRuta() === 'modo') {
-      renderListaMedios();
-    }
+    ajMediosNuevos();
   }
   LAYERS.set(key, {
     files,
@@ -2484,9 +2482,7 @@ async function extenderCapasR2(capas, desde, hasta, vigente = () => true) {
       hidratarNoticias();
       construirMediosUnicos();
       construirIndicesBusqueda();
-      if (ajRuta() === 'modo') {
-        renderListaMedios();
-      }
+      ajMediosNuevos();
     }
     _itemsCargadosDeCapas += añadidos;
   }
@@ -7187,7 +7183,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=0add5b3237')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=e851553b60')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
@@ -7896,6 +7892,394 @@ function repintarAvisos(){
   pintarBotonTiempo();
   if (AVISOS.valor != null && AVISOS.datos) pintarPanelAvisos(el, htmlAvisos(AVISOS.valor));
 }
+/* ═══════════════════════════════════════════════════════════════
+   FUENTES DE UN MODO (#417): árbol de grupos y medios con casillas.
+   crearArbolFuentes(contenedor, modelo, alCambiar) pinta el árbol de un
+   modelo { grupos, overrides, regla } y no guarda nada: avisa de cada
+   cambio con { dominio, valor } ('' = sin excepción) o { grupo, incluido }
+   y quien lo usa lo escribe (el editor en el modo; el asistente, en su
+   borrador). El orden se fija al crearlo y los cambios se pintan en su
+   sitio, sin reordenar ni mover el foco. Las filas se crean al desplegar.
+   ═══════════════════════════════════════════════════════════════ */
+const FUENTES_FUERA = '\u0000fuera';   // «Fuera del catálogo»: agrupación visual, no un grupo
+const FUENTES_GENERALES = '\u0000generales';   // categorías de un solo grupo con su nombre
+
+// Orden de una sesión: primero los grupos donde el modo tiene algo y luego
+// el resto bajo su categoría. Dentro de cada grupo, lo configurado primero.
+function ordenFuentes(medios, modelo){
+  const porGrupo = new Map();
+  medios.forEach(m => {
+    const id = m.fuera ? FUENTES_FUERA : m.grupo;
+    if (!porGrupo.has(id)) porGrupo.set(id, []);
+    porGrupo.get(id).push(m);
+  });
+  const ov = modelo?.overrides || {};
+  const enModo = id => (modelo?.grupos || []).includes(id) || porGrupo.get(id).some(m => ov[m.dominio]);
+  const { buckets, supers } = bucketPorSuper(
+    ordenarGruposPorIdioma([...porGrupo.keys()].filter(id => id !== FUENTES_FUERA)), g => g);
+  const base = supers.flatMap(s => buckets.get(s));
+  const activos = id => porGrupo.get(id).filter(m => medioActivoEnModo(m, modelo)).length;
+  const grupo = id => ({ id, medios: porGrupo.get(id).slice().sort((a, b) =>
+    Number(!ov[a.dominio]) - Number(!ov[b.dominio])
+    || (a.medio || a.dominio).localeCompare(b.medio || b.dominio)) });
+  const propios = base.filter(enModo)
+    .sort((a, b) => activos(b) - activos(a) || base.indexOf(a) - base.indexOf(b));
+  if (porGrupo.has(FUENTES_FUERA)) propios.push(FUENTES_FUERA);
+  const secciones = propios.length ? [{ id: '', grupos: propios.map(grupo) }] : [];
+  const generales = { id: FUENTES_GENERALES, grupos: [] };
+  supers.forEach(s => {
+    const resto = buckets.get(s).filter(id => !enModo(id));
+    if (!resto.length) return;
+    // «Deportes» dentro de DEPORTES repetiría el título: van juntas en «Generales».
+    if (buckets.get(s).length === 1 && buckets.get(s)[0] === s){
+      if (!generales.grupos.length) secciones.push(generales);
+      generales.grupos.push(grupo(s));
+    } else secciones.push({ id: s, grupos: resto.map(grupo) });
+  });
+  return secciones;
+}
+// Fila «Fuentes ›» de la página del modo. Cuenta con el mismo criterio que
+// las cabeceras del árbol: dominios de la lista (catálogo y fuera de él) que
+// son fuentes del modo, un destacado una vez y los bloqueados fuera.
+function resumenFuentes(modo){
+  const medios = mediosDelPanel(modo), ov = Object.values(modo?.overrides || {});
+  const n = medios.filter(m => medioActivoEnModo(m, modo)).length;
+  const bloqueados = ov.filter(v => v === 'ignore').length, destacados = ov.filter(v => v === 'first').length;
+  const extra = [bloqueados && t('fuNBloqueados', { n: bloqueados }), destacados && t('fuNDestacados', { n: destacados })]
+    .filter(Boolean);
+  const regla = normalizarRegla(modo?.regla);
+  if (regla?.fuentes === 'todas') return { seleccion: [t('fuTodosLosMedios'), ...extra].join(' · '), cuenta: '', aviso: false };
+  if (!n) return { seleccion: t(regla ? 'fuSinFuentes' : 'fuNinguno'), cuenta: extra.join(' · '), aviso: !!regla };
+  const grupos = (modo.grupos || []).map(g => {
+    const sin = medios.filter(m => !m.fuera && m.grupo === g && !medioActivoEnModo(m, modo)).length;
+    return sin ? t('fuGrupoSin', { X: g, n: sin }) : g;
+  });
+  const sueltos = medios.filter(m => overrideIncluye(getOverride(m.dominio, modo)) && !medioPorDefecto(m, modo))
+    .map(m => m.medio || m.dominio).sort((a, b) => a.localeCompare(b));
+  return { seleccion: [...grupos, ...sueltos].join(' · '), cuenta: [t('fuNMedios', { n }), ...extra].join(' · '), aviso: false };
+}
+// Bajo su categoría, «Regional · Galicia» se lee «Galicia».
+function etiquetaGrupoFuentes(id, seccion){
+  if (id === FUENTES_FUERA) return t('cfgMediosOtros');
+  return (seccion && id.startsWith(seccion + ' · ') ? id.slice(seccion.length + 3) : id) || seccion;
+}
+function fuGrupoDe(m){ return m.fuera ? FUENTES_FUERA : m.grupo; }
+function fuCoincide(m, q){
+  return normalize([m.medio, m.dominio, m.fuera ? t('cfgMediosOtros') : m.grupo].join(' ')).includes(q);
+}
+
+function crearArbolFuentes(contenedor, modelo, alCambiar){
+  const a = { contenedor, modelo, alCambiar, q: '', menu: null };
+  // Los manejadores se ponen una vez por contenedor y usan su árbol vigente.
+  contenedor._fuentes = a;
+  if (!contenedor._fuentesCableado){
+    contenedor._fuentesCableado = true;
+    fuCablear(contenedor);
+  }
+  fuConstruir(a);
+  return {
+    actualizar: m => fuActualizar(a, m),
+    buscar: q => fuBuscar(a, q),
+    mostrar: d => fuMostrar(a, d),
+  };
+}
+// Fija el orden. Si se vuelve a ordenar porque llega el catálogo tras abrir,
+// se conservan las filas transitorias, lo abierto (a mano y en la búsqueda)
+// y el foco, en la cabecera o en la fila donde estuviera.
+function fuConstruir(a){
+  const n = a.medios && fuNodo(a, document.activeElement);
+  const antes = a.medios && {
+    medios: [...a.medios.values()].map(r => r.m),
+    grupos: new Map([...a.grupos.values()].map(g => [g.id, g])),
+    foco: n?.tipo === 'cab' ? { g: n.g.id } : n?.d ? { d: n.d } : null,
+  };
+  a.menu = null;
+  a.secciones = [];
+  a.grupos = new Map();
+  a.medios = new Map();
+  a.nodos = new Map();   // elemento → qué representa (cabecera, fila, menú, acción)
+  a.conCatalogo = MEDIOS_UNICOS.length > 0;
+  a.contenedor.replaceChildren();
+  const medios = mediosDelPanel(a.modelo);
+  if (antes){
+    const hay = new Set(medios.map(m => m.dominio));
+    antes.medios.forEach(m => { if (!hay.has(m.dominio)) medios.push(m); });
+  }
+  ordenFuentes(medios, a.modelo).forEach(s => {
+    const sec = fuSeccion(a, s.id);
+    s.grupos.forEach(g => fuGrupo(a, sec, g.id, g.medios));
+  });
+  if (antes) a.grupos.forEach(g => { g.abiertoMano = !!antes.grupos.get(g.id)?.abiertoMano; });
+  fuFiltrar(a, true);
+  if (antes) a.grupos.forEach(g => {
+    const previo = antes.grupos.get(g.id);
+    if (a.q && previo?.coincide?.size) g.abiertoBusqueda = previo.abiertoBusqueda;
+  });
+  fuVista(a);
+  if (antes?.foco?.g && a.grupos.has(antes.foco.g)) a.grupos.get(antes.foco.g).cab.focus();
+  else if (antes?.foco?.d) fuMostrar(a, antes.foco.d);
+}
+function fuCrear(tag, clase){
+  const el = document.createElement(tag);
+  if (clase) el.className = clase;
+  return el;
+}
+function fuSeccion(a, id){
+  const el = fuCrear('section', 'fu-seccion'), tit = fuCrear('h3', 'fu-seccion-tit');
+  el.append(tit);
+  const sec = { id, el, tit, grupos: [] };
+  // «En este modo» va siempre primero; una categoría nueva, al final.
+  if (id === ''){ a.contenedor.prepend(el); a.secciones.unshift(sec); }
+  else { a.contenedor.append(el); a.secciones.push(sec); }
+  return sec;
+}
+function fuGrupo(a, sec, id, medios){
+  const el = fuCrear('div', 'fu-grupo'), cab = fuCrear('button', 'fu-cab'), cuerpo = fuCrear('div', 'fu-cuerpo'),
+    nombre = fuCrear('span', 'fu-cab-nombre'), n = fuCrear('span', 'fu-cab-n');
+  cab.type = 'button';
+  cab.append(nombre, n);
+  cuerpo.hidden = true;
+  el.append(cab, cuerpo);
+  sec.el.append(el);
+  const g = { id, sec, el, cab, nombre, n, cuerpo, medios: [], abiertoMano: false, abiertoBusqueda: false,
+    coincide: null, pintado: false, todo: null };
+  a.nodos.set(cab, { tipo: 'cab', g });
+  a.grupos.set(id, g);
+  sec.grupos.push(g);
+  medios.forEach(m => { g.medios.push(m.dominio); a.medios.set(m.dominio, { m, g, fila: null }); });
+  return g;
+}
+// Grupo de la sesión para un id; uno nuevo va al final de su categoría.
+function fuGrupoPara(a, id){
+  if (a.grupos.has(id)) return a.grupos.get(id);
+  const sid = id === FUENTES_FUERA ? '' : superGrupo(id);
+  const sec = a.secciones.find(s => s.id === sid)
+    || (sid === id && a.secciones.find(s => s.id === FUENTES_GENERALES))
+    || fuSeccion(a, sid === id ? FUENTES_GENERALES : sid);
+  return fuGrupo(a, sec, id, []);
+}
+// Un medio que aparece durante la sesión va al final de su grupo.
+function fuAnadirMedio(a, m){
+  const g = fuGrupoPara(a, fuGrupoDe(m));
+  const r = { m, g, fila: null };
+  g.medios.push(m.dominio);
+  a.medios.set(m.dominio, r);
+  if (g.pintado) fuCrearFila(a, r);
+}
+function fuPintarCuerpo(a, g){
+  g.pintado = true;
+  if (g.id !== FUENTES_FUERA){
+    const el = fuCrear('label', 'fu-fila fu-todo'), casilla = fuCrear('input', 'fu-casilla'),
+      texto = fuCrear('span', 'fu-nombre');
+    casilla.type = 'checkbox';
+    el.append(casilla, texto);
+    g.cuerpo.append(el);
+    g.todo = { el, casilla, texto };
+    a.nodos.set(el, { tipo: 'todo', g });
+  }
+  g.medios.forEach(d => fuCrearFila(a, a.medios.get(d)));
+}
+function fuCrearFila(a, r){
+  const el = fuCrear('div', 'fu-fila'), lbl = fuCrear('label', 'fu-medio'), casilla = fuCrear('input', 'fu-casilla'),
+    nombre = fuCrear('span', 'fu-nombre'), dominio = fuCrear('span', 'fu-dominio'),
+    etiqueta = fuCrear('span', 'fu-etiqueta'), menu = fuCrear('details', 'fu-menu'),
+    summary = fuCrear('summary'), panel = fuCrear('div', 'fu-menu-panel'),
+    destacar = fuCrear('button'), bloquear = fuCrear('button');
+  casilla.type = 'checkbox';
+  destacar.type = bloquear.type = 'button';
+  summary.innerHTML = ico('ellipsis');
+  lbl.append(casilla, nombre, dominio, etiqueta);
+  panel.append(destacar, bloquear);
+  menu.append(summary, panel);
+  el.append(lbl, menu);
+  r.g.cuerpo.append(el);
+  r.fila = { el, casilla, nombre, dominio, etiqueta, menu, summary, destacar, bloquear };
+  const d = r.m.dominio;
+  a.nodos.set(el, { tipo: 'medio', d });
+  a.nodos.set(summary, { tipo: 'menu', d });
+  a.nodos.set(destacar, { tipo: 'accion', d, boton: destacar });
+  a.nodos.set(bloquear, { tipo: 'accion', d, boton: bloquear });
+}
+
+function fuAbierto(a, g){ return a.q ? g.abiertoBusqueda : g.abiertoMano; }
+// Pone casillas, etiquetas, contadores y textos al día sin crear ni quitar
+// nada (salvo las filas de un grupo que se abre por primera vez).
+function fuVista(a){
+  const modelo = a.modelo, todas = normalizarRegla(modelo?.regla)?.fuentes === 'todas';
+  a.secciones.forEach(sec => {
+    sec.tit.textContent = sec.id === '' ? t('fuEnEsteModo') : sec.id === FUENTES_GENERALES ? t('fuGenerales') : sec.id;
+  });
+  a.grupos.forEach(g => {
+    const medios = g.medios.map(d => a.medios.get(d).m);
+    const activos = medios.filter(m => medioActivoEnModo(m, modelo)).length;
+    const entero = g.id !== FUENTES_FUERA && (modelo?.grupos || []).includes(g.id);
+    const abierto = fuAbierto(a, g);
+    if (abierto && !g.pintado) fuPintarCuerpo(a, g);
+    g.nombre.textContent = etiquetaGrupoFuentes(g.id, g.sec.id);
+    g.n.textContent = activos + '/' + medios.length + (entero && !todas ? ' · ' + t('fuGrupoEntero') : '');
+    g.cab.setAttribute('aria-expanded', String(abierto));
+    g.cuerpo.hidden = !abierto;
+    if (g.todo){
+      g.todo.el.hidden = todas;   // con «todas» los grupos no cuentan, pero se conservan
+      g.todo.casilla.checked = entero;
+      g.todo.texto.textContent = t('fuTodoGrupo');
+    }
+    g.medios.forEach(d => { const r = a.medios.get(d); if (r.fila) fuFila(a, r); });
+  });
+}
+function fuFila(a, r){
+  const { m, fila } = r;
+  const estado = getOverride(m.dominio, a.modelo);
+  const nombre = m.medio || m.dominio;
+  fila.casilla.checked = medioActivoEnModo(m, a.modelo);
+  fila.nombre.textContent = nombre;
+  fila.dominio.textContent = nombre === m.dominio ? '' : m.dominio;
+  fila.etiqueta.textContent = estado === 'ignore' ? t('fuBloqueado') : estado === 'first' ? '★' : '';
+  if (estado === 'first'){
+    fila.etiqueta.setAttribute('role', 'img');
+    fila.etiqueta.setAttribute('aria-label', t('fuDestacado'));
+    fila.etiqueta.title = t('fuDestacado');
+  } else {
+    fila.etiqueta.removeAttribute('role');
+    fila.etiqueta.removeAttribute('aria-label');
+    fila.etiqueta.title = '';
+  }
+  fila.el.classList.toggle('fu-bloqueado', estado === 'ignore');
+  fila.destacar.value = estado === 'first' ? 'quitarDestacado' : 'destacar';
+  fila.destacar.textContent = t(estado === 'first' ? 'fuQuitarDestacado' : 'fuDestacar');
+  fila.bloquear.value = estado === 'ignore' ? 'desbloquear' : 'bloquear';
+  fila.bloquear.textContent = t(estado === 'ignore' ? 'fuDesbloquear' : 'fuBloquear');
+  fila.summary.setAttribute('aria-label', t('fuOpciones', { X: nombre }));
+  fila.el.hidden = !!(a.q && r.g.coincide && !r.g.coincide.has(m.dominio));
+}
+
+// Filtra sobre los datos (nombre, dominio y grupo), abre los grupos con
+// coincidencias y devuelve cuántos medios quedan a la vista.
+function fuBuscar(a, texto){
+  const q = normalize(String(texto || '').trim());
+  const nueva = q !== a.q;
+  a.q = q;
+  return fuFiltrar(a, nueva);
+}
+// Aplica la búsqueda vigente; con datos nuevos (nueva = false) se respeta lo
+// que se abrió o cerró a mano durante la búsqueda.
+function fuFiltrar(a, nueva){
+  const q = a.q;
+  let n = 0;
+  a.grupos.forEach(g => {
+    const antes = g.coincide;
+    g.coincide = q ? new Set(g.medios.filter(d => fuCoincide(a.medios.get(d).m, q))) : null;
+    if (q && (nueva || !antes?.size)) g.abiertoBusqueda = g.coincide.size > 0;
+    g.el.hidden = !g.medios.length || (!!q && !g.coincide.size);
+    n += q ? g.coincide.size : g.medios.length;
+  });
+  a.secciones.forEach(sec => { sec.el.hidden = sec.grupos.every(g => g.el.hidden); });
+  fuVista(a);
+  return n;
+}
+function fuAlternar(a, g){
+  const abrir = !fuAbierto(a, g);
+  if (a.q) g.abiertoBusqueda = abrir;
+  else g.abiertoMano = abrir;
+  fuVista(a);
+}
+// Datos nuevos (sincronización, importar, idioma, capas): el modelo puede ser
+// otro objeto. Se conservan orden, grupos abiertos, búsqueda y filas que ya
+// no tengan excepción (un dominio fuera del catálogo sigue hasta salir).
+function fuActualizar(a, modelo){
+  a.modelo = modelo;
+  if (!a.conCatalogo && MEDIOS_UNICOS.length){ fuConstruir(a); return; }
+  let foco = null;
+  mediosDelPanel(modelo).forEach(m => {
+    const r = a.medios.get(m.dominio);
+    if (!r){ fuAnadirMedio(a, m); return; }
+    r.m = m;
+    if (fuGrupoDe(m) !== r.g.id && fuMover(a, r)) foco = m.dominio;
+  });
+  fuFiltrar(a, false);
+  if (foco) fuMostrar(a, foco);
+}
+// Un dominio de «Fuera del catálogo» que llega al catálogo (capas) pasa al
+// final de su grupo, para que lo cuente su cabecera. Devuelve si tenía el foco.
+function fuMover(a, r){
+  const d = r.m.dominio, foco = !!r.fila?.el.contains(document.activeElement);
+  if (a.menu === d) fuCerrarMenu(a, false);
+  r.g.medios = r.g.medios.filter(x => x !== d);
+  r.g = fuGrupoPara(a, fuGrupoDe(r.m));
+  r.g.medios.push(d);
+  if (r.fila && r.g.pintado) r.g.cuerpo.append(r.fila.el);
+  else if (r.fila){ r.fila.el.remove(); r.fila = null; }
+  return foco;
+}
+function fuMostrar(a, dominio){
+  const r = a.medios.get(dominio);
+  if (!r) return;
+  if (a.q) r.g.abiertoBusqueda = true;
+  else r.g.abiertoMano = true;
+  fuVista(a);
+  r.fila.casilla.focus();
+}
+function fuAplicar(a, dominio, accion){
+  const r = a.medios.get(dominio);
+  const estado = getOverride(dominio, a.modelo);
+  const valor = transicionMedio(estado, accion, medioPorDefecto(r.m, a.modelo));
+  if (valor !== estado) a.alCambiar({ dominio, valor });
+  fuVista(a);
+}
+function fuNodo(a, el){
+  for (let n = el; n && n !== a.contenedor; n = n.parentNode){
+    if (a.nodos.has(n)) return a.nodos.get(n);
+  }
+  return null;
+}
+function fuCerrarMenu(a, foco){
+  const r = a.menu && a.medios.get(a.menu);
+  a.menu = null;
+  if (!r?.fila) return;
+  r.fila.menu.open = false;
+  if (foco) r.fila.summary.focus();
+}
+// Menú ⋯ como el de la cabecera (#cab-menu): uno abierto a la vez; se cierra
+// al elegir, con Escape (sin cerrar Ajustes), al salir el foco o al pulsar fuera.
+function fuCablear(cont){
+  const arbol = () => cont._fuentes;
+  cont.addEventListener('click', e => {
+    const a = arbol(), n = fuNodo(a, e.target);
+    if (!n) return;
+    if (n.tipo === 'cab') fuAlternar(a, n.g);
+    else if (n.tipo === 'menu'){
+      const abierto = a.medios.get(n.d).fila.menu.open;   // el clic lo alterna después
+      if (a.menu !== n.d) fuCerrarMenu(a, false);
+      a.menu = abierto ? null : n.d;
+    } else if (n.tipo === 'accion'){
+      fuAplicar(a, n.d, n.boton.value);
+      a.menu = n.d;
+      fuCerrarMenu(a, true);
+    }
+  });
+  cont.addEventListener('change', e => {
+    const a = arbol(), n = fuNodo(a, e.target);
+    if (n?.tipo === 'todo'){
+      a.alCambiar({ grupo: n.g.id, incluido: e.target.checked });
+      fuVista(a);
+    } else if (n?.tipo === 'medio') fuAplicar(a, n.d, e.target.checked ? 'marcar' : 'desmarcar');
+  });
+  cont.addEventListener('keydown', e => {
+    const a = arbol(), r = a.menu && a.medios.get(a.menu);
+    if (e.key !== 'Escape' || !r?.fila.menu.open || !r.fila.menu.contains(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();   // el Escape global cerraría Ajustes
+    fuCerrarMenu(a, true);
+  });
+  cont.addEventListener('focusout', e => {
+    const a = arbol(), r = a.menu && a.medios.get(a.menu);
+    if (r?.fila.menu.open && !r.fila.menu.contains(e.relatedTarget)) fuCerrarMenu(a, false);
+  });
+  document.addEventListener('pointerdown', e => {
+    const a = arbol(), r = a.menu && a.medios.get(a.menu);
+    if (r?.fila.menu.open && !r.fila.menu.contains(e.target)) fuCerrarMenu(a, false);
+  });
+}
 /* ── Super-grupos (prefijo antes de " · ") ── */
 function superGrupo(grupo){
   if (!grupo) return 'Otros';
@@ -7951,13 +8335,6 @@ function ordenarGruposPorIdioma(grupos){
     return a.localeCompare(b);
   });
 }
-function gruposAfinesAlIdioma(){
-  const target = (ACCES && ACCES.lang) || 'es';
-  const set = new Set();
-  MEDIOS_UNICOS.forEach(m => { if (m.lang === target) set.add(m.grupo); });
-  return set;
-}
-
 function reconstruirSelectores(){
   const grupos = ordenarGruposPorIdioma([...new Set(MEDIOS_UNICOS.map(m => m.grupo))]);
   const { buckets, supers } = bucketPorSuper(grupos, g => g);
@@ -7990,172 +8367,39 @@ function reconstruirSelectores(){
   };
 
   poblar($('#grupo'), t('fltGrupo'));
-  poblar($('#filtro-grupo-medio'), t('cfgTodosGrupos'));
 }
-function renderListaGrupos(p){
-  const contG = $('#lista-grupos');
-  const grupos = ordenarGruposPorIdioma([...new Set(MEDIOS_UNICOS.map(m => m.grupo))]);
-  const afin   = gruposAfinesAlIdioma();
-  const gSet   = new Set(p.grupos);
-  const { buckets, supers } = bucketPorSuper(grupos, g => g);
-  // Con «todas» los grupos no cuentan: se desactivan sin perder lo marcado.
-  const inactivo = normalizarRegla(p.regla)?.fuentes === 'todas' ? 'disabled' : '';
-
-  let html = '';
-  supers.forEach(s => {
-    const enCat   = buckets.get(s);
-    const todos   = enCat.every(g => gSet.has(g));
-    const algunos = !todos && enCat.some(g => gSet.has(g));
-
-    // Si el grupo se llama igual que la categoría, no pintamos cabecera
-    const esRedundante = enCat.length === 1 && enCat[0] === s;
-    if (!esRedundante){
-      html += `<div class="grupo-cat-header" data-cat="${escapeHtml(s)}">
-        <label class="grupo-cat-toggle-wrap">
-          <input type="checkbox" class="grupo-cat-toggle"
-                ${todos ? 'checked' : ''}
-                ${algunos ? 'data-indeterminate="1"' : ''} ${inactivo}>
-          <strong>${escapeHtml(s)}</strong>
-          <span class="grupo-cat-count">${enCat.length}</span>
-        </label>
-      </div>`;
-    }
-    enCat.forEach(g => {
-      html += `<label class="grupo-item" data-cat="${escapeHtml(s)}">
-        <input type="checkbox" data-grupo="${escapeHtml(g)}" ${gSet.has(g) ? 'checked' : ''} ${inactivo}>
-        <span>${escapeHtml(g)}</span>
-        ${afin.has(g) ? '<span class="flag" title="idioma">●</span>' : ''}
-      </label>`;
-    });
-  });
-  contG.innerHTML = html;
-
-  // Estado indeterminado (algunos pero no todos)
-  contG.querySelectorAll('.grupo-cat-toggle[data-indeterminate="1"]')
-    .forEach(chk => { chk.indeterminate = true; });
-
-  // Toggle de categoría completa
-  contG.querySelectorAll('.grupo-cat-toggle').forEach(chk => {
-    chk.addEventListener('change', () => {
-      const cat = chk.closest('.grupo-cat-header').dataset.cat;
-      contG.querySelectorAll(`.grupo-item[data-cat="${CSS.escape(cat)}"] input[data-grupo]`)
-        .forEach(g => { g.checked = chk.checked; });
-    });
-  });
-}
-// Medios del modo que se edita en Ajustes: incluir, destacar o bloquear.
-let MEDIOS_CATS_MODO = null;
-let MEDIOS_CATS_ABIERTAS = new Set();
+// Medios del modo que se edita en Ajustes (página Fuentes, 16-fuentes.js).
 function medioActivoEnModo(m, modo){
   const estado = getOverride(m.dominio, modo);
   if (estado === 'ignore') return false;
   // Con «todas» entra cualquier medio no bloqueado (shared/busqueda/reglas.js).
+  return overrideIncluye(estado) || medioPorDefecto(m, modo);
+}
+// Un medio «entra por defecto» si el modo usa todas las fuentes o tiene su
+// grupo entero; entonces no necesita excepción para estar marcado.
+function medioPorDefecto(m, modo){
   return normalizarRegla(modo?.regla)?.fuentes === 'todas'
-    || overrideIncluye(estado) || (modo?.grupos || []).includes(m.grupo);
+    || (!m.fuera && (modo?.grupos || []).includes(m.grupo));
 }
-function ordenarCategoriasMedios(medios, modo){
-  const categorias = new Map();
-  medios.forEach(m => {
-    if (!categorias.has(m.grupo)) categorias.set(m.grupo, []);
-    categorias.get(m.grupo).push(m);
-  });
-  const activos = new Map();
-  categorias.forEach((enCat, grupo) => {
-    enCat.sort((a, b) => Number(medioActivoEnModo(b, modo)) - Number(medioActivoEnModo(a, modo))
-      || a.medio.localeCompare(b.medio));
-    activos.set(grupo, enCat.filter(m => medioActivoEnModo(m, modo)).length);
-  });
-  const grupos = [...categorias.keys()].sort((a, b) =>
-    activos.get(b) - activos.get(a) || a.localeCompare(b));
-  return { categorias, grupos, activos };
+// Página Fuentes: excepción que deja cada acción sobre un medio ('' = ninguna).
+// Repetir una acción no cambia nada: marcar lo marcado no añade un `include`.
+function transicionMedio(estado, accion, porDefecto){
+  estado = estado || '';
+  const marcado = estado === 'ignore' ? false : overrideIncluye(estado) || porDefecto;
+  if (accion === 'marcar') return marcado ? estado : porDefecto ? '' : 'include';
+  if (accion === 'desmarcar') return marcado ? (porDefecto ? 'ignore' : '') : estado;
+  if (accion === 'destacar') return 'first';
+  if (accion === 'quitarDestacado') return estado !== 'first' ? estado : porDefecto ? '' : 'include';
+  if (accion === 'bloquear') return 'ignore';
+  if (accion === 'desbloquear') return estado === 'ignore' ? '' : estado;
+  return estado;
 }
-function renderListaMedios(){
-  const cont = $('#lista-medios');
-  const modo = modoEnPanel();
-  const medios = mediosDelPanel(modo);
-  if (MEDIOS_CATS_MODO !== modo?.id){
-    MEDIOS_CATS_MODO = modo?.id;
-    MEDIOS_CATS_ABIERTAS = new Set();
-  }
-  const { categorias, grupos, activos } = ordenarCategoriasMedios(medios, modo);
-
-  let html = '';
-  grupos.forEach(g => {
-    const enCat = categorias.get(g);
-    html += `<details class="medio-cat" data-cat="${escapeHtml(g)}"${MEDIOS_CATS_ABIERTAS.has(g) ? ' open' : ''}>
-      <summary class="medio-cat-header"><span>${escapeHtml(g)}</span>
-        <small>${escapeHtml(t('cfgMediosCategoria', { activos: activos.get(g), total: enCat.length }))}</small></summary>`;
-    enCat.forEach(m => {
-      const mode  = getOverride(m.dominio, modo) || '';
-      html += `
-        <div class="medio-fila${overrideIncluye(mode) ? ' estado-incluir' : mode === 'ignore' ? ' estado-ignorar' : ''}"
-             data-dominio="${escapeHtml(m.dominio)}"
-             data-grupo="${escapeHtml(m.grupo)}"
-             data-buscar="${escapeHtml(normalize(m.dominio + ' ' + m.medio + ' ' + m.grupo))}">
-          <span class="medio-identidad">
-            <strong>${escapeHtml(m.medio)}</strong>
-            <span class="medio-dominio">${escapeHtml(m.dominio)}</span>
-            <small>${escapeHtml(m.grupo)}</small>
-          </span>
-          <select class="medio-estado" aria-label="${escapeHtml(t('cfgEstadoMedio', { X: m.medio }))}">
-            ${['', 'include', 'first', 'ignore'].map(v =>
-              `<option value="${v}"${mode === v ? ' selected' : ''}>${escapeHtml(t(MEDIO_ESTADOS[v]))}</option>`
-            ).join('')}
-          </select>
-        </div>`;
-    });
-    html += '</details>';
-  });
-  cont.innerHTML = html;
-  filtrarMedios();
-}
-
-const MEDIO_ESTADOS = {
-  '': 'cfgMedioAutomatico', include: 'cfgMedioIncluir', first: 'cfgMedioDestacar', ignore: 'cfgMedioBloquear',
-};
-
-// Los dominios añadidos a mano se editan en la misma lista que el catálogo.
+// Los dominios añadidos a mano se editan junto al catálogo («Fuera del catálogo»).
 function mediosDelPanel(modo){
   const conocidos = new Set(MEDIOS_UNICOS.map(m => m.dominio));
   const extras = Object.keys((modo && modo.overrides) || {}).filter(d => !conocidos.has(d))
-    .map(d => ({ dominio: d, medio: d, grupo: t('cfgMediosOtros') }));
+    .map(d => ({ dominio: d, medio: d, grupo: t('cfgMediosOtros'), fuera: true }));
   return [...MEDIOS_UNICOS, ...extras];
-}
-function actualizarFilaMedio(dominio){
-  renderListaMedios();
-  const fila = [...document.querySelectorAll('#lista-medios .medio-fila')]
-    .find(f => f.dataset.dominio === dominio);
-  if (fila && fila.style.display !== 'none') fila.querySelector('.medio-estado').focus();
-  else $(fila ? '#filtro-estado-medio' : '#filtro-medio').focus();
-}
-function filtrarMedios(){
-  const q = normalize($('#filtro-medio').value.trim());
-  const g = $('#filtro-grupo-medio').value;
-  const estado = $('#filtro-estado-medio').value;
-  const modo = modoEnPanel();
-  let visibles = 0;
-
-  document.querySelectorAll('#lista-medios .medio-fila').forEach(f => {
-    const okQ = !q || f.dataset.buscar.includes(q);
-    const okG = !g || f.dataset.grupo === g;
-    const valor = getOverride(f.dataset.dominio, modo);
-    const okEstado = !estado || (estado === 'configurados' ? !!valor : valor === estado);
-    const show = okQ && okG && okEstado;
-    f.style.display = show ? '' : 'none';
-    if (show) visibles++;
-  });
-
-  const filtrando = !!(q || g || estado);
-  document.querySelectorAll('#lista-medios .medio-cat').forEach(cat => {
-    const tieneVisibles = [...cat.querySelectorAll('.medio-fila')]
-      .some(f => f.style.display !== 'none');
-    cat.style.display = tieneVisibles ? '' : 'none';
-    cat.open = (filtrando && tieneVisibles) || MEDIOS_CATS_ABIERTAS.has(cat.dataset.cat);
-  });
-
-  actualizarResumen(visibles);
-  actualizarAddBar(visibles);
-  $('#medios-vacio').hidden = visibles > 0;
 }
 
 function actualizarAddBar(visibles){
@@ -8184,32 +8428,20 @@ function actualizarAddBar(visibles){
   label.innerHTML = t('cfgMedioAddLabel', { X: '<code>' + escapeHtml(dom) + '</code>' });
   bar.hidden = false;
 }
-function actualizarResumen(visiblesOverride){
-  const total = mediosDelPanel(modoEnPanel()).length;
-  const visibles = visiblesOverride != null
-    ? visiblesOverride
-    : document.querySelectorAll('#lista-medios .medio-fila:not([style*="display: none"])').length;
-  const ov = Object.values((modoEnPanel() || {}).overrides || {});
-  const inc = ov.filter(overrideIncluye).length;
-  const fav = ov.filter(v => v === 'first').length;
-  const ign = ov.filter(v => v === 'ignore').length;
-  $('#resumen-medios').textContent = t('cfgResumen', {
-    vis: visibles, total: total, inc: inc, fav: fav, ign: ign
-  });
-}
 /* ═══════════════════════════════════════════════════════════════
    AJUSTES · navegación
    AJ_PILA son las páginas abiertas, de la primera a la visible. Cada una
    tiene su paso en el historial (history.pushState): el botón atrás del
    móvil sube un nivel y al final cierra Ajustes, en vez de salir de la web.
-   Rutas: '' (lista de secciones, solo en móvil), las de AJ_SECCIONES
-   y 'modo' (el de MODO_EDITADO) o 'asistente' (un borrador sin guardar).
+   Rutas: '' (lista de secciones, solo en móvil), las de AJ_SECCIONES,
+   'modo' (el de MODO_EDITADO) y su 'fuentes', o 'asistente' (un borrador
+   sin guardar).
    ═══════════════════════════════════════════════════════════════ */
 const AJ_SECCIONES = ['modos', 'asistentes', 'lectura', 'feed', 'sync', 'lector', 'avanzado', 'ayuda'];
 const AJ_TITULOS = {
   '': 'ajTitulo', modos: 'ajModos', asistentes: 'ajAsistentes', lectura: 'ajLectura',
   feed: 'ajFeed', sync: 'ajSync', lector: 'ajLector', avanzado: 'ajAvanzado', ayuda: 'ajAyuda',
-  asistente: 'asTitulo',
+  asistente: 'asTitulo', fuentes: 'ajFuentes',
 };
 let AJ_PILA = [];             // vacía = Ajustes cerrado
 let MODO_EDITADO = null;      // id del modo de la página 'modo'
@@ -8330,17 +8562,26 @@ function ajIrSeccion(ruta){
   ajPintar();
 }
 
-// Botón «‹» de la cabecera: de un modo a Modos; de una sección a la lista.
+// Botón «‹» de la cabecera: de Fuentes a su modo, de un modo a Modos y de
+// una sección a la lista.
 function ajAtras(){
   ajGuardarTemas();
   if (ajRuta() === 'asistente' && ASISTENTE_MODO?.paso > 0){ avanzarAsistente(-1); return; }
-  const padre = ['modo', 'asistente'].includes(ajRuta()) ? 'modos' : '';
+  const padre = ajRuta() === 'fuentes' ? 'modo' : ['modo', 'asistente'].includes(ajRuta()) ? 'modos' : '';
   if (AJ_PILA.length > 1 && AJ_PILA[AJ_PILA.length - 2] === padre){
     history.back();
     return;
   }
   AJ_PILA[AJ_PILA.length - 1] = padre;   // sin paso previo: se sustituye
   ajPintar();
+}
+
+// Al cruzar el punto de corte móvil/escritorio se repinta (lista o barra
+// lateral); si la página sigue siendo la misma, no se pierden sitio ni foco.
+function ajCambioDeAncho(){
+  if (!ajAbierto()) return;
+  ajGuardarTemas();
+  ajPintar(true);
 }
 
 function ajPopstate(e){
@@ -8363,8 +8604,9 @@ function cerrarAjustes(){
   history.go(-pasos);   // el popstate llega con Ajustes ya cerrado y se ignora
 }
 function ajCerrarVista(){
-  ajGuardarTemas();
+  ajSoltarTemas();
   ASISTENTE_MODO = null;
+  FUENTES_ARBOL = null;
   ajVaciarLector();
   AJ_PILA = [];
   _ajPendiente = null;
@@ -8377,16 +8619,20 @@ function ajCerrarVista(){
   _ajOrigen = null;
 }
 
-// Muestra la página de la ruta visible y la rellena.
-function ajPintar(){
+// Muestra la página de la ruta visible y la rellena. Con «conservar», si la
+// página no cambia, no vuelve arriba ni mueve el foco (salvo que quede oculto).
+function ajPintar(conservar = false){
   const panel = $('#panel-ajustes');
   if (!panel || !ajAbierto()) return;
   let ruta = ajRuta();
+  const antes = ruta;
   if (ruta === '' && !ajEsMovil()) ruta = AJ_PILA[AJ_PILA.length - 1] = ajSeccionGuardada();
-  if (ruta === 'modo' && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
+  if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
+  if (ruta !== 'modo') ajSoltarTemas();
+  if (ruta !== 'fuentes') FUENTES_ARBOL = null;   // se sale de Fuentes: fin de su sesión
   panel.dataset.ruta = ruta;
   if (ruta !== 'asistente') ASISTENTE_MODO = null;
-  const seccion = ['modo', 'asistente'].includes(ruta) ? 'modos' : ruta;
+  const seccion = ['modo', 'fuentes', 'asistente'].includes(ruta) ? 'modos' : ruta;
   panel.querySelectorAll('.aj-secciones button').forEach(b => {
     if (b.dataset.ir === seccion) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -8396,12 +8642,14 @@ function ajPintar(){
   if (AJ_SECCIONES.includes(ruta)){
     try { localStorage.setItem(AJ_SECCION_KEY, ruta); } catch(e){}
   }
+  const quieto = conservar && ruta === antes;
   const cuerpo = panel.querySelector('.aj-cuerpo');
-  if (cuerpo) cuerpo.scrollTop = 0;
+  if (cuerpo && !quieto) cuerpo.scrollTop = 0;
   ajRefrescar();
   panel.setAttribute('aria-labelledby', ruta ? 'aj-titulo-pagina' : 'aj-titulo');
   const titulo = ruta ? $('#aj-titulo-pagina') : $('#aj-titulo');
-  titulo.focus({ preventScroll: true });
+  const foco = document.activeElement;
+  if (!quieto || !panel.contains(foco) || !foco.getClientRects().length) titulo.focus({ preventScroll: true });
 }
 
 // Repinta la página visible con los datos actuales. Se llama tras cualquier
@@ -8409,14 +8657,16 @@ function ajPintar(){
 function ajRefrescar(){
   if (!ajAbierto()) return;
   const ruta = ajRuta();
-  if (ruta === 'modo' && !modoEnPanel()){ ajPintar(); return; }
+  if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()){ ajPintar(); return; }
   const modo = modoEnPanel();
   $('#aj-titulo-pagina').textContent = ruta === 'modo' ? modo.nombre : t(AJ_TITULOS[ruta] || 'ajTitulo');
-  $('#aj-atras-lbl').textContent = t(['modo', 'asistente'].includes(ruta) ? 'ajModos' : 'ajTitulo');
+  $('#aj-atras-lbl').textContent = ruta === 'fuentes' ? modo.nombre
+    : t(['modo', 'asistente'].includes(ruta) ? 'ajModos' : 'ajTitulo');
   $('#aj-atras').setAttribute('aria-label', $('#aj-atras-lbl').textContent);
   if (ruta === 'modos') renderListaModos();
   else if (ruta === 'asistente') pintarAsistenteModo();
   else if (ruta === 'modo') pintarModo();
+  else if (ruta === 'fuentes') pintarFuentes();
   else if (ruta === 'feed'){ ajPintarVista(); renderListaPortadas(); }
   else if (ruta === 'avanzado') renderDiasSelector();
   else if (ruta === 'sync') ajPintarSync();
@@ -8479,23 +8729,10 @@ function renderListaModos(){
 function ajEditarModo(id){
   ajGuardarTemas();
   MODO_EDITADO = id;
-  MEDIOS_CATS_ABIERTAS = new Set();
-  $('#filtro-medio').value = '';
-  $('#filtro-grupo-medio').value = '';
-  $('#filtro-estado-medio').value = '';
   $('#ov-pegar').value = '';
   $('#aj-bloque-temas').open = true;
-  $('#aj-bloque-medios').open = false;
-  $('#aj-bloque-grupos').open = false;
   if (ajRuta() === 'modo') ajPintar();
   else ajEmpujar('modo');
-}
-
-// Ayudas que cambian con la regla: sin ella (modos antiguos) fuentes y
-// temas se suman; con ella se cruzan, y con «todas» los grupos no cuentan.
-function clavePistaRegla(base, regla){
-  if (!regla) return base;
-  return base + (regla.fuentes === 'todas' ? 'Todas' : 'Elegidas');
 }
 
 function pintarModo(){
@@ -8504,8 +8741,6 @@ function pintarModo(){
   const regla = normalizarRegla(modo.regla);
   $('#aj-regla').value = regla ? regla.fuentes : 'sumar';
   $('#aj-regla-hint').textContent = t(regla ? 'asRegla' + (regla.fuentes === 'todas' ? 'Todas' : 'Elegidas') : 'asReglaSumar');
-  $('#cfg-medios-hint').textContent = t(clavePistaRegla('cfgMediosHint', regla));
-  $('#cfg-grupos-hint').textContent = t(clavePistaRegla('cfgGruposHint', regla));
   const activo = PRESET_ACTIVO && modo.id === PRESETS.activo;
   const estado = $('#aj-modo-estado');
   estado.textContent = t('ajModoActivo');
@@ -8520,19 +8755,27 @@ function pintarModo(){
     ta.value = (modo.palabras || []).join('\n');
     ta.dataset.modoId = modo.id;
   }
-  renderListaGrupos(modo);
-  renderListaMedios();
   ajContadores(modo);
 }
 function ajContadores(modo){
   $('#aj-temas-n').textContent = '· ' + compilarTemas(parseLista($('#aj-temas').value)).length;
-  const ov = Object.values(modo.overrides || {});
-  $('#aj-medios-n').textContent = '· ' + t('ajMediosN', {
-    f: ov.filter(overrideIncluye).length,
-    s: ov.filter(v => v === 'first').length,
-    b: ov.filter(v => v === 'ignore').length,
-  });
-  $('#aj-grupos-n').textContent = '· ' + (modo.grupos || []).length;
+  pintarResumenFuentes(modo);
+}
+
+// Medios nuevos al cargar capas: el árbol los pone al final de su grupo y el
+// resumen del modo los cuenta.
+function ajMediosNuevos(){
+  const modo = modoEnPanel();
+  if (ajRuta() === 'fuentes') pintarFuentes();
+  else if (ajRuta() === 'modo' && modo) pintarResumenFuentes(modo);
+}
+function pintarResumenFuentes(modo){
+  const r = resumenFuentes(modo);
+  const sel = $('#aj-fuentes-sel');
+  sel.textContent = r.seleccion;
+  sel.classList.toggle('aj-fuentes-aviso', r.aviso);
+  $('#aj-fuentes-n').textContent = r.cuenta;
+  $('#aj-fuentes-n').hidden = !r.cuenta;
 }
 
 // Tras guardar un cambio de un modo. Si es el activo, se recompila; el feed
@@ -8575,6 +8818,14 @@ function ajGuardarTemas(){
   modo.palabras = nuevas;
   guardarPresets();
   ajModoCambiado(modo);
+}
+// Al salir de la página del modo, la caja oculta deja de representarlo: si
+// después llegan sus temas por sincronización, no se pisan con el texto
+// viejo al volver o al cerrar. pintarModo la vuelve a vincular.
+function ajSoltarTemas(){
+  ajGuardarTemas();
+  const ta = $('#aj-temas');
+  if (ta) delete ta.dataset.modoId;
 }
 
 // Lo que antes hacía «Guardar»: si el modo editado ha pasado de vacío a
@@ -8707,25 +8958,68 @@ function normalizarDominioInput(s){
 
 
 
+// «Más opciones» de Fuentes: una línea por dominio con «+» (añadir) o «-»
+// (bloquear). Las líneas sin signo o sin dominio válido no se aplican: se
+// quedan en la caja y se listan.
 function aplicarListaOverrides(){
   const modo = modoEnPanel();
   if (!modo) return;
-  const txt = $('#ov-pegar').value || '';
-  const lineas = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  let ok = 0, ko = 0;
-  lineas.forEach(l => {
-    const m = l.match(/^([+-]?)\s*(.+)$/);
-    if (!m){ ko++; return; }
-    const signo = m[1] || '-';
-    const d = normalizarDominioInput(m[2]);
-    if (!d || !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(d)){ ko++; return; }
-    setOverride(d, signo === '+' ? 'include' : 'ignore', modo);
+  const rechazadas = [];
+  let ok = 0;
+  ($('#ov-pegar').value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const m = l.match(/^([+-])\s*(.+)$/);
+    const d = m && normalizarDominioInput(m[2]);
+    if (!d || !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(d)){ rechazadas.push(l); return; }
+    setOverride(d, m[1] === '+' ? 'include' : 'ignore', modo);
     ok++;
   });
-  $('#ov-pegar').value = '';
+  $('#ov-pegar').value = rechazadas.join('\n');
+  $('#ov-pegar-estado').textContent = rechazadas.length
+    ? t('fuPegarRechazadas', { n: ok, X: rechazadas.join(' · ') }) : t('fuPegarAplicadas', { n: ok });
+  if (ok) ajModoCambiado(modo);
+  pintarFuentes();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AJUSTES · fuentes de un modo (#417)
+   La página conecta el árbol (16-fuentes.js) al modo editado. Su sesión
+   (orden, grupos abiertos, búsqueda, filas transitorias) dura mientras se
+   está en Fuentes, también si cambia el ancho; ajRefrescar solo la pone al día.
+   ═══════════════════════════════════════════════════════════════ */
+let FUENTES_ARBOL = null;
+let FUENTES_MODO = null;
+function pintarFuentes(){
+  const modo = modoEnPanel();
+  if (!modo || ajRuta() !== 'fuentes') return;
+  if (!FUENTES_ARBOL || FUENTES_MODO !== modo.id){
+    $('#filtro-medio').value = '';
+    $('#ov-pegar-estado').textContent = '';
+    FUENTES_MODO = modo.id;
+    FUENTES_ARBOL = crearArbolFuentes($('#fuentes-arbol'), modo, aplicarCambioFuentes);
+  } else FUENTES_ARBOL.actualizar(modo);
+  const regla = normalizarRegla(modo.regla);
+  $('#fu-leyenda').textContent = t(!regla ? 'fuLeyendaSumar'
+    : regla.fuentes === 'todas' ? 'fuLeyendaTodas' : 'fuLeyendaElegidas');
+  filtrarFuentes();
+}
+function filtrarFuentes(){
+  if (!FUENTES_ARBOL) return;
+  const visibles = FUENTES_ARBOL.buscar($('#filtro-medio').value);
+  $('#medios-vacio').hidden = visibles > 0;
+  actualizarAddBar(visibles);
+}
+// El modo se busca por id en cada cambio: sincronizar, importar o deshacer
+// pueden haberlo sustituido por otro objeto.
+function aplicarCambioFuentes(cambio){
+  const modo = modoEnPanel();
+  if (!modo) return;
+  if (cambio.grupo != null){
+    modo.grupos = (modo.grupos || []).filter(g => g !== cambio.grupo);
+    if (cambio.incluido) modo.grupos.push(cambio.grupo);
+    guardarPresets();
+  } else setOverride(cambio.dominio, cambio.valor, modo);
   ajModoCambiado(modo);
-  pintarModo();
-  toast(`OK: ${ok} · KO: ${ko}`, 2200);
+  if (FUENTES_ARBOL) FUENTES_ARBOL.actualizar(modo);
 }
 // Borrador en memoria: ni los pasos ni la prueba escriben modos o ajustes.
 // La única escritura se hace al confirmar la selección en el último paso.
@@ -11096,29 +11390,19 @@ function aplicarTextos(){
     const [ej, txt] = l.split('|');
     return `<li><code>${escapeHtml(ej)}</code> → ${escapeHtml(txt || '')}</li>`;
   }).join('');
-  $('#cfg-medios').textContent = t('cfgMedios');
+  $('#aj-fuentes-tit').textContent = t('ajFuentes');
   $('#aj-guardado').textContent = t('ajGuardadoAutomatico');
   $('#ov-add-include').textContent = t('cfgMedioAddForce');
   $('#ov-add-ignore').textContent = t('cfgMedioAddIgnore');
   $('#ov-pegar-aplicar').textContent = t('cfgOverrideAplicar');
-  const det = $('#ov-pegar-wrap summary');
-  if (det) det.textContent = t('cfgOverridePegar');
-  $('#filtro-medio').placeholder = t('cfgBuscarMedio');
-  $('#filtro-medio').setAttribute('aria-label', t('cfgBuscarMedio'));
-  $('#filtro-grupo-medio').setAttribute('aria-label', t('cfgTodosGrupos'));
-  const estados = $('#filtro-estado-medio');
-  const estadoActual = estados.value;
-  estados.setAttribute('aria-label', t('cfgFiltrarEstado'));
-  estados.innerHTML = [
-    ['', 'cfgMediosTodos'], ['configurados', 'cfgMediosConfigurados'],
-    ['include', 'cfgMedioIncluir'], ['first', 'cfgMedioDestacar'], ['ignore', 'cfgMedioBloquear'],
-  ].map(([v, k]) => `<option value="${v}">${escapeHtml(t(k))}</option>`).join('');
-  estados.value = estadoActual;
+  $('#ov-pegar-wrap summary').textContent = t('fuMasOpciones');
+  $('#ov-pegar-lbl').textContent = t('cfgOverridePegar');
+  $('#ov-pegar-hint').textContent = t('fuPegarHint');
+  $('#fu-anadir-hint').textContent = t('asDominioHint');
+  $('#filtro-medio').placeholder = t('fuBuscar');
+  $('#filtro-medio').setAttribute('aria-label', t('fuBuscar'));
   $('#medios-vacio').textContent = t('cfgMediosVacio');
   $('#aj-temas').setAttribute('aria-labelledby', 'aj-temas-tit');
-  $('#ov-pegar').setAttribute('aria-label', t('cfgOverridePegar'));
-  if ($('#filtro-grupo-medio').options[0]) $('#filtro-grupo-medio').options[0].text = t('cfgTodosGrupos');
-  $('#cfg-grupos').textContent = t('cfgGrupos');
 
   // Lectura
   $('#ac-tema').textContent = t('acTema');
@@ -11433,9 +11717,7 @@ function wireAjustes(){
   const panel = $('#panel-ajustes');
   if (!panel) return;
   ajPrepararAncho();
-  window.matchMedia('(max-width: 819.98px)').addEventListener('change', () => {
-    if (ajAbierto()){ ajGuardarTemas(); ajPintar(); }
-  });
+  window.matchMedia('(max-width: 819.98px)').addEventListener('change', ajCambioDeAncho);
   window.addEventListener('popstate', ajPopstate);
   panel.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;
@@ -11474,6 +11756,7 @@ function wireAjustes(){
   });
   $('#aj-modo-vaciar').addEventListener('click', () => vaciarModo(MODO_EDITADO));
   $('#aj-modo-borrar').addEventListener('click', () => borrarModo(MODO_EDITADO));
+  $('#aj-fuentes').addEventListener('click', () => ajEmpujar('fuentes'));
   $('#aj-regla').addEventListener('change', e => {
     const modo = modoEnPanel();
     if (!modo) return;
@@ -11491,16 +11774,6 @@ function wireAjustes(){
     _ajTemasTimer = setTimeout(ajGuardarTemas, 600);
   });
   ta.addEventListener('blur', ajGuardarTemas);
-
-  $('#lista-grupos').addEventListener('change', () => {
-    const modo = modoEnPanel();
-    if (!modo) return;
-    modo.grupos = [...document.querySelectorAll('#lista-grupos input[data-grupo]:checked')]
-      .map(c => c.dataset.grupo);
-    guardarPresets();
-    ajModoCambiado(modo);
-    renderListaMedios();
-  });
 
   // ── Feed: mismo estado que el panel Filtros ──
   document.querySelectorAll('input[name="aj-hide"]').forEach(r =>
@@ -11773,10 +12046,7 @@ function wireStaticEvents(){
   $('#w-menos').addEventListener('click', () => ajustarWidth(-1));
   $('#w-mas').addEventListener('click', () => ajustarWidth(+1));
 
-  const filtrarMediosDebounced = debounce(filtrarMedios, 120);
-  $('#filtro-medio').addEventListener('input', filtrarMediosDebounced);
-  $('#filtro-grupo-medio').addEventListener('change', filtrarMedios);
-  $('#filtro-estado-medio').addEventListener('change', filtrarMedios);
+  $('#filtro-medio').addEventListener('input', debounce(filtrarFuentes, 120));
 
   $('#buscar').addEventListener('input', () => {
     aplicarFiltrosDebounced();
@@ -11914,11 +12184,10 @@ if (btnFiltros && filtrosPanel){
     const modo = modoEnPanel();
     if (!modo) return;
     setOverride(d, tipo, modo);
-    MEDIOS_CATS_ABIERTAS.add(t('cfgMediosOtros'));
     $('#filtro-medio').value = '';
-    $('#filtro-medio-add').hidden = true;
     ajModoCambiado(modo);
-    pintarModo();
+    pintarFuentes();          // la fila nueva va al final de «Fuera del catálogo»
+    if (FUENTES_ARBOL) FUENTES_ARBOL.mostrar(d);
   }
 
   if (ovInclude) ovInclude.addEventListener('click', () => aplicarOverrideDesdeBuscador('include'));
@@ -11928,26 +12197,6 @@ if (btnFiltros && filtrosPanel){
   if (ovAplicar) ovAplicar.addEventListener('click', aplicarListaOverrides);
   wireResultadosDelegation();
   wireAutocomplete();
-    // Delegación para #lista-medios (un único listener en todo el contenedor)
-  const contMedios = $('#lista-medios');
-  if (contMedios){
-    contMedios.addEventListener('click', e => {
-      const summary = e.target.closest('.medio-cat-header');
-      if (!summary || $('#filtro-medio').value.trim() || $('#filtro-grupo-medio').value || $('#filtro-estado-medio').value) return;
-      const cat = summary.closest('.medio-cat');
-      if (cat.open) MEDIOS_CATS_ABIERTAS.delete(cat.dataset.cat);
-      else MEDIOS_CATS_ABIERTAS.add(cat.dataset.cat);
-    });
-    contMedios.addEventListener('change', e => {
-      const select = e.target.closest('.medio-estado');
-      const fila = select && select.closest('.medio-fila');
-      const modo = modoEnPanel();
-      if (!fila || !modo) return;
-      setOverride(fila.dataset.dominio, select.value, modo);
-      actualizarFilaMedio(fila.dataset.dominio);
-      ajModoCambiado(modo);
-    });
-  }
 }
 /* ═══════════════════════════════════════════════════════════════
    INICIALIZACIÓN
