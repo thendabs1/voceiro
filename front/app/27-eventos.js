@@ -259,8 +259,7 @@ function wireStaticEvents(){
   $('#w-menos').addEventListener('click', () => ajustarWidth(-1));
   $('#w-mas').addEventListener('click', () => ajustarWidth(+1));
 
-  const filtrarMediosDebounced = debounce(filtrarMedios, 120);
-  $('#filtro-medio').addEventListener('input', filtrarMediosDebounced);
+  $('#filtro-medio').addEventListener('input', debounce(filtrarFuentes, 120));
   $('#filtro-grupo-medio').addEventListener('change', filtrarMedios);
   $('#filtro-estado-medio').addEventListener('change', filtrarMedios);
 
@@ -400,11 +399,10 @@ if (btnFiltros && filtrosPanel){
     const modo = modoEnPanel();
     if (!modo) return;
     setOverride(d, tipo, modo);
-    MEDIOS_CATS_ABIERTAS.add(t('cfgMediosOtros'));
     $('#filtro-medio').value = '';
-    $('#filtro-medio-add').hidden = true;
     ajModoCambiado(modo);
-    pintarModo();
+    pintarFuentes();          // la fila nueva va al final de «Fuera del catálogo»
+    if (FUENTES_ARBOL) FUENTES_ARBOL.mostrar(d);
   }
 
   if (ovInclude) ovInclude.addEventListener('click', () => aplicarOverrideDesdeBuscador('include'));

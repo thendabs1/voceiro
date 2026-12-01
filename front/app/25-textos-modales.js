@@ -103,10 +103,12 @@ function aplicarTextos(){
   $('#ov-add-include').textContent = t('cfgMedioAddForce');
   $('#ov-add-ignore').textContent = t('cfgMedioAddIgnore');
   $('#ov-pegar-aplicar').textContent = t('cfgOverrideAplicar');
-  const det = $('#ov-pegar-wrap summary');
-  if (det) det.textContent = t('cfgOverridePegar');
-  $('#filtro-medio').placeholder = t('cfgBuscarMedio');
-  $('#filtro-medio').setAttribute('aria-label', t('cfgBuscarMedio'));
+  $('#ov-pegar-wrap summary').textContent = t('fuMasOpciones');
+  $('#ov-pegar-lbl').textContent = t('cfgOverridePegar');
+  $('#ov-pegar-hint').textContent = t('fuPegarHint');
+  $('#fu-anadir-hint').textContent = t('asDominioHint');
+  $('#filtro-medio').placeholder = t('fuBuscar');
+  $('#filtro-medio').setAttribute('aria-label', t('fuBuscar'));
   $('#filtro-grupo-medio').setAttribute('aria-label', t('cfgTodosGrupos'));
   const estados = $('#filtro-estado-medio');
   const estadoActual = estados.value;
@@ -118,7 +120,6 @@ function aplicarTextos(){
   estados.value = estadoActual;
   $('#medios-vacio').textContent = t('cfgMediosVacio');
   $('#aj-temas').setAttribute('aria-labelledby', 'aj-temas-tit');
-  $('#ov-pegar').setAttribute('aria-label', t('cfgOverridePegar'));
   if ($('#filtro-grupo-medio').options[0]) $('#filtro-grupo-medio').options[0].text = t('cfgTodosGrupos');
   $('#cfg-grupos').textContent = t('cfgGrupos');
 

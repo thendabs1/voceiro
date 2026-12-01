@@ -152,8 +152,7 @@ function medioActivoEnModo(m, modo){
   const estado = getOverride(m.dominio, modo);
   if (estado === 'ignore') return false;
   // Con «todas» entra cualquier medio no bloqueado (shared/busqueda/reglas.js).
-  return normalizarRegla(modo?.regla)?.fuentes === 'todas'
-    || overrideIncluye(estado) || (modo?.grupos || []).includes(m.grupo);
+  return overrideIncluye(estado) || medioPorDefecto(m, modo);
 }
 // Un medio «entra por defecto» si el modo usa todas las fuentes o tiene su
 // grupo entero; entonces no necesita excepción para estar marcado.
@@ -239,7 +238,7 @@ const MEDIO_ESTADOS = {
 function mediosDelPanel(modo){
   const conocidos = new Set(MEDIOS_UNICOS.map(m => m.dominio));
   const extras = Object.keys((modo && modo.overrides) || {}).filter(d => !conocidos.has(d))
-    .map(d => ({ dominio: d, medio: d, grupo: t('cfgMediosOtros') }));
+    .map(d => ({ dominio: d, medio: d, grupo: t('cfgMediosOtros'), fuera: true }));
   return [...MEDIOS_UNICOS, ...extras];
 }
 function actualizarFilaMedio(dominio){

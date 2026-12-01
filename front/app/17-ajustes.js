@@ -168,6 +168,7 @@ function cerrarAjustes(){
 function ajCerrarVista(){
   ajSoltarTemas();
   ASISTENTE_MODO = null;
+  FUENTES_ARBOL = null;
   ajVaciarLector();
   AJ_PILA = [];
   _ajPendiente = null;
@@ -188,6 +189,7 @@ function ajPintar(){
   if (ruta === '' && !ajEsMovil()) ruta = AJ_PILA[AJ_PILA.length - 1] = ajSeccionGuardada();
   if (['modo', 'fuentes'].includes(ruta) && !modoEnPanel()) ruta = AJ_PILA[AJ_PILA.length - 1] = 'modos';
   if (ruta !== 'modo') ajSoltarTemas();
+  if (ruta !== 'fuentes') FUENTES_ARBOL = null;   // se sale de Fuentes: fin de su sesión
   panel.dataset.ruta = ruta;
   if (ruta !== 'asistente') ASISTENTE_MODO = null;
   const seccion = ['modo', 'fuentes', 'asistente'].includes(ruta) ? 'modos' : ruta;
@@ -222,6 +224,7 @@ function ajRefrescar(){
   if (ruta === 'modos') renderListaModos();
   else if (ruta === 'asistente') pintarAsistenteModo();
   else if (ruta === 'modo') pintarModo();
+  else if (ruta === 'fuentes') pintarFuentes();
   else if (ruta === 'feed'){ ajPintarVista(); renderListaPortadas(); }
   else if (ruta === 'avanzado') renderDiasSelector();
   else if (ruta === 'sync') ajPintarSync();
@@ -520,23 +523,66 @@ function normalizarDominioInput(s){
 
 
 
+// «Más opciones» de Fuentes: una línea por dominio con «+» (añadir) o «-»
+// (bloquear). Las líneas sin signo o sin dominio válido no se aplican: se
+// quedan en la caja y se listan.
 function aplicarListaOverrides(){
   const modo = modoEnPanel();
   if (!modo) return;
-  const txt = $('#ov-pegar').value || '';
-  const lineas = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  let ok = 0, ko = 0;
-  lineas.forEach(l => {
-    const m = l.match(/^([+-]?)\s*(.+)$/);
-    if (!m){ ko++; return; }
-    const signo = m[1] || '-';
-    const d = normalizarDominioInput(m[2]);
-    if (!d || !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(d)){ ko++; return; }
-    setOverride(d, signo === '+' ? 'include' : 'ignore', modo);
+  const rechazadas = [];
+  let ok = 0;
+  ($('#ov-pegar').value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const m = l.match(/^([+-])\s*(.+)$/);
+    const d = m && normalizarDominioInput(m[2]);
+    if (!d || !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(d)){ rechazadas.push(l); return; }
+    setOverride(d, m[1] === '+' ? 'include' : 'ignore', modo);
     ok++;
   });
-  $('#ov-pegar').value = '';
+  $('#ov-pegar').value = rechazadas.join('\n');
+  $('#ov-pegar-estado').textContent = rechazadas.length
+    ? t('fuPegarRechazadas', { n: ok, X: rechazadas.join(' · ') }) : t('fuPegarAplicadas', { n: ok });
+  if (ok) ajModoCambiado(modo);
+  pintarFuentes();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AJUSTES · fuentes de un modo (#417)
+   La página conecta el árbol (16-fuentes.js) al modo editado. Su sesión
+   (orden, grupos abiertos, búsqueda, filas transitorias) dura mientras se
+   está en Fuentes, también si cambia el ancho; ajRefrescar solo la pone al día.
+   ═══════════════════════════════════════════════════════════════ */
+let FUENTES_ARBOL = null;
+let FUENTES_MODO = null;
+function pintarFuentes(){
+  const modo = modoEnPanel();
+  if (!modo || ajRuta() !== 'fuentes') return;
+  if (!FUENTES_ARBOL || FUENTES_MODO !== modo.id){
+    $('#filtro-medio').value = '';
+    $('#ov-pegar-estado').textContent = '';
+    FUENTES_MODO = modo.id;
+    FUENTES_ARBOL = crearArbolFuentes($('#fuentes-arbol'), modo, aplicarCambioFuentes);
+  } else FUENTES_ARBOL.actualizar(modo);
+  const regla = normalizarRegla(modo.regla);
+  $('#fu-leyenda').textContent = t(!regla ? 'fuLeyendaSumar'
+    : regla.fuentes === 'todas' ? 'fuLeyendaTodas' : 'fuLeyendaElegidas');
+  filtrarFuentes();
+}
+function filtrarFuentes(){
+  if (!FUENTES_ARBOL) return;
+  const visibles = FUENTES_ARBOL.buscar($('#filtro-medio').value);
+  $('#medios-vacio').hidden = visibles > 0;
+  actualizarAddBar(visibles);
+}
+// El modo se busca por id en cada cambio: sincronizar, importar o deshacer
+// pueden haberlo sustituido por otro objeto.
+function aplicarCambioFuentes(cambio){
+  const modo = modoEnPanel();
+  if (!modo) return;
+  if (cambio.grupo != null){
+    modo.grupos = (modo.grupos || []).filter(g => g !== cambio.grupo);
+    if (cambio.incluido) modo.grupos.push(cambio.grupo);
+    guardarPresets();
+  } else setOverride(cambio.dominio, cambio.valor, modo);
   ajModoCambiado(modo);
-  pintarModo();
-  toast(`OK: ${ok} · KO: ${ko}`, 2200);
+  if (FUENTES_ARBOL) FUENTES_ARBOL.actualizar(modo);
 }

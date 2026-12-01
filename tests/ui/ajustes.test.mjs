@@ -41,7 +41,7 @@ test('las categorías y sus filas priorizan los medios activos del modo', () => 
     overrides: { 'galicia-b.es': 'ignore', 'nacional-b.es': 'first' },
   };
   const ctx = { normalizarRegla };
-  cargar(ctx, 'getOverride', 'overrideIncluye', 'medioActivoEnModo', 'ordenarCategoriasMedios');
+  cargar(ctx, 'getOverride', 'overrideIncluye', 'medioPorDefecto', 'medioActivoEnModo', 'ordenarCategoriasMedios');
   const { categorias, grupos, activos } = ctx.ordenarCategoriasMedios(medios, modo);
   assert.deepEqual(Array.from(grupos), ['Regional · Galicia', 'Nacional']);
   assert.equal(activos.get('Regional · Galicia'), 2);
@@ -155,7 +155,7 @@ test('las ayudas de Medios y Grupos explican la regla del modo editado', () => {
 
 test('con todas las fuentes cuentan como activos los medios no bloqueados', () => {
   const ctx = { normalizarRegla };
-  cargar(ctx, 'getOverride', 'overrideIncluye', 'medioActivoEnModo');
+  cargar(ctx, 'getOverride', 'overrideIncluye', 'medioPorDefecto', 'medioActivoEnModo');
   const modo = { regla: { v: 1, fuentes: 'todas' }, grupos: [], overrides: { 'b.es': 'ignore' } };
   assert.equal(ctx.medioActivoEnModo({ dominio: 'a.es', grupo: 'Nacional' }, modo), true);
   assert.equal(ctx.medioActivoEnModo({ dominio: 'b.es', grupo: 'Nacional' }, modo), false);
