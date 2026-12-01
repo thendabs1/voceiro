@@ -439,3 +439,25 @@ test('pegar una lista exige «+» o «-»: lo demás no se aplica, se queda en l
   assert.match(estado.textContent, /^Aplicados: 2\. .*: dos\.es · \+ sin-dominio$/);
   assert.equal(pintado, 1);
 });
+
+test('el resumen del modo cuenta con el mismo criterio que las cabeceras del árbol', () => {
+  const s = escenarioArbol();
+  cargar(s.ctx, 'resumenFuentes');
+  const local = s.ctx.resumenFuentes(MODO_LOCAL());
+  assert.equal(local.seleccion, 'Regional · Galicia (sin 1) · elDiario.es · propio.net');
+  assert.equal(local.cuenta, '4 medios · 1 bloqueados · 1 destacados');
+  // La suma de activos de las cabeceras es la misma cifra.
+  const activos = s.cont.todos('fu-cab-n').reduce((n, e) => n + Number(e.textContent.split('/')[0]), 0);
+  assert.equal(activos, 4);
+  const todas = s.ctx.resumenFuentes({ ...MODO_LOCAL(), regla: { v: 1, fuentes: 'todas' } });
+  assert.deepEqual([todas.seleccion, todas.cuenta, todas.aviso], ['Todos los medios · 1 bloqueados · 1 destacados', '', false]);
+  const vacio = { grupos: [], overrides: { 'marca.com': 'ignore' } };
+  const elegidas = s.ctx.resumenFuentes({ ...vacio, regla: { v: 1, fuentes: 'elegidas' } });
+  assert.deepEqual([elegidas.seleccion, elegidas.cuenta, elegidas.aviso],
+    ['Sin fuentes: este modo no mostrará nada', '1 bloqueados', true]);
+  const sumar = s.ctx.resumenFuentes(vacio);
+  assert.deepEqual([sumar.seleccion, sumar.aviso], ['Ningún medio elegido', false]);
+  // Un grupo entero sin bloqueos se nombra solo; sus inclusiones no se repiten.
+  const entero = s.ctx.resumenFuentes({ grupos: ['Nacional'], overrides: { 'elpais.com': 'include' } });
+  assert.deepEqual([entero.seleccion, entero.cuenta], ['Nacional', '2 medios']);
+});

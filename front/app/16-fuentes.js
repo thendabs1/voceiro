@@ -37,6 +37,26 @@ function ordenFuentes(medios, modelo){
   });
   return secciones;
 }
+// Fila «Fuentes ›» de la página del modo. Cuenta con el mismo criterio que
+// las cabeceras del árbol: dominios de la lista (catálogo y fuera de él) que
+// son fuentes del modo, un destacado una vez y los bloqueados fuera.
+function resumenFuentes(modo){
+  const medios = mediosDelPanel(modo), ov = Object.values(modo?.overrides || {});
+  const n = medios.filter(m => medioActivoEnModo(m, modo)).length;
+  const bloqueados = ov.filter(v => v === 'ignore').length, destacados = ov.filter(v => v === 'first').length;
+  const extra = [bloqueados && t('fuNBloqueados', { n: bloqueados }), destacados && t('fuNDestacados', { n: destacados })]
+    .filter(Boolean);
+  const regla = normalizarRegla(modo?.regla);
+  if (regla?.fuentes === 'todas') return { seleccion: [t('fuTodosLosMedios'), ...extra].join(' · '), cuenta: '', aviso: false };
+  if (!n) return { seleccion: t(regla ? 'fuSinFuentes' : 'fuNinguno'), cuenta: extra.join(' · '), aviso: !!regla };
+  const grupos = (modo.grupos || []).map(g => {
+    const sin = medios.filter(m => !m.fuera && m.grupo === g && !medioActivoEnModo(m, modo)).length;
+    return sin ? t('fuGrupoSin', { X: g, n: sin }) : g;
+  });
+  const sueltos = medios.filter(m => overrideIncluye(getOverride(m.dominio, modo)) && !medioPorDefecto(m, modo))
+    .map(m => m.medio || m.dominio).sort((a, b) => a.localeCompare(b));
+  return { seleccion: [...grupos, ...sueltos].join(' · '), cuenta: [t('fuNMedios', { n }), ...extra].join(' · '), aviso: false };
+}
 // Bajo su categoría, «Regional · Galicia» se lee «Galicia».
 function etiquetaGrupoFuentes(id, seccion){
   if (id === FUENTES_FUERA) return t('cfgMediosOtros');

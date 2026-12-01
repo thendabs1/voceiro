@@ -128,6 +128,11 @@
   .aj-fuentes:hover{ filter:none; background:var(--quote-bg); }
   .aj-fuentes-txt{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
   #aj-fuentes-tit{ font-weight:700; }
+  .aj-fuentes-sel, .aj-fuentes-n{ font-size:.85em; color:var(--muted); }
+  /* La selección puede ser larga: dos líneas como mucho. */
+  .aj-fuentes-sel{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .aj-fuentes-sel.aj-fuentes-aviso{ color:var(--block); font-weight:600; }
+  .aj-fuentes-n[hidden]{ display:none; }
   .aj-fuentes > .ico{ color:var(--muted); flex-shrink:0; }
 
   /* Página Fuentes: un solo desplazamiento (el de la página), el buscador

@@ -334,6 +334,7 @@ function pintarModo(){
 }
 function ajContadores(modo){
   $('#aj-temas-n').textContent = '· ' + compilarTemas(parseLista($('#aj-temas').value)).length;
+  pintarResumenFuentes(modo);
   const ov = Object.values(modo.overrides || {});
   $('#aj-medios-n').textContent = '· ' + t('ajMediosN', {
     f: ov.filter(overrideIncluye).length,
@@ -341,6 +342,22 @@ function ajContadores(modo){
     b: ov.filter(v => v === 'ignore').length,
   });
   $('#aj-grupos-n').textContent = '· ' + (modo.grupos || []).length;
+}
+
+// Medios nuevos al cargar capas: el árbol los pone al final de su grupo y el
+// resumen del modo los cuenta.
+function ajMediosNuevos(){
+  const modo = modoEnPanel();
+  if (ajRuta() === 'fuentes') pintarFuentes();
+  else if (ajRuta() === 'modo' && modo){ renderListaMedios(); pintarResumenFuentes(modo); }
+}
+function pintarResumenFuentes(modo){
+  const r = resumenFuentes(modo);
+  const sel = $('#aj-fuentes-sel');
+  sel.textContent = r.seleccion;
+  sel.classList.toggle('aj-fuentes-aviso', r.aviso);
+  $('#aj-fuentes-n').textContent = r.cuenta;
+  $('#aj-fuentes-n').hidden = !r.cuenta;
 }
 
 // Tras guardar un cambio de un modo. Si es el activo, se recompila; el feed

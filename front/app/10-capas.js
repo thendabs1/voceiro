@@ -177,10 +177,7 @@ async function _cargarCapa(key, signal) {
     hidratarNoticias();
     construirMediosUnicos();
     construirIndicesBusqueda();
-    if (ajRuta() === 'fuentes') pintarFuentes();   // medios nuevos, al final de su grupo
-    else if (ajRuta() === 'modo') {
-      renderListaMedios();
-    }
+    ajMediosNuevos();
   }
   LAYERS.set(key, {
     files,
@@ -252,10 +249,7 @@ async function extenderCapasR2(capas, desde, hasta, vigente = () => true) {
       hidratarNoticias();
       construirMediosUnicos();
       construirIndicesBusqueda();
-      if (ajRuta() === 'fuentes') pintarFuentes();
-      else if (ajRuta() === 'modo') {
-        renderListaMedios();
-      }
+      ajMediosNuevos();
     }
     _itemsCargadosDeCapas += añadidos;
   }
