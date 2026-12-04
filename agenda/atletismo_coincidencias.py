@@ -16,13 +16,14 @@ from shared.territorios import cargar as cargar_territorios
 
 from . import atletismo_modalidades, nucleo
 
-VERSION = 9
+VERSION = 10
 FUENTES = {'rfea', 'fga', 'fca', 'wa'}
 PALABRAS = {'campionat': 'campeonato', 'campionato': 'campeonato', 'espanya': 'espana',
             'cros': 'cross', 'carreira': 'carrera', 'cursa': 'carrera', 'marxa': 'marcha',
             'clubs': 'clubes', 'masters': 'master', 'curta': 'corta', 'xornada': 'jornada'}
-# Solo en los nombres: en una sede, «St» puede ser otra cosa.
-ABREVIATURAS = {'mixt': 'mixto', 'st': 'short track'}
+# Solo en los nombres: en una sede, «St» puede ser otra cosa. RFEA rotula sus
+# pruebas en pista cubierta con «PC» («60m MASC. PC») y lo copia en los títulos.
+ABREVIATURAS = {'mixt': 'mixto', 'st': 'short track', 'pc': 'short track'}
 OMITIR = {'de', 'del', 'do', 'da', 'd', 'en', 'a', 'o', 'la', 'el', 'les', 'los', 'las', 'per', 'por'}
 # Qué alcance puede contener a cuál. Orienta la revisión: nunca une ni relaciona solo.
 CONTIENE = {'juegos': {'serie', 'reunion', 'jornada', 'titulos', 'titulo', 'sesion'},
@@ -51,6 +52,10 @@ def nombre_comparable(texto):
     # 103a / 60è / 27ª: conservar el número de edición. No tocar 10km o Sub16.
     texto = re.sub(r'\b(\d+)(?:a|e|o|ª|º)\b', r'\1', texto)
     texto = ' '.join(ABREVIATURAS.get(t, t) for t in normalizar(texto).split())
+    # «Pista cubierta» (RFEA), «coberta» (FCA) y «cuberta» o «curta» (FGA) son short track.
+    # «Pista» sola no dice si es cubierta (el circuito «en Pista» de Pontevedra lo es):
+    # se deja. `normalizar` ya ha pasado «curta» a «corta».
+    texto = re.sub(r'\bpista (?:cubierta|coberta|cuberta|corta)\b', 'short track', texto)
     # Selecciones autonómicas: «Federacions (Autonòmiques)», «SSAA» y «FFAA». No
     # «federación» en singular ni «selecciones» a secas.
     texto = re.sub(r'\bfederaci(?:ones|ons)(?: autonomi(?:cas|ques))?\b', 'ffaa', texto)
