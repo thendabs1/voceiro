@@ -80,8 +80,9 @@ function aplicarTextos(){
 
   // Modos
   $('#cfg-modos-hint').textContent = t('cfgModosHint');
-  // Accesos del buscador: todos son de deportes, y llevan su trofeo.
-  $('#buscar-accesos').innerHTML = iconoDeportes();
+  // Accesos del buscador: una ★, «lo que sigo». El trofeo de la cabecera
+  // abre la vista general de Deportes; dos iguales no se distinguirían.
+  $('#buscar-accesos').innerHTML = ico('star');
   $('#buscar-accesos').setAttribute('aria-label', t('accAbrir'));
   $('#buscar-accesos').title = t('accAbrir');
   // Asistentes

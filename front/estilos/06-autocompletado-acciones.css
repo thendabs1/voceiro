@@ -316,7 +316,7 @@
     margin-top:8px;
   }
 
-/* ═══ Accesos: trofeo al final de la barra (como las opciones de búsqueda de Gmail) ═══
+/* ═══ Accesos: ★ al final de la barra (como las opciones de búsqueda de Gmail) ═══
    La × se aparta para dejarle sitio; el panel cae a la derecha bajo la barra
    y en móvil sube desde abajo, como una hoja. */
 .filtro-buscar-wrap > input{ padding-right: 64px; }

@@ -34,7 +34,7 @@ de ahí salen las cuatro entradas, y cada enlace escribe su orden en la barra.
   sigue en su chip y en `deporte:deportes`.
 - El nombre hace lo pedido y lo demás queda al lado; sin contexto, lleva a lo primero
   que haya, escrito junto al nombre. Los datos se piden al elegir competición.
-- El trofeo del buscador es un lanzador: lo que sigo, «Todos los deportes» y el calendario. Un
+- La ★ del buscador es un lanzador: lo que sigo, «Todos los deportes» y el calendario. Un
   submenú sería otra fila de `pintarAccesos`.
 - Una competición lleva una sola cabecera en sus cuatro vistas (`#competicion-cab`), fuera
   de los paneles: pestañas, las demás de su deporte y vuelta a la general. Solo sale
@@ -100,7 +100,7 @@ Deportes es calendario, resultados y clasificación: no filtra noticias por
 competición (#354). Los titulares nombran equipos y deportistas, no competiciones.
 El único puente al feed es «Noticias de deportes» en el cuadro general, que escribe
 `grupo:deportes ` y carga su capa; detrás se busca por texto (`grupo:deportes alonso`).
-No va en el trofeo del buscador ni en la cabecera de competición.
+No va en la ★ del buscador ni en la cabecera de competición.
 
 Un prefijo de calendario no filtra el feed ni pide a la prensa: solo cuenta el
 texto que lo acompaña (`f1: alonso` busca «alonso»). Bajo una ficha de resultados
