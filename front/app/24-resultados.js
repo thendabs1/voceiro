@@ -118,16 +118,17 @@ function _compiladoMarcas(marcados){
 }
 
 function renderItemHtml(n, idx){
+  // Fecha y grupo van como texto separado por «·»; solo el tema (vista
+  // Temas) sigue en pastilla, del color de su resaltado en el titular.
   let fechaHtml = '';
   if (n._tipoShow === 'pub'){
-    const esFuturo = n._esFuturo;
-    fechaHtml = `<span class="badge${esFuturo ? ' futuro' : ''}">${fechaTarjetaHtml(n._tsShow)}</span>`;
+    fechaHtml = `<span class="fecha${n._esFuturo ? ' futuro' : ''}">${fechaTarjetaHtml(n._tsShow)}</span>`;
   } else if (n._tipoShow === 'est'){
-    fechaHtml = `<span class="badge estimada" title="${escapeHtml(t('sinFechaReal'))}">≈ ${fechaTarjetaHtml(n._tsShow)}</span>`;
+    fechaHtml = `<span class="fecha estimada" title="${escapeHtml(t('sinFechaReal'))}">≈ ${fechaTarjetaHtml(n._tsShow)}</span>`;
   } else if (!isNaN(n._tsShow)){
-    fechaHtml = `<span class="badge recolectado">${escapeHtml(t('recolectado'))} ${fechaTarjetaHtml(n._tsShow)}</span>`;
+    fechaHtml = `<span class="fecha recolectado">${escapeHtml(t('recolectado'))} ${fechaTarjetaHtml(n._tsShow)}</span>`;
   } else {
-    fechaHtml = `<span class="badge recolectado">${escapeHtml(t('recolectado'))}</span>`;
+    fechaHtml = `<span class="fecha recolectado">${escapeHtml(t('recolectado'))}</span>`;
   }
 
   const marcados = _temasMarcados(n);
@@ -150,18 +151,10 @@ function renderItemHtml(n, idx){
   const leida  = enColaLeida || LEIDAS_LOCAL.has(key);
   const vista  = !leida && VISTAS_LOCAL.has(key);
 
-  // ── Botón Guardar ──
-  //   - En cola + leída    → "Leída"     (click → marcar como no leída)
-  //   - En cola + pendiente → "Pendiente" (click → marcar como leída)
-  //   - No en cola          → "Guardar"   (click → añadir a pendientes)
-  const estadoGuardar = enColaLeida ? 'leida' : enCola ? 'pendiente' : 'guardar';
-
   // En la vista Temas el grupo no es «el modo»: va sin color y la marca es el tema.
   // Si toda la lista es del mismo grupo, no se repite (aplicarFiltros).
   const presetBadge = n.grupo && !(ULT_CTX && ULT_CTX.ocultarGrupo)
-    ? (n._esPreset && !enVistaTemas
-        ? `<span class="badge preset">${n._grupoEsc}</span>`
-        : `<span class="badge">${n._grupoEsc}</span>`)
+    ? `<span class="grupo${n._esPreset && !enVistaTemas ? ' del-modo' : ''}">${n._grupoEsc}</span>`
     : '';
   const temaBadge = enVistaTemas ? _badgeTema(marcados) : '';
 
@@ -177,10 +170,8 @@ function renderItemHtml(n, idx){
     ? `<button class="btn-mini btn-info-coincide" type="button" title="${escapeHtml(t('coincideEnTexto'))}" aria-label="${escapeHtml(t('coincideEnTexto'))}">${ico('info')}</button>`
     : '';
 
-  // Añadir al modo, bloquear y reportar van en el menú ⋯ (abrirMenuMas).
-  const shareBtnHtml = PUEDE_COMPARTIR
-    ? `<button class="btn-mini btn-share-item" type="button" data-idx="${idx}" title="${escapeHtml(t('shareTitle'))}" aria-label="${escapeHtml(t('shareTitle'))}">${ico('share-2')}</button>`
-    : '';
+  // Compartir, leída, añadir al modo, bloquear y reportar van en el menú ⋯
+  // (abrirMenuMas); en la tarjeta quedan el marcador y el ⋯.
   // Otras fuentes: un «+N» discreto junto al medio despliega la lista bajo
   // el titular (sin línea propia mientras está plegada).
   let dupsHtml = '';
@@ -203,16 +194,17 @@ function renderItemHtml(n, idx){
 
   return `<article class="noticia${leida ? ' leida' : (vista ? ' vista' : '')}" data-idx="${idx}">
     <div class="cabecera">
-      ${medioHtml}
-      ${dupsBtnHtml}
-      ${presetBadge}
-      ${temaBadge}
-      ${fechaHtml}
-      ${infoTexto}
-      <button class="btn-save-text btn-save-item" type="button" data-idx="${idx}" data-estado="${estadoGuardar}" title="${escapeHtml(t(GUARDAR_ESTADOS[estadoGuardar].titulo))}">${guardarHtml(estadoGuardar)}</button>
-      <span class="cab-spacer"></span>
-      ${shareBtnHtml}
-      <button class="btn-mini btn-mas-item" type="button" data-idx="${idx}" title="${escapeHtml(t('masAcciones'))}" aria-label="${escapeHtml(t('masAcciones'))}" aria-haspopup="menu" aria-expanded="false">${ico('ellipsis')}</button>
+      <div class="cab-meta">
+        <span class="cab-medio">${medioHtml}${dupsBtnHtml}</span>
+        ${fechaHtml}
+        ${temaBadge}
+        ${infoTexto}
+        ${presetBadge}
+      </div>
+      <div class="cab-acciones">
+        ${botonGuardarHtml(idx, estadoGuardar(n.enlace))}
+        <button class="btn-accion btn-mas-item" type="button" data-idx="${idx}" title="${escapeHtml(t('masAcciones'))}" aria-label="${escapeHtml(t('masAcciones'))}" aria-haspopup="menu" aria-expanded="false">${ico('ellipsis')}</button>
+      </div>
     </div>
     <a class="titular" href="${n._enlaceEsc}" target="_blank" rel="noopener">${tituloHtml}</a>
     ${dupsHtml}
@@ -408,6 +400,13 @@ function wireResultadosDelegation(){
       if (n) compartirNoticia(n);
       return;
     }
+    const leidaBtn = e.target.closest('.btn-leida-item');
+    if (leidaBtn){
+      e.preventDefault();
+      const n = ULT_FILTRADAS[Number(leidaBtn.dataset.idx)];
+      if (n) alternarLeida(n);
+      return;
+    }
     const medioBtn = e.target.closest('button.medio');
     const statsBtn = e.target.closest('.btn-estadisticas-item');
     if (statsBtn){
@@ -433,8 +432,6 @@ function wireResultadosDelegation(){
         registrarLeido(n);
         art.classList.remove('vista');
         art.classList.add('leida');
-        const saveBtnInCard = art.querySelector('.btn-save-item');
-        if (saveBtnInCard) pintarBotonGuardar(saveBtnInCard, 'leida');
       }
       return;   // dejamos que abra normalmente
     }

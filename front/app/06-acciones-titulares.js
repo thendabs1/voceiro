@@ -53,8 +53,12 @@ function abrirMenuMas(btn){
   m.className = 'menu-mas';
   m.dataset.idx = idx;
   m.setAttribute('role', 'menu');
+  const key = normalizeUrlForMatch(n.enlace);
+  const leida = !!PENDIENTES_MAP.get(key)?.read || LEIDAS_LOCAL.has(key);
   m.innerHTML =
-    (yaForzado ? '' : item('btn-add-item', 'plus', t('addToModoTitle')))
+    (PUEDE_COMPARTIR ? item('btn-share-item', 'share-2', t('shareTitle')) : '')
+    + item('btn-leida-item', leida ? 'rotate-ccw' : 'check', t(leida ? 'markUnread' : 'markRead'))
+    + (yaForzado ? '' : item('btn-add-item', 'plus', t('addToModoTitle')))
     + item('btn-block-item', 'ban', t('blockMedia'))
     + (n.dominio ? `<button type="button" role="menuitem" tabindex="-1" class="btn-estadisticas-item" data-idx="${idx}">${iconoEstadisticas()}<span>${escapeHtml(t('estDelMedio'))}</span></button>` : '')
     // Cómo se lee este medio en el lector: su regla, en Ajustes › Lector.

@@ -1,31 +1,37 @@
-// Botón Guardar de la tarjeta: texto, título e icono de cada estado.
+// Botón Guardar de la tarjeta: un marcador, como el de Pendientes en la
+// cabecera y como en el lector («Guardar en pendientes» / «Quitar de
+// pendientes»). Leído o no se ve en el titular y se cambia en el ⋯.
 const GUARDAR_ESTADOS = {
-  guardar:   { txt: 'saveLabelSave',    titulo: 'saveForLaterTitle', ico: 'clock-plus' },
-  pendiente: { txt: 'saveLabelPending', titulo: 'markRead',          ico: 'clock' },
-  leida:     { txt: 'saveLabelRead',    titulo: 'markUnread',        ico: 'circle-check' },
+  guardar:   { titulo: 'saveForLaterTitle', ico: 'bookmark' },
+  pendiente: { titulo: 'saveQuitar',        ico: 'bookmark-check' },
 };
-function guardarHtml(estado){
+// Pendiente: en la lista y sin leer. Lo leído que está en la lista es
+// historial y se puede volver a guardar.
+function estadoGuardar(url){
+  const item = PENDIENTES_MAP.get(normalizeUrlForMatch(url));
+  return item && !item.read ? 'pendiente' : 'guardar';
+}
+function botonGuardarHtml(idx, estado){
   const e = GUARDAR_ESTADOS[estado];
-  return `${ico(e.ico)}<span class="save-txt">${escapeHtml(t(e.txt))}</span>`;
+  const titulo = escapeHtml(t(e.titulo));
+  return `<button class="btn-accion btn-save-item" type="button" data-idx="${idx}" data-estado="${estado}" title="${titulo}" aria-label="${titulo}">${ico(e.ico)}</button>`;
 }
 function pintarBotonGuardar(b, estado){
+  const e = GUARDAR_ESTADOS[estado];
   b.dataset.estado = estado;
-  b.title = t(GUARDAR_ESTADOS[estado].titulo);
-  b.innerHTML = guardarHtml(estado);
+  b.title = t(e.titulo);
+  b.setAttribute('aria-label', t(e.titulo));
+  b.innerHTML = ico(e.ico);
 }
 
 function refrescarBotonesGuardar(){
   document.querySelectorAll('.btn-save-item').forEach(b => {
-    const i = parseInt(b.dataset.idx, 10);
-    const n = ULT_FILTRADAS[i];
-    if (!n) return;
-    const key = normalizeUrlForMatch(n.enlace);
-    const guardada = PENDIENTES_URLS.has(key);
-    const item = PENDIENTES_MAP.get(key);
-    const leida = (guardada && item && item.read) || LEIDAS_LOCAL.has(key);
-
-    pintarBotonGuardar(b, leida ? 'leida' : guardada ? 'pendiente' : 'guardar');
+    const n = ULT_FILTRADAS[parseInt(b.dataset.idx, 10)];
+    if (n) pintarBotonGuardar(b, estadoGuardar(n.enlace));
   });
+  // El marcador del pase también: «Deshacer» o el lector cambian la lista
+  // sin pasar por su botón.
+  pintarPase();
 }
 // Al bajar se esconde lo que hay encima de la fila de filtros (en columna
 // estrecha, la cabecera; en ancha, la línea de fecha) y vuelve completo tras
