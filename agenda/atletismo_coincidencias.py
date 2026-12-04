@@ -52,8 +52,9 @@ def nombre_comparable(texto):
     # 103a / 60è / 27ª: conservar el número de edición. No tocar 10km o Sub16.
     texto = re.sub(r'\b(\d+)(?:a|e|o|ª|º)\b', r'\1', texto)
     texto = ' '.join(ABREVIATURAS.get(t, t) for t in normalizar(texto).split())
-    # «Pista cubierta» (RFEA), «coberta» (FCA) y «cuberta» o «curta» (FGA) son short track;
-    # «pista» sola es aire libre. `normalizar` ya ha pasado «curta» a «corta».
+    # «Pista cubierta» (RFEA), «coberta» (FCA) y «cuberta» o «curta» (FGA) son short track.
+    # «Pista» sola no dice si es cubierta (el circuito «en Pista» de Pontevedra lo es):
+    # se deja. `normalizar` ya ha pasado «curta» a «corta».
     texto = re.sub(r'\bpista (?:cubierta|coberta|cuberta|corta)\b', 'short track', texto)
     # Selecciones autonómicas: «Federacions (Autonòmiques)», «SSAA» y «FFAA». No
     # «federación» en singular ni «selecciones» a secas.
