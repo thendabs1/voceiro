@@ -1,5 +1,6 @@
 """Conciliación revisada de principales persistidos, preservando evidencia e ID."""
 from copy import deepcopy
+import json
 import unittest
 from unittest.mock import patch
 
@@ -236,6 +237,32 @@ class Separacion(unittest.TestCase):
         with patch.object(nucleo, 'validar'):
             with self.assertRaisesRegex(ValueError, 'sin referencias'):
                 conciliacion.separar(n, [s])
+
+    def test_una_relacion_sin_union_previa_no_mueve_nada(self):
+        anterior, _, _, s = self.unidas()
+        relacion = {k: v for k, v in s.items() if k not in ('desde', 'hasta')}
+        n, informe = conciliacion.separar(anterior, [relacion])
+        self.assertEqual(informe, [{'separacion': 'separa', 'estado': 'solo relación'}])
+        self.assertEqual(n, anterior)
+
+    def test_el_registro_admite_relaciones_y_rechaza_uniones_a_medias(self):
+        anterior, _, _, s = self.unidas()
+        relacion = {k: v for k, v in s.items() if k not in ('desde', 'hasta')}
+        casos = ((relacion, True), (s, True), ({**relacion, 'desde': s['desde']}, False),
+                 ({**relacion, 'hasta': s['hasta']}, False), ({**s, 'hasta': s['desde']}, False),
+                 ({**relacion, 'contiene': []}, False))
+        try:
+            for entrada_registro, valida in casos:
+                c.separaciones.cache_clear()
+                texto = json.dumps({'version': 1, 'separaciones': [entrada_registro]})
+                with patch.object(c.Path, 'read_text', return_value=texto):
+                    if valida:
+                        self.assertEqual(c.separaciones(), [entrada_registro])
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'Separación sin revisión'):
+                            c.separaciones()
+        finally:
+            c.separaciones.cache_clear()
 
     def test_la_relacion_revisada_no_reabre_issues(self):
         anterior, _, _, s = self.unidas()
