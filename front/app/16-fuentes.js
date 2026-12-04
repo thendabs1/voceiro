@@ -51,7 +51,7 @@ function resumenFuentes(modo){
   const medios = mediosDelPanel(modo), ov = Object.values(modo?.overrides || {});
   const n = medios.filter(m => medioActivoEnModo(m, modo)).length;
   const bloqueados = ov.filter(v => v === 'ignore').length, destacados = ov.filter(v => v === 'first').length;
-  const extra = [bloqueados && t('fuNBloqueados', { n: bloqueados }), destacados && t('fuNDestacados', { n: destacados })]
+  const extra = [bloqueados && tn('fuNBloqueados', bloqueados), destacados && tn('fuNDestacados', destacados)]
     .filter(Boolean);
   const regla = normalizarRegla(modo?.regla);
   if (regla?.fuentes === 'todas') return { seleccion: [t('fuTodosLosMedios'), ...extra].join(' · '), cuenta: '', aviso: false };
@@ -62,7 +62,7 @@ function resumenFuentes(modo){
   });
   const sueltos = medios.filter(m => overrideIncluye(getOverride(m.dominio, modo)) && !medioPorDefecto(m, modo))
     .map(m => m.medio || m.dominio).sort((a, b) => a.localeCompare(b));
-  return { seleccion: [...grupos, ...sueltos].join(' · '), cuenta: [t('fuNMedios', { n }), ...extra].join(' · '), aviso: false };
+  return { seleccion: [...grupos, ...sueltos].join(' · '), cuenta: [tn('fuNMedios', n), ...extra].join(' · '), aviso: false };
 }
 // Bajo su categoría, «Regional · Galicia» se lee «Galicia».
 function etiquetaGrupoFuentes(id, seccion){

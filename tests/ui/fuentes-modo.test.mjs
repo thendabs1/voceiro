@@ -225,6 +225,7 @@ function escenarioArbol(modelo = MODO_LOCAL(), catalogo = CATALOGO){
   s.ctx = {
     document, MEDIOS_UNICOS: catalogo.map(m => ({ ...m })), ACCES: { lang: 'es' },
     t: (k, v) => traducir('es', k, v), normalize, normalizarRegla, ico: () => '<svg></svg>',
+    tn: (k, n) => traducir('es', n === 1 ? k + '1' : k, { n }),
   };
   cargarConstante(s.ctx, 'ORDEN_SUPER');
   cargarConstante(s.ctx, 'FUENTES_FUERA');
@@ -447,16 +448,16 @@ test('el resumen del modo cuenta con el mismo criterio que las cabeceras del ár
   cargar(s.ctx, 'resumenFuentes');
   const local = s.ctx.resumenFuentes(MODO_LOCAL());
   assert.equal(local.seleccion, 'Regional · Galicia (sin 1) · elDiario.es · propio.net');
-  assert.equal(local.cuenta, '4 medios · 1 bloqueados · 1 destacados');
+  assert.equal(local.cuenta, '4 medios · 1 bloqueado · 1 destacado');
   // La suma de activos de las cabeceras es la misma cifra.
   const activos = s.cont.todos('fu-cab-n').reduce((n, e) => n + Number(e.textContent.split('/')[0]), 0);
   assert.equal(activos, 4);
   const todas = s.ctx.resumenFuentes({ ...MODO_LOCAL(), regla: { v: 1, fuentes: 'todas' } });
-  assert.deepEqual([todas.seleccion, todas.cuenta, todas.aviso], ['Todos los medios · 1 bloqueados · 1 destacados', '', false]);
+  assert.deepEqual([todas.seleccion, todas.cuenta, todas.aviso], ['Todos los medios · 1 bloqueado · 1 destacado', '', false]);
   const vacio = { grupos: [], overrides: { 'marca.com': 'ignore' } };
   const elegidas = s.ctx.resumenFuentes({ ...vacio, regla: { v: 1, fuentes: 'elegidas' } });
   assert.deepEqual([elegidas.seleccion, elegidas.cuenta, elegidas.aviso],
-    ['Sin fuentes: este modo no mostrará nada', '1 bloqueados', true]);
+    ['Sin fuentes: este modo no mostrará nada', '1 bloqueado', true]);
   const sumar = s.ctx.resumenFuentes(vacio);
   assert.deepEqual([sumar.seleccion, sumar.aviso], ['Ningún medio elegido', false]);
   // Un grupo entero sin bloqueos se nombra solo; sus inclusiones no se repiten.

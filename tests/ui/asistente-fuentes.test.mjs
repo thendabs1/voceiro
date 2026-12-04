@@ -73,7 +73,8 @@ function escenario(borrador = {}){
   });
   s.ctx = {
     document, $: sel => nodos.get(sel), MEDIOS_UNICOS: CATALOGO.map(m => ({ ...m })), ACCES: { lang: 'es' },
-    t: (k, v) => traducir(s.ctx.ACCES.lang, k, v), normalize, normalizarRegla, compilarTemas, tokenizeQuery,
+    t: (k, v) => traducir(s.ctx.ACCES.lang, k, v), tn: (k, n) => traducir(s.ctx.ACCES.lang, n === 1 ? k + '1' : k, { n }),
+    normalize, normalizarRegla, compilarTemas, tokenizeQuery,
     ico: () => '<svg></svg>', PRESETS: { lista: [] }, pintarPruebaAsistente(){}, abrirAsistenteModo(){},
     ASISTENTE_MODO: { paso: 1, tipo: 'medios', fuentes: 'elegidas', grupos: [], overrides: {},
       textoTemas: '', nombre: '', ...borrador },
@@ -131,7 +132,7 @@ test('las casillas, «Todo el grupo» y el menú ⋯ escriben solo en el borrado
   // El árbol ve el grupo nuevo del borrador: cabecera y casillas al día.
   assert.equal(s.grupo('Galicia').todos('fu-cab-n')[0].textContent, '1/2 · todo el grupo');
   assert.equal(s.fila('laregion.es').casilla.checked, true);
-  assert.deepEqual(s.resumen(), ['Regional · Galicia (sin 1) · El País · elDiario.es', '3 medios · 1 bloqueados · 1 destacados']);
+  assert.deepEqual(s.resumen(), ['Regional · Galicia (sin 1) · El País · elDiario.es', '3 medios · 1 bloqueado · 1 destacado']);
   assert.equal(s.ctx.errorAsistente('fuentes'), '');
   assert.equal(s.pintados, 1, 'ningún cambio rehace el formulario');
 });
@@ -224,7 +225,7 @@ test('al volver al paso Fuentes el árbol empieza de nuevo, con lo elegido en «
 
 test('Siguiente sin fuentes avisa y no avanza; el resumen no avisa antes', () => {
   const s = escenario({ overrides: { 'marca.com': 'ignore' } });
-  assert.deepEqual(s.resumen(), ['Ningún medio elegido', '1 bloqueados']);
+  assert.deepEqual(s.resumen(), ['Ningún medio elegido', '1 bloqueado']);
   s.ctx.avanzarAsistente(1);
   assert.equal(s.b().paso, 1);
   assert.equal(s.el('#as-error').textContent, traducir('es', 'asSinFuentes'));
