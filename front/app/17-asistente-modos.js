@@ -222,7 +222,7 @@ function pintarPruebaAsistente(){
   // descarga masiva para probar un borrador. No influye el modo activo.
   const propias = NOTICIAS.filter(n => !(n._capas && _soloDeConsulta(n)));
   const noticias = propias.filter(regla.pasa).sort((a, b) => (b._tsActualidad || 0) - (a._tsActualidad || 0));
-  $('#as-preview-count').textContent = t('asVistaPrevia', { n: noticias.length, total: propias.length });
+  $('#as-preview-count').textContent = tn('asVistaPrevia', noticias.length, { total: propias.length });
   $('#as-preview').innerHTML = noticias.slice(0, 8).map(n =>
     `<li><strong>${e(n.titular)}</strong><small>${e(n.medio || n.dominio)}</small></li>`).join('')
     || `<li>${e(t('asSinCoincidencias'))}</li>`;

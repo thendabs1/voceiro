@@ -31,6 +31,36 @@
           "https://atletismorfea.es/calendario/campeonato/b100-cursa-dels-nassos"
         ]
       }
+    },
+    {
+      "id": "clubs-st-ourense-2027-copa-joma",
+      "referencia": {"fuente": "rfea", "id": "69226"},
+      "contenida_en": [["fca", "87404"], ["fga", "128915"]],
+      "revision": {
+        "fecha": "2026-12-04",
+        "criterio": "RFEA publica el Campeonato de España de Short Track por Clubes de Ourense (30/01/2027) en dos fichas: Copa Joma (69226, solo pruebas masculinas en su Excel de pruebas) y Copa Iberdrola (69227, solo femeninas). FCA 87404 y FGA 128915 publican una sola cita con las dos copas en el título. RFEA 69226 (Copa Joma, masculina) es una parte de esa cita, no la misma cita. Las dos identidades nunca se unieron: solo se registra la relación.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-short-track-por-clubes-copa-joma-0",
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-short-track-por-clubes-copa-iberdrola-0",
+          "https://fcatletisme.cat/event/campionat-despanya-de-clubs-st-copa-joma-i-copa-iberdrola/",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-short-track-por-clubs-copa-joma-copa-iberdrola-2027/"
+        ]
+      }
+    },
+    {
+      "id": "clubs-st-ourense-2027-copa-iberdrola",
+      "referencia": {"fuente": "rfea", "id": "69227"},
+      "contenida_en": [["fca", "87404"], ["fga", "128915"]],
+      "revision": {
+        "fecha": "2026-12-04",
+        "criterio": "RFEA publica el Campeonato de España de Short Track por Clubes de Ourense (30/01/2027) en dos fichas: Copa Joma (69226, solo pruebas masculinas en su Excel de pruebas) y Copa Iberdrola (69227, solo femeninas). FCA 87404 y FGA 128915 publican una sola cita con las dos copas en el título. RFEA 69227 (Copa Iberdrola, femenina) es una parte de esa cita, no la misma cita. Las dos identidades nunca se unieron: solo se registra la relación.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-short-track-por-clubes-copa-joma-0",
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-short-track-por-clubes-copa-iberdrola-0",
+          "https://fcatletisme.cat/event/campionat-despanya-de-clubs-st-copa-joma-i-copa-iberdrola/",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-short-track-por-clubs-copa-joma-copa-iberdrola-2027/"
+        ]
+      }
     }
   ]
 }

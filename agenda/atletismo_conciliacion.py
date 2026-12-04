@@ -175,6 +175,10 @@ def separar(anterior, revisiones=None):
     nucleo.validar(anterior)
     n, informe = deepcopy(anterior), []
     for s in coincidencias.separaciones() if revisiones is None else revisiones:
+        if 'desde' not in s:
+            # Solo relación entre identidades que nunca se unieron: nada que mover.
+            informe.append({'separacion': s['id'], 'estado': 'solo relación'})
+            continue
         clave = (s['referencia']['fuente'], s['referencia']['id'])
         refs = [r for r in n['referencias'].values() if r['tipo_externo'] == 'competicion'
                 and r['contexto'] == {} and (r['proveedor'], r['id_externo']) == clave]
