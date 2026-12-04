@@ -62,7 +62,7 @@ function cargarAcces(){
   try{
     const raw = localStorage.getItem('voceiro-acces-v2');
     const o = raw ? { ...ACCES_DEF, ...JSON.parse(raw) } : accesPrimeraVisita();
-    if (!I18N[o.lang]) o.lang = 'es';
+    if (!idiomaValido(o.lang)) o.lang = 'es';
     return o;
   }catch(e){ return { ...ACCES_DEF }; }
 }
@@ -76,7 +76,7 @@ function accesPrimeraVisita(){
     ? navigator.languages : [navigator.language || ''];
   for (const l of langs){
     const c = String(l).toLowerCase().split('-')[0];
-    if (I18N[c]){ o.lang = c; break; }
+    if (idiomaValido(c)){ o.lang = c; break; }
   }
   if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) o.tema = 'dark';
   localStorage.setItem('voceiro-acces-v2', JSON.stringify(o));

@@ -199,7 +199,7 @@ function wireStaticEvents(){
 
   $('#lang-select').addEventListener('change', e => {
     const v = e.target.value;
-    if (!I18N[v]) return;
+    if (!idiomaValido(v)) return;
     ACCES.lang = v;
     guardarAcces();
     aplicarTextos();

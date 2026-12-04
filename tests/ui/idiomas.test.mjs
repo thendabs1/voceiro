@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { I18N, traducir } from '../../front/idiomas/index.js';
+import { I18N, traducir, idiomaValido } from '../../front/idiomas/index.js';
 
 test('la traducción conserva el respaldo al castellano y a la propia clave', () => {
   assert.equal(traducir('gl', 'contadorFueraModo', { n: 4 }), ' · 4 fuera del modo');
@@ -24,4 +24,12 @@ test('cada llamada usa su idioma y sustituye las variables sin modificar los dic
     assert.equal(traducir(idioma, 'fechaHaceMin', { n: 7 }), plantilla.replace('{n}', '7'));
     assert.equal(I18N[idioma].fechaHaceMin, plantilla);
   }
+});
+
+test('solo valen los idiomas propios: un idioma guardado o importado como «__proto__» no pasa', () => {
+  for (const c of ['es', 'gl', 'ca', 'en', 'eu']) assert.equal(idiomaValido(c), true, c);
+  for (const c of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'ES', '', null, undefined, 1, {}])
+    assert.equal(idiomaValido(c), false, String(c));
+  assert.equal(traducir('__proto__', 'fechaAhora'), I18N.es.fechaAhora);
+  assert.equal(traducir('constructor', 'fechaAhora'), I18N.es.fechaAhora);
 });
