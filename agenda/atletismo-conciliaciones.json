@@ -450,6 +450,38 @@
           "https://fcatletisme.cat/event/campionat-despanya-de-cros-individual-i-federacions-5/"
         ]
       }
+    },
+    {
+      "id": "espana-clubs-st-ourense-2027",
+      "referencias": {
+        "fga": "128915",
+        "fca": "87404"
+      },
+      "conservar": "fga",
+      "revision": {
+        "fecha": "2026-12-04",
+        "criterio": "Mismo Campeonato de España de Short Track por Clubes (Copa Joma y Copa Iberdrola), Ourense, 30/01/2027. Las fichas FGA y FCA declaran organización RFEA, la misma fecha y sede y las dos copas en el título. RFEA lo publica en dos fichas, Copa Joma (69226) y Copa Iberdrola (69227): son partes de esta cita (atletismo-separaciones.json), no la misma cita. Se conserva FGA, federación del territorio.",
+        "evidencias": [
+          "https://atletismo.gal/competicions/campionato-de-espana-de-short-track-por-clubs-copa-joma-copa-iberdrola-2027/",
+          "https://fcatletisme.cat/event/campionat-despanya-de-clubs-st-copa-joma-i-copa-iberdrola/"
+        ]
+      }
+    },
+    {
+      "id": "catalunya-absoluto-st-2027",
+      "referencias": {
+        "fca": "87406",
+        "rfea": "69802"
+      },
+      "conservar": "fca",
+      "revision": {
+        "fecha": "2026-12-04",
+        "criterio": "Mismo Campionat de Catalunya absolut en pista coberta, Sabadell, 31/01/2027. «ST» (FCA) y «en PC» (RFEA) nombran la pista cubierta: la ficha FCA dice «Pista Coberta» y el Excel de pruebas de RFEA solo trae pruebas «PC», masculinas y femeninas. La ficha FCA declara organización FCA. Se conserva FCA, organizadora.",
+        "evidencias": [
+          "https://fcatletisme.cat/event/campionat-de-catalunya-absolut-st-2/",
+          "https://atletismorfea.es/calendario/campeonato/campionat-de-catalunya-absolut-en-pc"
+        ]
+      }
     }
   ]
 }
