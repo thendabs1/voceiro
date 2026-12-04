@@ -72,6 +72,7 @@ export const LUGARES = {
   "portugal": n("GP de Portugal", "GP de Portugal", "GP de Portugal", "Portugalgo Sari Nagusia", "Portuguese GP"),
   "portuguese": n("GP de Portugal", "GP de Portugal", "GP de Portugal", "Portugalgo Sari Nagusia", "Portuguese GP"),
   "qatar": n("GP de Catar", "GP de Qatar", "GP de Qatar", "Qatarko Sari Nagusia", "Qatar GP"),
+  "san marino": n("GP de San Marino y la Riviera de Rimini", "GP de San Marino e a Riviera de Rímini", "GP de San Marino i la Riviera de Rímini", "San Marinoko eta Riminiko Rivierako Sari Nagusia", "San Marino and Rimini Riviera GP"),
   "san marino and the rimini riviera": n("GP de San Marino y la Riviera de Rimini", "GP de San Marino e a Riviera de Rímini", "GP de San Marino i la Riviera de Rímini", "San Marinoko eta Riminiko Rivierako Sari Nagusia", "San Marino and Rimini Riviera GP"),
   "sao paulo": n("GP de São Paulo", "GP de São Paulo", "GP de São Paulo", "São Pauloko Sari Nagusia", "São Paulo GP"),
   "saudi arabian": n("GP de Arabia Saudí", "GP de Arabia Saudita", "GP d'Aràbia Saudita", "Saudi Arabiako Sari Nagusia", "Saudi Arabian GP"),
@@ -117,6 +118,9 @@ export function enMinusculas(s){
 // MotoGP: «PETRONAS GRAND PRIX OF MALAYSIA»; F1: «Mexico City Grand Prix» (ESPN,
 // con patrocinio delante: solo se quitan los observados).
 const GP_DE = /\bGRAND PRIX OF (?:THE )?(.+?)\s*$/i, GP = /^(.+?)\s+Grand Prix\s*$/i;
+// Resultados de MotoGP: «GRAND PRIX DE FRANCE». Solo el nombre entero y con un
+// lugar conocido: un título que lo cite («Cartel del Grand Prix de…») no se toca.
+const GP_FRANCES = /^GRAND PRIX DE (.+?)\s*$/i;
 const PATROCINIO_F1 = /^(?:Qatar Airways|Heineken|Aramco|Gulf Air|STC|Crypto\.com|Lenovo|MSC Cruises|Pirelli|Moët & Chandon|AWS|Tag Heuer|Singapore Airlines|Etihad Airways)\s+/i;
 // WRC: «FORUM8 Rally Japan», «Rally d'Italia Sardegna», «Safari Rally Kenya».
 const PATROCINIO_RALLY = /^(?:FORUM8|EKO|Vodafone|Delfi|Secto|ueno)\s+/i;
@@ -135,6 +139,8 @@ function lugarRally(nombre){
 export function nombresEvento(nombres, lugares = []){
   const original = String(nombres?.und ?? nombres?.es ?? Object.values(nombres || {})[0] ?? '').replace(/\s+/g, ' ').trim();
   if (!original) return null;
+  const frances = clave(original.match(GP_FRANCES)?.[1]);
+  if (frances && Object.hasOwn(LUGARES, frances)) return LUGARES[frances];
   let m = original.match(GP_DE) || original.replace(PATROCINIO_F1, '').match(GP);
   if (m){
     const lugar = clave(m[1]);

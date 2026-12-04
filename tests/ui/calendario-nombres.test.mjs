@@ -43,6 +43,16 @@ test('nombres reales: GP de MotoGP y F1 (también con patrocinio de ESPN) y rall
   assert.equal(nombresEvento({ es: 'Rally de Ourense' }), null);
 });
 
+test('resultados de MotoGP: «GRAND PRIX DE FRANCE» y San Marino abreviado dan el nombre del calendario', () => {
+  assert.equal(nombresEvento({ und: 'GRAND PRIX DE FRANCE' })?.es, 'GP de Francia');
+  assert.deepEqual(nombresEvento({ und: 'GRAND PRIX OF SAN MARINO' }),
+    nombresEvento({ und: 'GRAND PRIX OF SAN MARINO AND THE RIMINI RIVIERA' }));
+  // «DE» con un lugar desconocido o dentro de otro título no se toca.
+  assert.equal(nombresEvento({ und: 'Grand Prix de Zzland' }), null);
+  assert.equal(nombresEvento({ und: 'Exposición: Grand Prix de France' }), null);
+  assert.equal(nombresEvento({ und: 'Cartel del Grand Prix de Barcelona' }), null);
+});
+
 test('tenis: se quita la ciudad repetida solo si coincide con el lugar', () => {
   assert.deepEqual(nombresEvento({ und: 'Toray Pan Pacific Open Tennis - Tokyo, JPN' }, ['TOKYO']), { und: 'Toray Pan Pacific Open Tennis' });
   assert.deepEqual(nombresEvento({ und: 'Río Ladies Open by MundoTênis Tours  - Rio De Janeiro, BRA' }, ['RIO DE JANEIRO']),

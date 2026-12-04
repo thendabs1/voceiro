@@ -6,11 +6,15 @@ import { ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor } from '../../shar
 import { parseQuery, normalize } from '../../shared/parser.js';
 import { fechaValida, sumarDiasCalendario } from '../../shared/calendario/fechas.js';
 import { traducir } from '../../front/idiomas/index.js';
+import { nombresSesion, nombresEvento } from '../../shared/calendario/nombres.js';
 import { baseF1, baseMoto, filasF1, filasMoto } from '../../workers/deno-buscar/src/consultas/motor-normalizar.js';
 import { codigoDeportes, stubsDeportes } from './deportes-contexto.mjs';
 
 const muestra = n => JSON.parse(readFileSync(new URL(`./muestras/${n}.json`, import.meta.url)));
-const codigo = ['14-consultas.js', '14-motor.js', '14-tenis.js'].map(n => readFileSync(new URL(`../../front/app/${n}`, import.meta.url), 'utf8')).join('\n');
+const leer = n => readFileSync(new URL(`../../front/app/${n}`, import.meta.url), 'utf8');
+// calNombre es el del calendario: elige el idioma de los nombres traducidos.
+const codigo = ['14-consultas.js', '14-motor.js', '14-tenis.js'].map(leer).join('\n')
+  + '\n' + leer('14-calendario.js').match(/^const calNombre = .*$/m)[0];
 const esperar = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
 function fichaReal(competicion) {
   if (competicion === 'f1') {
@@ -25,7 +29,7 @@ function banco(competicion, { idioma = 'es', transformar = f => f } = {}) {
   const ficha = transformar(fichaReal(competicion)), pedidos = [];
   const panel = { dataset: {}, innerHTML: '', addEventListener(tipo, fn) { this[tipo] = fn; }, querySelector() { return null; } };
   const ctx = { ...stubsDeportes(), ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BACKENDS: { deno: { buscar: 'https://consulta.test' } },
-    ACCES: { lang: idioma }, normalize, fechaValida, sumarDiasCalendario,
+    ACCES: { lang: idioma }, normalize, fechaValida, sumarDiasCalendario, nombresSesion, nombresEvento,
     t: (k, v) => traducir(idioma, k, v), ico: () => '',
     escapeHtml: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
     setTimeout: () => 0, clearTimeout() {}, URLSearchParams, AbortSignal,
@@ -71,6 +75,23 @@ for (const competicion of ['f1', 'motogp']) {
     assert.match(b.panel.innerHTML, /No hay sesiones para esta fecha/);
   });
 }
+
+test('GP y sesión con los nombres del calendario en cada idioma; lo desconocido, tal cual', async () => {
+  const casos = [['f1', 'es', 'GP de Ciudad de México', 'Clasificación'], ['f1', 'en', 'Mexico City GP', 'Qualifying'],
+    ['motogp', 'es', 'GP de Malasia', 'Carrera'], ['motogp', 'gl', 'GP de Malaisia', 'Carreira']];
+  for (const [competicion, idioma, gp, sesion] of casos) {
+    const b = banco(competicion, { idioma }); b.activar(); await esperar();
+    assert.ok(b.panel.innerHTML.includes(`<p class="consulta-sub">${gp}</p>`), `${competicion}/${idioma}: ${gp}`);
+    assert.match(b.panel.innerHTML, new RegExp(`data-accion="partido"[^>]*>${sesion}</button>`));
+    b.pulsar({ accion: 'partido', id: b.ficha.id }); await esperar();
+    assert.ok(b.panel.innerHTML.includes(`${gp} · ${sesion}`), `${competicion}/${idioma}: título`);
+    assert.doesNotMatch(b.panel.innerHTML, /Grand Prix|GRAND PRIX|>RAC</);
+  }
+  const b = banco('motogp', { transformar: f => ({ ...f, gp: { ...f.gp, nombre: 'SEPANG TEST' }, sesion: { ...f.sesion, nombre: 'RAC5' } }) });
+  b.activar(); await esperar();
+  assert.match(b.panel.innerHTML, /<p class="consulta-sub">SEPANG TEST<\/p>/);
+  assert.match(b.panel.innerHTML, /data-accion="partido"[^>]*>RAC5<\/button>/);
+});
 
 test('sesión vacía conserva la ficha; identificadores ajenos no generan botones ni peticiones', async () => {
   const b = banco('f1', { transformar: f => ({ ...f, filas: [] }) }); b.activar(); await esperar();
