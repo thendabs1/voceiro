@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -20,6 +21,15 @@ from turso_http import ErrorTurso
 
 CARGA = "SELECT valor_json FROM agenda_estado WHERE clave='calendario'"
 AHORA = '2026-11-04T04:50:00Z'
+
+
+class Workflow(unittest.TestCase):
+    def test_los_pasos_del_workflow_existen(self):
+        texto = (Path(__file__).parents[2] / '.github/workflows/calendario.yml').read_text(encoding='utf-8')
+        nombres = set(re.findall(r'--paso[a-z-]*\s+"(?:[\w$-]+::)?([a-z-]+) ', texto))
+        self.assertIn('atletismo-conciliacion', nombres)
+        for nombre in nombres:
+            pasada._cli(nombre)
 
 
 class Pasada(unittest.TestCase):
