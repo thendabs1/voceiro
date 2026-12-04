@@ -323,13 +323,11 @@ function actualizarBotonPreset(){
   const nombre = temas  ? t('presetVistaTemas')
                : activo ? (PRESET.nombre || 'General') : t('presetSinFiltro');
 
-  const recargar = $('#btn-recargar');
-  recargar.innerHTML = (temas ? ico('hash') : '')
-    + `<span class="preset-nombre">${escapeHtml(nombre)}</span>`;
-  recargar.title = `${t('estActualizar')} · ${nombre} (F5)`;
-  recargar.setAttribute('aria-label', `${t('estActualizar')} · ${nombre}`);
+  // El nombre y su flecha son un solo botón: abre los modos. Recarga la marca.
+  btn.innerHTML = (temas ? ico('hash') : '')
+    + `<span class="preset-nombre">${escapeHtml(nombre)}</span>` + ico('chevron-down');
   btn.title = t('cabCambiarModo');
-  btn.setAttribute('aria-label', t('cabCambiarModo'));
+  btn.setAttribute('aria-label', `${nombre} · ${t('cabCambiarModo')}`);
   btn.classList.toggle('active', !!activo || temas);
   btn.closest('.preset-wrap').classList.toggle('active', !!activo || temas);
 

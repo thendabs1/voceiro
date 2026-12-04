@@ -7,11 +7,9 @@
   position:absolute; width:1px; height:1px; overflow:hidden;
   clip-path:inset(50%); white-space:nowrap;
 }
+#cab-feed-home{ display:none; }
 @container barra (width < 900px){
-  .cab-menu{ display:block; }
-  #cab-meta-home, #cab-est-home, #cab-feed-home, #cab-ajustes-home{ display:none; }
-  .filtros-row{ grid-template-columns:minmax(0, auto) auto minmax(0, 1fr) auto; }
-  .cab-menu.lectura-activa > summary{ background:var(--preset-bg); color:var(--preset); }
+  #cab-meta-home, #cab-est-home, #cab-ajustes-home{ display:none; }
 }
 @media (max-width: 640px){
   #h-title{ font-size:1.1em; }

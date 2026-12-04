@@ -54,12 +54,18 @@
     gap: 8px 10px;
     min-height: 44px;
   }
+  /* La marca recarga, como el logotipo de cualquier web. */
   .header-brand{
     font-size: .78em;
     font-weight: 600;
     color: var(--titulos);
     flex-shrink: 0;
+    min-height: 40px;
+    padding: 6px 0;
+    border: 0;
+    background: transparent;
   }
+  .header-brand:hover{ filter: none; text-decoration: underline; }
   #cab-meta-home{ flex:1; min-width:0; }
   header .header-actions{
     display: flex;
@@ -104,7 +110,9 @@
     margin-right: 4px;
   }
   #total-r2{ font-weight: bold; }
-  .cab-menu{ display:none; position:relative; }
+  /* Siempre visible: lleva el pase y el ojo (y, en estrecho, más). */
+  .cab-menu{ position:relative; }
+  .cab-menu.lectura-activa > summary{ background:var(--preset-bg); color:var(--preset); }
   .cab-menu > summary{
     display:flex; align-items:center; justify-content:center;
     width:44px; min-height:44px; cursor:pointer; list-style:none;
@@ -156,7 +164,6 @@
   .preset-nombre{
     min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
-  .btn-preset:hover, #btn-recargar:hover{background:var(--preset-bg)}
   .btn-preset.active{background:transparent; color:inherit}
   .preset-wrap{
     position: relative;
@@ -166,12 +173,15 @@
   }
   .preset-wrap.active{ color:var(--preset); }
   #h-title{ margin:0; font-size:1.25em; line-height:1.2; min-width:0; color:inherit; }
-  #btn-recargar{
-    display:flex; align-items:center; gap:.3em; min-width:0; max-width:100%;
-    padding:6px 0; min-height:44px; border:0; background:transparent;
+  /* Nombre del modo y su flecha: un solo botón que abre los modos. */
+  #btn-preset{
+    /* Sin max-width: con el margen negativo, el 100 % lo recortaba 8 px. */
+    display:flex; align-items:center; gap:.3em; min-width:0;
+    padding:6px 8px; margin-left:-8px; min-height:44px;
     color:inherit; font:inherit; font-weight:700;
   }
-  .preset-wrap > .btn-preset{ flex-shrink:0; min-width:36px; min-height:44px; padding:6px; justify-content:center; }
+  #btn-preset:hover, #btn-preset[aria-expanded="true"]{ background:var(--preset-bg); filter:none; }
+  #btn-preset > .ico:last-child{ flex:none; font-size:.7em; }
   .preset-menu{
     position: absolute;
     top: calc(100% + 6px);

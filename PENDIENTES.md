@@ -132,6 +132,21 @@ sincronización y si un territorio personal pertenece al perfil o a cada modo.
 Las noticias relacionadas con avisos requieren validar ambigüedad y cobertura
 antes de ofrecerlas como búsqueda automática.
 
+## Interfaz de la vista principal
+
+Quedó fuera de la revisión de diciembre de 2026 (tarjeta y barra, desde #431):
+
+- Contador repetido: con un modo o una búsqueda, «Mostrando N» de la cabecera
+  repite el chip «Todo · N». Sin ninguno de los dos, es la única cifra.
+- Las cifras usan `toLocaleString()` sin el idioma de la interfaz
+  (`23-chips.js`, `24-resultados.js`); en gallego con el navegador en inglés
+  sale «3,213».
+- En escritorio, el panel de Filtros abierto va dentro de la barra fija: a
+  553 px de alto deja poco sitio a los titulares.
+- Puntos de corte dispersos (560, 600, 640 y 900 px, más el contenedor de
+  900 px); unificarlos al tocar esos estilos.
+- La fecha absoluta no lleva año: ambigua en lo que tiene más de un año.
+
 ## Lector y operación
 
 - Pruebas de uso en Firefox y Chrome antes de publicar la extensión; casos en
