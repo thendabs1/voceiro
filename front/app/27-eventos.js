@@ -100,7 +100,15 @@ function wireStaticEvents(){
           && !!CHIP_TEMA.medios === !!nuevo.medios && CHIP_TEMA.etiqueta === nuevo.etiqueta;
         CHIP_TEMA = igual ? null : nuevo;
       }
+      // aplicarFiltros vuelve a pintar la tira: el chip pulsado conserva el
+      // foco y cada fila, su desplazamiento.
+      const conFoco = document.activeElement === b;
+      const mismo = ['chip', 'tema', 'medios', 'modo'].filter(k => k in d)
+        .map(k => `[data-${k}="${CSS.escape(d[k])}"]`).join('');
+      const desplazado = [...chipsTemas.querySelectorAll('.temas-chips-fila')].map(f => f.scrollLeft);
       aplicarFiltros();
+      chipsTemas.querySelectorAll('.temas-chips-fila').forEach((f, i) => { f.scrollLeft = desplazado[i] || 0; });
+      if (conFoco) chipsTemas.querySelector(mismo)?.focus({ preventScroll: true });
     });
   }
   // ── Pestañas Modo / Todo ──

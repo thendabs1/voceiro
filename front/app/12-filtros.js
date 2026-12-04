@@ -186,13 +186,15 @@ function renderChips(parsed, rawQuery){
   }
 
   cont.style.display = '';
-  cont.innerHTML = parsed.chips.map((c, i) =>
-    `<span class="chip">
-      <span class="chip-tipo">${escapeHtml(c.type === 'eltiempo' ? t('chipTiempo') : c.type === 'consulta' ? nombreConsulta(c.tipo) : c.type)}</span>
+  cont.innerHTML = parsed.chips.map((c, i) => {
+    const tipo = c.type === 'eltiempo' ? t('chipTiempo') : c.type === 'consulta' ? nombreConsulta(c.tipo) : c.type;
+    const quitar = escapeHtml(t('chipQuitar', { x: `${tipo}: ${c.value}` }));
+    return `<span class="chip">
+      <span class="chip-tipo">${escapeHtml(tipo)}</span>
       <span>${escapeHtml(c.value)}</span>
-      <button type="button" class="chip-x" data-idx="${i}" title="${escapeHtml(t('chipLiteral'))}">×</button>
-    </span>`
-  ).join('');
+      <button type="button" class="chip-x" data-idx="${i}" title="${quitar}" aria-label="${quitar}">×</button>
+    </span>`;
+  }).join('');
 
   cont.querySelectorAll('.chip-x').forEach(b => {
     b.addEventListener('click', () => {

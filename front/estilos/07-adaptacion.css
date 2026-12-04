@@ -107,6 +107,8 @@
   }
   /* «+N» junto al medio: otras fuentes de la misma noticia */
   .noticia .btn-dups{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:24px; min-height:24px;
     background:none; border:0; padding:0 2px; margin:0;
     font:inherit; font-weight:600; color:var(--muted);
     cursor:pointer;

@@ -4,14 +4,32 @@
    data-idx que antes estaban en la tarjeta (.btn-add-item, .btn-block-item,
    .btn-report-item), así que wireResultadosDelegation los atiende igual.
    ═══════════════════════════════════════════════════════════════ */
+// Teclado del patrón «botón de menú»: el foco entra en la primera opción,
+// flechas, Inicio y Fin recorren las opciones, y Escape o Tab cierran. Al
+// cerrar con el foco dentro (Escape, Tab o una opción que no lo lleva a otro
+// sitio, como un panel), vuelve al ⋯ de la tarjeta.
 function cerrarMenuMas(){
   // Quitar el listener siempre: un repintado del feed borra el menú sin pasar por aquí.
   document.removeEventListener('pointerdown', _menuMasFuera, true);
   const m = document.getElementById('menu-mas');
   if (!m) return;
+  const conFoco = m.contains(document.activeElement);
   m.remove();
   document.querySelectorAll('.btn-mas-item[aria-expanded="true"]')
     .forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if (conFoco) document.querySelector(`#resultados .btn-mas-item[data-idx="${m.dataset.idx}"]`)?.focus({ preventScroll: true });
+}
+function _teclaMenuMas(e){
+  const opciones = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
+  const i = opciones.indexOf(document.activeElement);
+  const destino = { ArrowDown: opciones[(i + 1) % opciones.length],
+    ArrowUp: opciones[(i - 1 + opciones.length) % opciones.length],
+    Home: opciones[0], End: opciones[opciones.length - 1] }[e.key];
+  if (destino){ e.preventDefault(); destino.focus(); return; }
+  if (e.key === 'Escape' || e.key === 'Tab'){
+    e.preventDefault(); e.stopPropagation();
+    cerrarMenuMas();
+  }
 }
 function _menuMasFuera(e){
   if (e.target.closest('#menu-mas') || e.target.closest('.btn-mas-item')) return;
@@ -29,7 +47,7 @@ function abrirMenuMas(btn){
   // Si el medio ya está incluido en el modo activo, «Añadir» no tiene sentido.
   const yaForzado = PRESET_ACTIVO && overrideIncluye(getOverride(n.dominio));
   const item = (cls, icono, texto) =>
-    `<button type="button" role="menuitem" class="${cls}" data-idx="${idx}">${ico(icono)}<span>${escapeHtml(texto)}</span></button>`;
+    `<button type="button" role="menuitem" tabindex="-1" class="${cls}" data-idx="${idx}">${ico(icono)}<span>${escapeHtml(texto)}</span></button>`;
   const m = document.createElement('div');
   m.id = 'menu-mas';
   m.className = 'menu-mas';
@@ -38,18 +56,24 @@ function abrirMenuMas(btn){
   m.innerHTML =
     (yaForzado ? '' : item('btn-add-item', 'plus', t('addToModoTitle')))
     + item('btn-block-item', 'ban', t('blockMedia'))
-    + (n.dominio ? `<button type="button" role="menuitem" class="btn-estadisticas-item" data-idx="${idx}">${iconoEstadisticas()}<span>${escapeHtml(t('estDelMedio'))}</span></button>` : '')
+    + (n.dominio ? `<button type="button" role="menuitem" tabindex="-1" class="btn-estadisticas-item" data-idx="${idx}">${iconoEstadisticas()}<span>${escapeHtml(t('estDelMedio'))}</span></button>` : '')
     // Cómo se lee este medio en el lector: su regla, en Ajustes › Lector.
     + (USCRIPT_OK ? item('btn-leer-item', 'book-open-text', t('comoLeerlo')) : '')
     + item('btn-report-item', 'flag', t('repBtnTitle'));
   cont.appendChild(m);
 
-  // Bajo el botón, alineado por la derecha con él.
+  // Bajo el botón, alineado por la derecha con él; encima si abajo no cabe
+  // y arriba sí (sin meterse bajo la barra fija).
   const rb = btn.getBoundingClientRect();
   const rc = cont.getBoundingClientRect();
-  m.style.top   = (rb.bottom - rc.top + 4) + 'px';
+  const alto = m.offsetHeight;
+  const tapa = $('#barra-sup')?.getBoundingClientRect().bottom || 0;
+  const encima = rb.bottom + 4 + alto > window.innerHeight && rb.top - 4 - alto >= tapa;
+  m.style.top   = (encima ? rb.top - rc.top - 4 - alto : rb.bottom - rc.top + 4) + 'px';
   m.style.right = Math.max(0, rc.right - rb.right) + 'px';
   btn.setAttribute('aria-expanded', 'true');
+  m.addEventListener('keydown', _teclaMenuMas);
+  m.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
   document.addEventListener('pointerdown', _menuMasFuera, true);
 }
 
