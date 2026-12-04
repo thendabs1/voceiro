@@ -41,8 +41,8 @@ const idiomaConsulta = () => {
   return CONSULTA_IDIOMAS.includes(lang) ? lang : 'es';
 };
 const nombreConsulta = tipo => t('con' + tipo[0].toUpperCase() + tipo.slice(1));
-// Singular y plural: «clave1» para uno.
-const tn = (clave, n) => t(n === 1 ? clave + '1' : clave, { n });
+// Singular y plural: «clave1» para uno. vars, otras variables del texto.
+const tn = (clave, n, vars) => t(n === 1 ? clave + '1' : clave, { ...vars, n });
 const esDeporteConsulta = tipo => ['clasificacion', 'resultados', 'partido', 'deportes'].includes(tipo);
 const codigoDeporte = (tipo, codigo) => tipo === 'resultados' && codigo === 'euroliga' || admiteConsultaESPN(tipo, codigo) || admiteConsultaMotor(tipo, codigo);
 const idResultadosConsulta = id => id === 'euroliga:resultados' || id.startsWith('espn:resultados/') || idResultadosMotorValido(id);

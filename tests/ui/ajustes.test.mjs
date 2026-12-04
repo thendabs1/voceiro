@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { leerAplicacion } from '../soporte/frontend.mjs';
 import { normalizarRegla } from '../../shared/busqueda/reglas.js';
 import { huella, huellaModo } from '../../shared/sync/fusion.js';
+import { traducir } from '../../front/idiomas/index.js';
 
 const codigo = leerAplicacion();
 function cargar(ctx, ...nombres){
@@ -79,14 +80,17 @@ test('con todas las fuentes cuentan como activos los medios no bloqueados', () =
 test('el resumen de un modo cuenta como medios solo los que suman fuentes', () => {
   const ctx = {
     normalizarRegla, presetTieneReglas: () => true, compilarTemas: p => p,
-    t: (k, v = {}) => k + JSON.stringify(v),
+    t: (k, v) => traducir('es', k, v),
   };
   cargar(ctx, 'overrideIncluye', 'resumenModo');
+  runInNewContext(codigo.match(/^const tn = .*$/m)[0], ctx);
   const overrides = { 'a.es': 'include', 'b.es': 'first', 'c.es': 'ignore' };
   assert.equal(ctx.resumenModo({ palabras: ['x'], grupos: ['G'], overrides }),
-    'ajResumenModo{"t":1,"g":1,"m":2}ajResumenBloqueados{"n":1}');
+    '1 tema · 1 grupo · 2 medios · 1 bloqueado');
+  assert.equal(ctx.resumenModo({ palabras: ['x', 'y'], grupos: ['G', 'H'], overrides: { 'a.es': 'include' } }),
+    '2 temas · 2 grupos · 1 medio');
   assert.equal(ctx.resumenModo({ palabras: [], grupos: ['G'], overrides: {}, regla: { v: 1, fuentes: 'todas' } }),
-    'ajResumenModoTodas{"t":0}');
+    '0 temas · todas las fuentes');
 });
 
 // Ajustes con el modo «a» abierto y su caja de Temas vinculada. Usa la

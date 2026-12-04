@@ -276,10 +276,11 @@ function resumenModo(p){
   const temas = compilarTemas(p.palabras || []).length;
   const bloqueados = ov.filter(v => v === 'ignore').length;
   // «medios» son los que suman como fuente; los bloqueados van aparte.
-  const base = normalizarRegla(p.regla)?.fuentes === 'todas'
-    ? t('ajResumenModoTodas', { t: temas })
-    : t('ajResumenModo', { t: temas, g: (p.grupos || []).length, m: ov.filter(overrideIncluye).length });
-  return base + (bloqueados ? t('ajResumenBloqueados', { n: bloqueados }) : '');
+  const partes = normalizarRegla(p.regla)?.fuentes === 'todas'
+    ? [tn('ajNTemas', temas), t('ajTodasLasFuentes')]
+    : [tn('ajNTemas', temas), tn('ajNGrupos', (p.grupos || []).length), tn('fuNMedios', ov.filter(overrideIncluye).length)];
+  if (bloqueados) partes.push(tn('fuNBloqueados', bloqueados));
+  return partes.join(' · ');
 }
 function renderListaModos(){
   const cont = $('#lista-modos');
