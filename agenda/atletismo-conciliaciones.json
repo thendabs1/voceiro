@@ -482,6 +482,22 @@
           "https://atletismorfea.es/calendario/campeonato/campionat-de-catalunya-absolut-en-pc"
         ]
       }
+    },
+    {
+      "id": "gran-premio-caceres-cross-2027",
+      "referencias": {
+        "rfea": "69184",
+        "wa": "7244491"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-04",
+        "criterio": "Mismo LVI Gran Premio Cáceres de Campo a Través, 10/01/2027: edición, fecha y nombre coinciden (WA añade «de»). La sede difiere: RFEA da Aceituna y WA el Circuito Parque Laguna Nueva de Majadas, ambas en la provincia de Cáceres; el conflicto queda visible en la identidad. La ficha de RFEA remite a la Diputación de Cáceres como sitio oficial. Se conserva el ID ya guardado por RFEA.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/lvi-gran-premio-caceres-de-campo-traves",
+          "https://worldathletics.org/competition/calendar-results"
+        ]
+      }
     }
   ]
 }
