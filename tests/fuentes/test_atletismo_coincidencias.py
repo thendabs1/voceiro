@@ -363,6 +363,32 @@ class Coincidencias(unittest.TestCase):
         self.assertEqual(c.nombre_comparable('Ultrafons [RFEA]'), c.nombre_comparable('Ultrafons (RFEA)'))
         self.assertEqual(c.normalizar('St Anne'), 'st anne')
 
+    def test_pista_cubierta_de_cada_fuente_es_short_track(self):
+        st = c.nombre_comparable('Campionat de Catalunya Absolut ST')
+        for nombre in ('Campionat de Catalunya absolut en PC', 'Campionat de Catalunya Absolut en pista coberta',
+                       'Campionat de Catalunya Absolut en Pista Curta', 'Campionat de Catalunya Absolut Pista Cubierta'):
+            self.assertEqual(c.nombre_comparable(nombre), st, nombre)
+        # «Pista» sola es aire libre.
+        self.assertNotIn('short', c.nombre_comparable('IV Circuíto Deputación A Coruña en Pista'))
+
+        def cita(fuente, identificador, nombre, sede, dia):
+            return {**entrada(fuente, identificador, nombre=nombre, lugar={'nombre': sede}, url=None,
+                              inicio=dia, fin=dia)['eventos'][0], 'fuente': fuente}
+
+        # #421: FCA 87406 y RFEA 69802, misma cita con el mismo título.
+        self.assertEqual(c.comparar(cita('fca', '87406', 'Campionat de Catalunya Absolut ST',
+                                         'Sabadell (Pista Coberta de Catalunya Carme Valero)', '2027-01-31'),
+                                    cita('rfea', '69802', 'Campionat de Catalunya absolut en PC', 'Sabadell (i)',
+                                         '2027-01-31'))['estado'], 'automatica')
+        # Antes, distintas sin issue; ahora a revisión: la edición o «excepte 1500 i 3000» frenan la unión.
+        for a, b in ((cita('fca', '87400', 'Campionat de Catalunya Sub23 ST', 'Sabadell', '2027-01-23'),
+                      cita('rfea', '69801', 'Campionat de Catalunya Sub23 PC (excepte 1500 i 3000)', 'Sabadell (i)',
+                           '2027-01-23')),
+                     (cita('fga', '128736', 'XXXI Campionato Xunta de Galicia de Atletismo Sub23 en Pista Curta',
+                           'Ourense', '2027-01-24'),
+                      cita('rfea', '69940', 'CAMPIONATO DE GALICIA SUB 23 ST', 'Ourense (i)', '2027-01-24'))):
+            self.assertEqual(c.comparar(a, b)['estado'], 'revisar', a['nombre'])
+
     def test_una_separacion_no_se_vuelve_a_unir_al_importar(self):
         # RFEA 67588 es parte de FCA 83074, y WA 7244650 está conciliada con FCA.
         e = {'nombre': 'B100 Cursa dels Nassos', 'inicio': '2026-12-31', 'fin': '2026-12-31', 'metadatos': {}}
