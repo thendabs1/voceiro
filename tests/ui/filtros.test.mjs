@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leerAplicacion } from '../soporte/frontend.mjs';
 import { runInNewContext } from 'node:vm';
+import { readFileSync } from 'node:fs';
+import { I18N, traducir } from '../../front/idiomas/index.js';
 
 const html = leerAplicacion();
 const funcion = nombre => html.slice(
@@ -111,4 +113,25 @@ test(`cambiar lectura sincroniza el ojo y Ajustes y persiste`, () => {
   ctx.ponerHideMode('invalido');
   assert.equal(ctx.HIDE_MODE, 'off');
   assert.equal(llamadas.length, 8);
+});
+
+test(`cada campo del panel de filtros lleva su etiqueta, no la de su posición`, () => {
+  const plantilla = readFileSync(new URL('../../plantilla.html', import.meta.url), 'utf8');
+  const claves = [...plantilla.matchAll(/data-filtro-label="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(claves, ['grupo', 'tipo', 'orden', 'periodo', 'desde', 'hasta']);
+  const ctx = {};
+  runInNewContext(`const CAMPOS_FILTRO = ${html.match(/const CAMPOS_FILTRO = (\[[^\]]*\]);/)[1]};`
+    + funcion('etiquetaCampoFiltro') + '; this.etiquetaCampoFiltro = etiquetaCampoFiltro;', ctx);
+  for (const idioma of Object.keys(I18N)){
+    ctx.t = clave => traducir(idioma, clave);
+    const etiquetas = claves.map(c => ctx.etiquetaCampoFiltro(c));
+    assert.equal(new Set(etiquetas).size, claves.length, `${idioma}: ${etiquetas}`);
+    assert.ok(etiquetas.every(Boolean), `${idioma}: ${etiquetas}`);
+  }
+  ctx.t = clave => traducir('es', clave);
+  assert.equal(ctx.etiquetaCampoFiltro('orden'), 'Orden');
+  assert.equal(ctx.etiquetaCampoFiltro('periodo'), 'Período');
+  ctx.t = clave => traducir('gl', clave);
+  assert.equal(ctx.etiquetaCampoFiltro('orden'), 'Orde');
+  assert.equal(ctx.etiquetaCampoFiltro('hasta'), 'Ata');
 });

@@ -24,6 +24,13 @@ function cerrarPanel(id){
 /* ═══════════════════════════════════════════════════════════════
    TEXTOS
    ═══════════════════════════════════════════════════════════════ */
+// Etiqueta de un campo del panel de filtros por su clave (data-filtro-label):
+// fltCampos sigue este orden, que no es el del panel.
+const CAMPOS_FILTRO = ['grupo', 'tipo', 'periodo', 'orden', 'desde', 'hasta'];
+function etiquetaCampoFiltro(clave){
+  return t('fltCampos').split('|')[CAMPOS_FILTRO.indexOf(clave)] || '';
+}
+
 function aplicarTextos(){
   document.title = t('pageTitle');
   $('#cab-menu-label').textContent = t('masAcciones');
@@ -256,8 +263,10 @@ function aplicarTextos(){
   $('#filtros-cerrar').textContent = t('btnCerrar');
   $('#btn-buscar span').textContent = t('fltBuscarBoton');
   $('#buscar').setAttribute('aria-label', t('fltBuscarBoton'));
-  document.querySelectorAll('[data-filtro-label]').forEach((el, i) => {
-    el.textContent = t('fltCampos').split('|')[i];
+  $('#buscar-clear').setAttribute('aria-label', t('buscarBorrar'));
+  $('#buscar-clear').title = t('buscarBorrar');
+  document.querySelectorAll('[data-filtro-label]').forEach(el => {
+    el.textContent = etiquetaCampoFiltro(el.dataset.filtroLabel);
   });
   document.querySelectorAll('.panel-close').forEach(b => {
     b.title = t('btnCerrar');

@@ -82,9 +82,11 @@
     border-left: 1px solid var(--border);
     margin-left: 8px;
   }
-  /* Botones mini de la tarjeta (compartir, ⋯) */
+  /* Botones mini de la tarjeta (compartir, ⋯). Sin opacidad: atenuados se
+     quedaban en 2,4:1 de contraste. 24 px de alto como mínimo (WCAG 2.5.8). */
   .btn-mini{
-    display:inline-flex; align-items:center;
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:24px;
     margin-left:2px;
     padding:3px 8px !important;
     font-size:.85em !important;
@@ -92,17 +94,14 @@
     border:1px solid var(--border) !important;
     color:var(--muted) !important;
     line-height:1.2;
-    opacity:.6;
-    transition:opacity .15s, color .15s, border-color .15s;
+    transition:color .15s, border-color .15s;
   }
 
   .btn-mini:hover{
-    opacity:1 !important;
     color:var(--accent) !important;
     border-color:var(--accent) !important;
   }
   .btn-mini[aria-expanded="true"]{
-    opacity:1 !important;
     color:var(--accent) !important;
     border-color:var(--accent) !important;
   }
@@ -142,8 +141,8 @@
     font-weight:600;
     cursor:pointer;
     font-family:inherit;
-    opacity:.85;
-    transition:opacity .15s, background .15s, border-color .15s;
+    min-height:24px;
+    transition:background .15s, border-color .15s;
     line-height:1.3;
   }
   .btn-save-text .ico{display:none}
@@ -157,7 +156,6 @@
     }
   }
   .btn-save-text:hover{
-    opacity:1;
     background:var(--save-bg);
     border-color:var(--save);
   }

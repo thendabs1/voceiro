@@ -171,7 +171,7 @@
     padding:6px 0; min-height:44px; border:0; background:transparent;
     color:inherit; font:inherit; font-weight:700;
   }
-  .preset-wrap > .btn-preset{ flex-shrink:0; min-width:36px; padding:6px; justify-content:center; }
+  .preset-wrap > .btn-preset{ flex-shrink:0; min-width:36px; min-height:44px; padding:6px; justify-content:center; }
   .preset-menu{
     position: absolute;
     top: calc(100% + 6px);
