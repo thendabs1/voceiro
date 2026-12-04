@@ -333,11 +333,12 @@ function ajContadores(modo){
 }
 
 // Medios nuevos al cargar capas: el árbol los pone al final de su grupo y el
-// resumen del modo los cuenta.
+// resumen del modo los cuenta. En el asistente, solo si está en Fuentes.
 function ajMediosNuevos(){
   const modo = modoEnPanel();
   if (ajRuta() === 'fuentes') pintarFuentes();
   else if (ajRuta() === 'modo' && modo) pintarResumenFuentes(modo);
+  else if (ajRuta() === 'asistente') refrescarFuentesAsistente();
 }
 function pintarResumenFuentes(modo){
   const r = resumenFuentes(modo);

@@ -1,13 +1,19 @@
 // Borrador en memoria: ni los pasos ni la prueba escriben modos o ajustes.
 // La única escritura se hace al confirmar la selección en el último paso.
 let ASISTENTE_MODO = null;
+// Árbol del paso Fuentes (16-fuentes.js) mientras se está en ese paso; al
+// volver a él empieza de nuevo. Su contenedor es siempre el mismo nodo,
+// para no repetir sus manejadores cada vez que se rehace el formulario.
+let ASISTENTE_ARBOL = null;
+let _asArbolCont = null;
 
 function abrirAsistenteModo(){
   ajGuardarTemas();
   ASISTENTE_MODO = {
     paso: 0, tipo: 'medios', fuentes: 'elegidas', grupos: [], overrides: {},
-    textoTemas: '', nombre: '', categoria: '', buscar: '',
+    textoTemas: '', nombre: '',
   };
+  ASISTENTE_ARBOL = null;
   ajEmpujar('asistente');
 }
 function pasosAsistente(){
@@ -51,10 +57,18 @@ function avanzarAsistente(delta){
 function pintarAsistenteModo(){
   const b = ASISTENTE_MODO;
   if (!b) return;
-  // Una carga de datos no debe sustituir un campo mientras se escribe.
   const form = $('#asistente-modo');
-  if (form.contains(document.activeElement) && form.dataset.paso === String(b.paso)) return;
   const pasos = pasosAsistente(), paso = pasos[b.paso];
+  const mismo = form.dataset.paso === String(b.paso);
+  // Datos nuevos en el paso Fuentes: el árbol se pone al día en su sitio, sin
+  // perder foco, búsqueda ni grupos abiertos. Un cambio de idioma rehace los
+  // textos del paso, pero el árbol sigue siendo el mismo.
+  const seguir = paso === 'fuentes' && mismo && ASISTENTE_ARBOL;
+  if (seguir && form.dataset.lang === String(ACCES.lang)){ refrescarFuentesAsistente(); return; }
+  // Una carga de datos no debe sustituir un campo mientras se escribe.
+  if (!seguir && form.contains(document.activeElement) && mismo) return;
+  const foco = seguir && document.activeElement;
+  const buscar = seguir ? $('#as-buscar').value : '';
   const e = escapeHtml;
   let contenido = '';
   if (paso === 'intencion'){
@@ -66,18 +80,20 @@ function pintarAsistenteModo(){
       + `<p class="aj-hint">${e(t('asPortadasHint'))}</p>`
       + `<button type="button" data-as="portadas">${e(t('asVerPortadas'))}</button></details>`;
   } else if (paso === 'fuentes'){
-    contenido = `<p class="aj-hint">${e(t('asFuentesHint'))}</p><p class="aj-hint">${e(t('asEstadosHint'))}</p>`
+    contenido = `<p class="aj-hint">${e(t('asFuentesHint'))}</p>`
       + `<div class="aj-radios">${['elegidas', 'todas'].map(f =>
         `<label><input type="radio" name="as-fuentes" value="${f}"${b.fuentes === f ? ' checked' : ''}>`
         + `<span>${e(t(f === 'todas' ? 'asFuentesTodas' : 'asFuentesElegidas'))}</span></label>`).join('')}</div>`
-      + `<label class="as-campo" for="as-categoria">${e(t('asCategoria'))}<select id="as-categoria">`
-      + `<option value="">${e(t('asCategoria'))}</option>`
-      + [...new Set(MEDIOS_UNICOS.map(m => superGrupo(m.grupo)))].sort((a, c) => ordenSuper(a) - ordenSuper(c))
-        .map(c => `<option value="${e(c)}"${b.categoria === c ? ' selected' : ''}>${e(c)}</option>`).join('') + '</select></label>'
-      + `<label class="as-campo" for="as-buscar">${e(t('cfgBuscarMedio'))}`
-      + `<input id="as-buscar" type="search" value="${e(b.buscar)}" autocomplete="off"></label>`
-      + `<div id="as-fuentes-lista"></div><div id="as-excepciones"></div>`
-      + `<p id="as-fuentes-resumen" class="aj-pista" role="status"></p>`;
+      + `<div class="fu-buscar"><input id="as-buscar" type="search" value="${e(buscar)}" autocomplete="off"`
+      + ` placeholder="${e(t('fuBuscar'))}" aria-label="${e(t('fuBuscar'))}"></div>`
+      + `<p id="as-leyenda" class="aj-hint"></p>`
+      + `<div id="as-anadir" class="filtro-medio-add" hidden><span id="as-anadir-lbl" class="filtro-medio-add-label"></span>`
+      + `<button type="button" class="filtro-medio-add-btn force" data-as-anadir="include">${e(t('cfgMedioAddForce'))}</button>`
+      + `<button type="button" class="filtro-medio-add-btn ignore" data-as-anadir="ignore">${e(t('cfgMedioAddIgnore'))}</button>`
+      + `<p class="fu-anadir-hint">${e(t('asDominioHint'))}</p></div>`
+      + `<p id="as-vacio" class="aj-hint" role="status" hidden>${e(t('cfgMediosVacio'))}</p>`
+      + `<p id="as-sin-catalogo" class="aj-hint" hidden>${e(t('asSinCatalogo'))}</p>`
+      + `<div id="as-fuentes-sitio"></div>`;
   } else if (paso === 'temas'){
     contenido = `<p class="aj-hint">${e(t('asTemasHint'))}</p>`
       + `<label class="as-campo" for="as-temas">${e(t('cfgPalabras'))}`
@@ -97,73 +113,101 @@ function pintarAsistenteModo(){
   }
   const titulos = { intencion: 'asIntencion', fuentes: 'cfgMedios', temas: 'cfgPalabras', resumen: 'asRevisar' };
   form.dataset.paso = String(b.paso);
+  form.dataset.lang = String(ACCES.lang);
+  form.classList.toggle('as-paso-fuentes', paso === 'fuentes');
+  // En Fuentes el árbol es largo: resumen, error y botones quedan al pie.
   form.innerHTML = `<p class="aj-hint">${e(t('asPaso', { n: b.paso + 1, total: pasos.length }))}</p>`
     + `<h3 id="as-paso-titulo" tabindex="-1">${e(t(titulos[paso]))}</h3>`
-    + contenido + `<p id="as-error" class="as-error" role="alert"></p>`
-    + `<p class="aj-hint">${e(t('asBorrador'))}</p><div class="as-acciones">`
+    + contenido + `<p class="aj-hint">${e(t('asBorrador'))}</p><div class="as-pie">`
+    + (paso === 'fuentes' ? '<p id="as-fuentes-resumen" class="as-resumen" role="status">'
+      + '<span id="as-resumen-sel"></span> <span id="as-resumen-n"></span></p>' : '')
+    + `<p id="as-error" class="as-error" role="alert"></p><div class="as-acciones">`
     + `<button type="button" data-as="cancelar">${e(t('asCancelar'))}</button>`
     + (b.paso ? `<button type="button" data-as="anterior">${e(t('asAnterior'))}</button>` : '')
-    + `<button type="submit" class="primary">${e(t(paso === 'resumen' ? 'asGuardar' : 'asSiguiente'))}</button></div>`;
-  if (paso === 'fuentes') pintarFuentesAsistente();
+    + `<button type="submit" class="primary">${e(t(paso === 'resumen' ? 'asGuardar' : 'asSiguiente'))}</button></div></div>`;
+  if (paso === 'fuentes') montarFuentesAsistente(seguir, foco);
+  else ASISTENTE_ARBOL = null;
   if (paso === 'resumen') pintarPruebaAsistente();
 }
-function filaMedioAsistente(m){
-  const e = escapeHtml, ov = ASISTENTE_MODO.overrides[m.dominio] || '';
-  return `<label class="as-medio"><span><strong>${e(m.medio)}</strong><small>${e(m.dominio)}</small></span>`
-    + `<select data-as-medio="${e(m.dominio)}" aria-label="${e(t('cfgEstadoMedio', { X: m.medio }))}">`
-    + [['', 'cfgMedioAutomatico'], ['include', 'cfgMedioIncluir'], ['ignore', 'cfgMedioBloquear']]
-      .map(([v, k]) => `<option value="${v}"${ov === v ? ' selected' : ''}>${e(t(k))}</option>`).join('')
-    + '</select></label>';
+// Modelo del árbol: el borrador con su regla. Con «todas» los grupos del
+// borrador se conservan (no cuentan); modoAsistente los vacía al guardar.
+function modeloFuentesAsistente(){
+  const b = ASISTENTE_MODO;
+  return { grupos: b.grupos, overrides: b.overrides, regla: { v: 1, fuentes: b.fuentes } };
 }
-function pintarFuentesAsistente(){
-  const b = ASISTENTE_MODO, e = escapeHtml;
-  const q = normalize(b.buscar.trim());
-  const lista = $('#as-fuentes-lista');
-  if (q){
-    const medios = MEDIOS_UNICOS.filter(m => normalize(m.medio + ' ' + m.dominio + ' ' + m.grupo).includes(q));
-    lista.innerHTML = medios.slice(0, 25).map(filaMedioAsistente).join('');
-    if (medios.length > 25) lista.innerHTML += `<p class="aj-hint">${e(t('asLimiteMedios', { n: 25, total: medios.length }))}</p>`;
-    const dominio = normalizarDominioInput(b.buscar);
-    if (!medios.length){
-      lista.innerHTML = `<p class="aj-hint">${e(t('cfgMediosVacio'))}</p>`;
-      if (/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(dominio) && !Object.hasOwn(b.overrides, dominio))
-        lista.innerHTML += `<button type="button" data-as-dominio="${e(dominio)}">${e(t('asAnadirDominio', { X: dominio }))}</button>`
-          + `<p class="aj-hint">${e(t('asDominioHint'))}</p>`;
-    }
-  } else {
-    const medios = MEDIOS_UNICOS.filter(m => superGrupo(m.grupo) === b.categoria);
-    const grupos = ordenarGruposPorIdioma([...new Set(medios.map(m => m.grupo))]);
-    lista.innerHTML = grupos.map(g => {
-      const delGrupo = medios.filter(m => m.grupo === g);
-      return `<details class="as-grupo"><summary>${e(g)} · ${delGrupo.length}</summary>`
-        + `<label class="as-grupo-elegir"><input type="checkbox" data-as-grupo="${e(g)}"${b.grupos.includes(g) ? ' checked' : ''}`
-        + `${b.fuentes === 'todas' ? ' disabled' : ''}> ${e(t('asIncluirGrupo'))}</label>`
-        + delGrupo.map(filaMedioAsistente).join('') + '</details>';
-    }).join('');
-    if (!MEDIOS_UNICOS.length) lista.innerHTML = `<p class="aj-hint">${e(t('asSinCatalogo'))}</p>`;
+// Pone el árbol en su sitio del formulario recién pintado: uno nuevo al
+// entrar en el paso, o el mismo (con su sesión) si solo cambian los textos.
+function montarFuentesAsistente(seguir, foco){
+  if (!_asArbolCont){
+    _asArbolCont = document.createElement('div');
+    _asArbolCont.className = 'fu-arbol';
   }
+  $('#as-fuentes-sitio').append(_asArbolCont);
+  if (!seguir) ASISTENTE_ARBOL = crearArbolFuentes(_asArbolCont, modeloFuentesAsistente(), cambioFuentesAsistente);
+  refrescarFuentesAsistente();
+  if (foco && _asArbolCont.contains(foco)) foco.focus({ preventScroll: true });
+  else if (foco?.id === 'as-buscar') $('#as-buscar').focus({ preventScroll: true });
+}
+// Cada cambio del árbol se escribe solo en el borrador.
+function cambioFuentesAsistente(cambio){
+  const b = ASISTENTE_MODO;
+  if (!b) return;
+  if (cambio.grupo != null){
+    b.grupos = b.grupos.filter(g => g !== cambio.grupo);
+    if (cambio.incluido) b.grupos.push(cambio.grupo);
+  } else if (cambio.valor) b.overrides[cambio.dominio] = cambio.valor;
+  else delete b.overrides[cambio.dominio];
+  ASISTENTE_ARBOL.actualizar(modeloFuentesAsistente());
+  pintarResumenFuentesAsistente();
+  $('#as-error').textContent = '';
+}
+// Datos nuevos, regla cambiada o dominio añadido: todo en su sitio.
+function refrescarFuentesAsistente(){
+  if (!ASISTENTE_MODO || !ASISTENTE_ARBOL) return;
+  ASISTENTE_ARBOL.actualizar(modeloFuentesAsistente());
+  $('#as-leyenda').textContent = t(ASISTENTE_MODO.fuentes === 'todas' ? 'fuLeyendaTodas' : 'fuLeyendaElegidas');
+  $('#as-sin-catalogo').hidden = MEDIOS_UNICOS.length > 0;
+  filtrarFuentesAsistente();
   pintarResumenFuentesAsistente();
 }
+function filtrarFuentesAsistente(){
+  if (!ASISTENTE_MODO || !ASISTENTE_ARBOL) return;
+  const texto = $('#as-buscar').value;
+  const visibles = ASISTENTE_ARBOL.buscar(texto);
+  $('#as-vacio').hidden = visibles > 0 || !MEDIOS_UNICOS.length;
+  const dominio = dominioParaAnadirAsistente(texto, visibles);
+  $('#as-anadir').hidden = !dominio;
+  $('#as-anadir').dataset.dominio = dominio;
+  if (dominio) $('#as-anadir-lbl').innerHTML = t('cfgMedioAddLabel', { X: '<code>' + escapeHtml(dominio) + '</code>' });
+}
+const _asFiltrar = debounce(filtrarFuentesAsistente, 120);
+// Como en Fuentes del editor: solo sin coincidencias y con un dominio válido
+// que no esté en el catálogo ni tenga ya excepción.
+function dominioParaAnadirAsistente(texto, visibles){
+  const d = normalizarDominioInput(texto);
+  if (visibles > 0 || !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(d)) return '';
+  if (Object.hasOwn(ASISTENTE_MODO.overrides, d) || MEDIOS_UNICOS.some(m => m.dominio === d)) return '';
+  return d;
+}
+// Se añade el dominio que anuncia la barra; si el texto cambió antes de que
+// se filtrara (espera de 120 ms), solo se pone al día la barra.
+function anadirDominioAsistente(valor){
+  if (!ASISTENTE_ARBOL) return;
+  const anunciado = $('#as-anadir').dataset.dominio;
+  filtrarFuentesAsistente();
+  const d = $('#as-anadir').dataset.dominio;
+  if (!d || d !== anunciado) return;
+  ASISTENTE_MODO.overrides[d] = valor;
+  $('#as-buscar').value = '';
+  refrescarFuentesAsistente();   // la fila nueva va a «Fuera del catálogo»
+  ASISTENTE_ARBOL.mostrar(d);
+}
+// Mismo resumen que la fila «Fuentes ›» del editor. Mientras no hay fuentes
+// se dice en tono neutro: el aviso lo da Siguiente (asSinFuentes).
 function pintarResumenFuentesAsistente(){
-  const b = ASISTENTE_MODO, e = escapeHtml, m = modoAsistente();
-  const regla = compilarRegla(m);
-  const n = MEDIOS_UNICOS.filter(medio => regla.pasaFuentes(medio)).length;
-  $('#as-fuentes-resumen').textContent = t('asResumenFuentes', {
-    g: m.grupos.length, i: Object.values(m.overrides).filter(overrideIncluye).length,
-    s: Object.values(m.overrides).filter(x => x === 'ignore').length, n,
-  });
-  const propios = Object.keys(b.overrides).map(d =>
-    MEDIOS_UNICOS.find(m => m.dominio === d) || { dominio: d, medio: d });
-  $('#as-excepciones').innerHTML = (b.grupos.length && b.fuentes === 'elegidas'
-    ? `<p class="aj-hint">${b.grupos.map(g => `<button type="button" data-as-quitar-grupo="${e(g)}">${e(g)} ×</button>`).join(' ')}</p>` : '')
-    + (propios.length ? `<details class="as-grupo" open><summary>${e(t('asExcepciones'))}</summary>`
-      + propios.map(filaMedioAsistente).join('') + '</details>' : '')
-    + (propios.some(m => !MEDIOS_UNICOS.some(c => c.dominio === m.dominio))
-      ? `<p class="aj-hint">${e(t('asDominioHint'))}</p>` : '');
-  // Una excepción puede aparecer en el catálogo y en el resumen.
-  $('#as-fuentes-lista').querySelectorAll('select[data-as-medio]').forEach(s => {
-    s.value = b.overrides[s.dataset.asMedio] || '';
-  });
+  const r = resumenFuentes(modeloFuentesAsistente());
+  $('#as-resumen-sel').textContent = r.aviso ? t('fuNinguno') : r.seleccion;
+  $('#as-resumen-n').textContent = r.cuenta;
 }
 function pintarPruebaAsistente(){
   const modo = modoAsistente(), regla = compilarRegla(modo), e = escapeHtml;
@@ -208,12 +252,19 @@ function wireAsistenteModo(){
     if (pasosAsistente()[ASISTENTE_MODO.paso] === 'resumen') guardarAsistenteModo();
     else avanzarAsistente(1);
   });
+  // Enter en el buscador o en una casilla del árbol no envía el paso (como en
+  // el editor). Cabeceras y menú ⋯ son botones: Enter debe seguir abriéndolos.
+  form.addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter') return;
+    if (ev.target.id === 'as-buscar' || (ev.target.type === 'checkbox' && _asArbolCont?.contains(ev.target)))
+      ev.preventDefault();
+  });
   form.addEventListener('input', ev => {
     const b = ASISTENTE_MODO;
     if (!b) return;
     if (ev.target.id === 'as-temas') b.textoTemas = ev.target.value;
     if (ev.target.id === 'as-nombre') b.nombre = ev.target.value;
-    if (ev.target.id === 'as-buscar'){ b.buscar = ev.target.value; pintarFuentesAsistente(); }
+    if (ev.target.id === 'as-buscar') _asFiltrar();
     $('#as-error').textContent = '';
   });
   form.addEventListener('change', ev => {
@@ -225,24 +276,7 @@ function wireAsistenteModo(){
       // Solo cambia el número de pasos; se conserva el control enfocado.
       form.querySelector('.aj-hint').textContent = t('asPaso', { n: 1, total: pasosAsistente().length });
     }
-    if (el.name === 'as-fuentes'){ b.fuentes = el.value; pintarFuentesAsistente(); }
-    if (el.id === 'as-categoria'){ b.categoria = el.value; b.buscar = ''; $('#as-buscar').value = ''; pintarFuentesAsistente(); }
-    if (el.dataset.asGrupo){
-      b.grupos = b.grupos.filter(g => g !== el.dataset.asGrupo);
-      if (el.checked) b.grupos.push(el.dataset.asGrupo);
-      pintarResumenFuentesAsistente();
-    }
-    if (el.dataset.asMedio){
-      if (el.value) b.overrides[el.dataset.asMedio] = el.value;
-      else delete b.overrides[el.dataset.asMedio];
-      // No se recrea el selector enfocado ni se cierran los grupos.
-      if (!el.closest('#as-excepciones')) pintarResumenFuentesAsistente();
-      else {
-        const id = el.dataset.asMedio;
-        pintarResumenFuentesAsistente();
-        form.querySelector(`select[data-as-medio="${CSS.escape(id)}"]`)?.focus();
-      }
-    }
+    if (el.name === 'as-fuentes'){ b.fuentes = el.value; refrescarFuentesAsistente(); }
     $('#as-error').textContent = '';
   });
   form.addEventListener('click', ev => {
@@ -251,13 +285,6 @@ function wireAsistenteModo(){
     if (el.dataset.as === 'anterior') avanzarAsistente(-1);
     if (el.dataset.as === 'cancelar'){ ASISTENTE_MODO = null; ajAtras(); }
     if (el.dataset.as === 'portadas'){ ASISTENTE_MODO = null; ajIrSeccion('feed'); }
-    if (el.dataset.asDominio){
-      ASISTENTE_MODO.overrides[el.dataset.asDominio] = 'include';
-      pintarFuentesAsistente();
-    }
-    if (el.dataset.asQuitarGrupo){
-      ASISTENTE_MODO.grupos = ASISTENTE_MODO.grupos.filter(g => g !== el.dataset.asQuitarGrupo);
-      pintarFuentesAsistente();
-    }
+    if (el.dataset.asAnadir) anadirDominioAsistente(el.dataset.asAnadir);
   });
 }
