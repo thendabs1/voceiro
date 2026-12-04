@@ -1,9 +1,9 @@
 // Selecciones creadas por el asistente. Los modos sin «regla» conservan
 // su semántica histórica (fuentes OR temas). La regla no contiene noticias
 // ni preferencias de entrega: sirve igual para el feed y un futuro bot.
-import { limpiarDominio } from './filtros.js?v=7d8299b6fb';
-import { palabrasDe } from './texto.js?v=7d8299b6fb';
-import { compilarTemas, temasQueCasan } from './temas.js?v=7d8299b6fb';
+import { limpiarDominio } from './filtros.js?v=35a1b5978b';
+import { palabrasDe } from './texto.js?v=35a1b5978b';
+import { compilarTemas, temasQueCasan } from './temas.js?v=35a1b5978b';
 
 export function normalizarRegla(regla) {
   if (regla?.v !== 1 || !['todas', 'elegidas'].includes(regla.fuentes)) return null;

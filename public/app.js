@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=7d8299b6fb';
+} from './parser.js?v=35a1b5978b';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=7d8299b6fb';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=7d8299b6fb';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=7d8299b6fb';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=7d8299b6fb';
-import { comparador } from './busqueda/orden.js?v=7d8299b6fb';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=35a1b5978b';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=35a1b5978b';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=35a1b5978b';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=35a1b5978b';
+import { comparador } from './busqueda/orden.js?v=35a1b5978b';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=7d8299b6fb';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=7d8299b6fb';
+} from './sync/fusion.js?v=35a1b5978b';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=35a1b5978b';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=7d8299b6fb';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=7d8299b6fb';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=35a1b5978b';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=35a1b5978b';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=7d8299b6fb';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=35a1b5978b';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=7d8299b6fb';
+} from './tiempo/avisos.js?v=35a1b5978b';
 
-import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=7d8299b6fb';
+import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=35a1b5978b';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=7d8299b6fb';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=7d8299b6fb';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=7d8299b6fb';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=7d8299b6fb';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=35a1b5978b';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=35a1b5978b';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=35a1b5978b';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=35a1b5978b';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=7d8299b6fb';
+import { ADMINISTRACION } from './territorios/administracion.js?v=35a1b5978b';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1953,7 +1953,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=7d8299b6fb');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=35a1b5978b');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -7193,7 +7193,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=7d8299b6fb')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=35a1b5978b')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
@@ -7955,7 +7955,7 @@ function resumenFuentes(modo){
   const medios = mediosDelPanel(modo), ov = Object.values(modo?.overrides || {});
   const n = medios.filter(m => medioActivoEnModo(m, modo)).length;
   const bloqueados = ov.filter(v => v === 'ignore').length, destacados = ov.filter(v => v === 'first').length;
-  const extra = [bloqueados && t('fuNBloqueados', { n: bloqueados }), destacados && t('fuNDestacados', { n: destacados })]
+  const extra = [bloqueados && tn('fuNBloqueados', bloqueados), destacados && tn('fuNDestacados', destacados)]
     .filter(Boolean);
   const regla = normalizarRegla(modo?.regla);
   if (regla?.fuentes === 'todas') return { seleccion: [t('fuTodosLosMedios'), ...extra].join(' · '), cuenta: '', aviso: false };
@@ -7966,7 +7966,7 @@ function resumenFuentes(modo){
   });
   const sueltos = medios.filter(m => overrideIncluye(getOverride(m.dominio, modo)) && !medioPorDefecto(m, modo))
     .map(m => m.medio || m.dominio).sort((a, b) => a.localeCompare(b));
-  return { seleccion: [...grupos, ...sueltos].join(' · '), cuenta: [t('fuNMedios', { n }), ...extra].join(' · '), aviso: false };
+  return { seleccion: [...grupos, ...sueltos].join(' · '), cuenta: [tn('fuNMedios', n), ...extra].join(' · '), aviso: false };
 }
 // Bajo su categoría, «Regional · Galicia» se lee «Galicia».
 function etiquetaGrupoFuentes(id, seccion){
