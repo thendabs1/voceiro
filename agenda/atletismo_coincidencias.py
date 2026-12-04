@@ -121,7 +121,11 @@ def separaciones():
         raise ValueError('Versión de separaciones desconocida')
     vistas, salida = set(), []
     for s in datos['separaciones']:
-        if (s['id'] in vistas or s['referencia']['fuente'] not in FUENTES or s['desde'] == s['hasta']
+        # Sin `desde` ni `hasta`, la entrada solo registra la relación entre
+        # identidades que nunca se unieron: no hay unión que deshacer.
+        deshace = 'desde' in s or 'hasta' in s
+        if (s['id'] in vistas or s['referencia']['fuente'] not in FUENTES
+                or deshace and (not s.get('desde') or not s.get('hasta') or s['desde'] == s['hasta'])
                 or not s.get('contiene', []) + s.get('contenida_en', [])
                 or not s['revision'].get('criterio') or not s['revision'].get('evidencias')):
             raise ValueError('Separación sin revisión o relaciones válidas')

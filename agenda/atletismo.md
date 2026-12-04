@@ -390,6 +390,10 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
   Nassos (RFEA 67588 es parte de FCA 83074; WA 7244650 sigue con FCA, sin alcance
   acreditado). Dakar (RFEA Juegos frente al atletismo de FCA/WA) sigue unido: no
   tiene entidad absorbida que recuperar.
+  Una entrada sin `desde` ni `hasta` solo registra la relación entre identidades
+  que nunca se unieron (`--separar` no la aplica): clubes ST de Ourense, 30/01/2027,
+  donde RFEA Copa Joma (69226, masculina) y Copa Iberdrola (69227, femenina) son
+  partes de FCA 87404 y FGA 128915.
 - Fechas discrepantes en una identidad del mismo alcance (short track clubes
   máster) quedan como conflicto visible, sin elegir fuente.
 - Nivel II enlaza con una cita guardada mediante `decision: equivalencia` y

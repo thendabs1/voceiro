@@ -1,8 +1,8 @@
-import es from './es.js?v=7d8299b6fb';
-import gl from './gl.js?v=7d8299b6fb';
-import ca from './ca.js?v=7d8299b6fb';
-import en from './en.js?v=7d8299b6fb';
-import eu from './eu.js?v=7d8299b6fb';
+import es from './es.js?v=2daba61aae';
+import gl from './gl.js?v=2daba61aae';
+import ca from './ca.js?v=2daba61aae';
+import en from './en.js?v=2daba61aae';
+import eu from './eu.js?v=2daba61aae';
 
 export const I18N = { es, gl, ca, en, eu };
 // Solo los idiomas propios: «__proto__» o «constructor» también dan algo en

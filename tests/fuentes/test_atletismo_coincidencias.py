@@ -378,6 +378,32 @@ class Coincidencias(unittest.TestCase):
         otras[-1]['destino'] = {'tipo': 'evento', 'id': 'ajeno'}
         self.assertEqual(c.decidir('rfea', rfea, otras)['estado'], 'automatica')
 
+    def test_conjunto_y_partes_sin_union_previa_no_abren_issues_ni_se_unen(self):
+        # Ourense 30/01/2027: FCA y FGA publican el campeonato entero; RFEA lo parte en
+        # Copa Joma (69226) y Copa Iberdrola (69227). Nunca se unieron: solo relación.
+        datos = {'inicio': '2027-01-30', 'fin': '2027-01-30', 'url': None}
+        # Orden de producción: RFEA publicó antes que FCA y FGA.
+        fuentes = (('rfea', '69226', 'Campeonato de España de Short Track por Clubes - Copa Joma', 'Ourense (i)'),
+                   ('rfea', '69227', 'Campeonato de España de Short Track por Clubes - Copa Iberdrola', 'Ourense (i)'),
+                   ('fca', '87404', 'Campionat d’Espanya de Clubs ST (Copa Joma i Copa Iberdrola)', 'Ourense'),
+                   ('fga', '128915', 'Campionato de España de Short Track por Clubs – Copa Joma – Copa Iberdrola 2027', 'Ourense'))
+        previo = [s for s in c.separaciones() if not s['id'].startswith('clubs-st-ourense-2027')]
+        n = None
+        with patch.object(c, 'separaciones', return_value=previo):
+            for f, i, nombre, sede in fuentes:
+                n = atletismo.importar(n, entrada(f, i, nombre=nombre, lugar={'nombre': sede}, **datos), AHORA)
+            self.assertEqual(len(c.incidencias(n)), 5)
+        pares = {tuple(sorted((e['fuente'], e['id']) for e in x['citas'])) for x in c.incidencias(n)}
+        # Solo queda FCA frente a FGA, que es la misma cita y se resuelve conciliando.
+        self.assertEqual(pares, {(('fca', '87404'), ('fga', '128915'))})
+        # Con el conjunto ya guardado, una parte nueva de RFEA se uniría sola (FGA da 0,93).
+        conocidos = [{**x, 'destino': {'tipo': 'evento', 'id': 'conjunto'}}
+                     for x in c.actuales(n) if x['fuente'] != 'rfea']
+        parte = entrada('rfea', '69226', nombre=fuentes[0][2], lugar={'nombre': 'Ourense (i)'}, **datos)['eventos'][0]
+        with patch.object(c, 'separaciones', return_value=previo):
+            self.assertEqual(c.decidir('rfea', parte, conocidos)['estado'], 'automatica')
+        self.assertEqual(c.decidir('rfea', parte, conocidos)['estado'], 'nueva')
+
     def test_revision_de_san_martino_acredita_identidad_no_alias_de_sede_ni_fecha(self):
         a = {**entrada('fga', '113279', lugar={'nombre': 'Ourense'})['eventos'][0], 'fuente': 'fga'}
         b = {**entrada('rfea', '69339', lugar={'nombre': 'San Martiño'})['eventos'][0], 'fuente': 'rfea'}

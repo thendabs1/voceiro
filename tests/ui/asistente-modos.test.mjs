@@ -7,6 +7,7 @@ import { compilarTemas, temasQueCasan } from '../../shared/busqueda/temas.js';
 import { palabrasDe } from '../../shared/busqueda/texto.js';
 import { fusionarModos } from '../../shared/sync/fusion.js';
 import { tokenizeQuery } from '../../shared/parser.js';
+import { traducir } from '../../front/idiomas/index.js';
 
 const codigo = leerAplicacion();
 const copia = v => JSON.parse(JSON.stringify(v));
@@ -101,10 +102,14 @@ test('la prueba usa los datos propios cargados e ignora la prensa de una consult
     { dominio: 'a.es', grupo: 'Economía', titular: 'Sube la bolsa', _capas: new Set(['base']) },
     { dominio: 'b.es', grupo: 'Nacional', titular: 'Vivienda nacional', _capas: new Set(['base']) },
   ];
+  ctx.t = (k, v) => traducir('es', k, v);
+  runInNewContext(codigo.match(/^const tn = .*$/m)[0], ctx);
   cargar(ctx, 'pintarPruebaAsistente');
   ctx.pintarPruebaAsistente();
   assert.match(elementos['#as-preview'].innerHTML, /Nueva vivienda/);
   assert.doesNotMatch(elementos['#as-preview'].innerHTML, /externa|bolsa|nacional/);
+  assert.equal(elementos['#as-preview-count'].textContent,
+    '1 coincidencia entre 3 titulares propios ya cargados. Se muestran hasta ocho ejemplos.');
 });
 
 test('feed y vista Temas respetan las fuentes de la regla y los modos anteriores conservan la suma', () => {
