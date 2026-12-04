@@ -294,15 +294,18 @@
   .as-campo textarea{ min-height:120px; }
   .as-acciones{ display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:12px; }
   .as-acciones button{ font-size:.85em; }
-  .as-grupo{ border:1px solid var(--border); border-radius:8px; margin:8px 0; padding:0 10px; }
-  .as-grupo > summary{ cursor:pointer; padding:10px 0; font-size:.85em; font-weight:600; }
-  .as-grupo-elegir{ display:flex; align-items:center; gap:8px; padding:8px 0; font-size:.8em; }
-  .as-medio{ display:flex; align-items:center; justify-content:space-between; gap:10px;
-    padding:8px 0; border-top:1px solid var(--border); font-size:.8em; }
-  .as-medio > span{ flex:1; min-width:0; overflow-wrap:anywhere; }
-  .as-medio small, .as-preview small{ display:block; color:var(--muted); margin-top:3px; }
-  .as-medio select{ max-width:48%; background:var(--bg); color:var(--fg); border:1px solid var(--btn-border);
-    border-radius:5px; padding:6px; font:inherit; }
+  .as-preview small{ display:block; color:var(--muted); margin-top:3px; }
+  /* Paso Fuentes: el árbol (16-fuentes.js) es largo; resumen, error y botones
+     quedan fijos al pie, y el buscador arriba (.fu-buscar). La sombra tapa el
+     relleno del cuerpo que queda debajo al quedarse fijo. */
+  #asistente-modo.as-paso-fuentes .as-pie{ position:sticky; bottom:0; z-index:3; padding:4px 0 8px;
+    background:var(--bg); border-top:1px solid var(--border); box-shadow:0 20px 0 var(--bg); }
+  #asistente-modo.as-paso-fuentes .as-acciones{ margin-top:4px; }
+  /* Que el foco con Tab no quede debajo del buscador ni del pie. */
+  .panel-ajustes[data-ruta="asistente"] .aj-cuerpo:has(.as-paso-fuentes){ scroll-padding:4em 0 6.5em; }
+  .as-resumen{ display:flex; gap:8px; margin:0; font-size:.75em; color:var(--muted); }
+  #as-resumen-sel{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg); }
+  #as-resumen-n{ flex:none; white-space:nowrap; }
   .as-ayuda{ margin:16px 0; font-size:.85em; }
   .as-ayuda summary{ cursor:pointer; color:var(--accent); margin-bottom:8px; }
   .as-ayuda li{ margin-bottom:8px; }
@@ -311,10 +314,6 @@
   .as-preview{ list-style:none; padding:0; }
   .as-preview li{ border-top:1px solid var(--border); padding:10px 0; font-size:.85em; line-height:1.5; }
   #as-seleccion-resumen p{ margin:4px 0; }
-  @container ajustes (max-width: 400px){
-    .as-medio{ flex-wrap:wrap; }
-    .as-medio select{ max-width:100%; width:100%; }
-  }
 
   /* ═══ Destino inline (➕ / 🚫 sin modo activo) ═══ */
   .destino-inline{
