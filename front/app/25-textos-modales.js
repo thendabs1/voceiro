@@ -51,6 +51,9 @@ function aplicarTextos(){
   $('#btn-deportes').setAttribute('aria-label', t('calDeportesTitulo'));
   $('#btn-estadisticas').setAttribute('aria-label', t('estTitulo'));
   cab('#btn-acces', '<span class="cab-aa" aria-hidden="true">Aa</span>', 'ajLectura');
+  // La marca recarga (F5), como el logotipo de cualquier web.
+  $('#btn-recargar').title = `${t('estActualizar')} (F5)`;
+  $('#btn-recargar').setAttribute('aria-label', `Voceiro · ${t('estActualizar')}`);
   cab('#btn-pendientes', ico('bookmark'), 'btnPendientes');
   $('#btn-pendientes').insertAdjacentHTML('beforeend', '<span class="pend-count" data-count="0">0</span>');
 
@@ -77,7 +80,9 @@ function aplicarTextos(){
 
   // Modos
   $('#cfg-modos-hint').textContent = t('cfgModosHint');
-  // Accesos del buscador
+  // Accesos del buscador: una ★, «lo que sigo». El trofeo de la cabecera
+  // abre la vista general de Deportes; dos iguales no se distinguirían.
+  $('#buscar-accesos').innerHTML = ico('star');
   $('#buscar-accesos').setAttribute('aria-label', t('accAbrir'));
   $('#buscar-accesos').title = t('accAbrir');
   // Asistentes
@@ -195,6 +200,8 @@ function aplicarTextos(){
   $('#cfg-help-lbl').textContent = t('cfgHelpLbl');
   $('#cfg-help-msg').textContent = t('cfgHelpMsg');
   $('#cfg-help-btn').textContent = t('cfgHelpBtn');
+  $('#aj-buscar-tit').textContent = t('fltBuscarBoton');
+  $('#aj-buscar-ej').textContent = t('ajBuscarEj');
   $('#aj-atajos-tit').textContent = t('ajAtajosTit');
   $('#aj-atajos').innerHTML = t('ajAtajos').split('\n').map(l => {
     const [tecla, txt] = l.split('|');

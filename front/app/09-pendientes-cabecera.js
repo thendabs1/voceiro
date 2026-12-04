@@ -40,9 +40,12 @@ function refrescarBotonesGuardar(){
 // se queda como esté).
 const SUBIR_CAB = 60;
 // Se mueven los controles, sin duplicar estados ni manejadores de eventos.
+// El pase y el ojo van siempre en el menú; por debajo de 900 px de columna,
+// también la información, Estadísticas y los ajustes.
 function wireMenuCabecera(barra){
   const menu = document.getElementById('cab-menu');
   const panel = document.getElementById('cab-menu-panel');
+  const siempre = new Set(document.querySelectorAll('#cab-feed-home > button'));
   const destinos = [
     [document.querySelector('header .meta'), document.getElementById('cab-meta-home')],
     [document.getElementById('btn-estadisticas'), document.getElementById('cab-est-home')],
@@ -56,12 +59,11 @@ function wireMenuCabecera(barra){
     compacto = siguiente;
     const foco = document.activeElement;
     const estabaEnMenu = menu.contains(foco);
-    for (const [el, origen] of destinos) (compacto ? panel : origen).append(el);
-    menu.open = compacto && destinos.some(([el]) => el.contains(foco));
-    if (menu.open || (!compacto && estabaEnMenu)) {
-      (foco === menu.querySelector('summary') ? document.getElementById('btn-recargar') : foco)
-        .focus({ preventScroll: true });
-    }
+    const enMenu = el => compacto || siempre.has(el);
+    for (const [el, origen] of destinos) (enMenu(el) ? panel : origen).append(el);
+    menu.open = destinos.some(([el]) => enMenu(el) && el.contains(foco));
+    // El ⋯ se ve en todos los anchos: el foco se queda donde estaba.
+    if (menu.open || (!compacto && estabaEnMenu)) foco.focus({ preventScroll: true });
   }).observe(barra);
   const cerrar = () => { menu.open = false; };
   menu.addEventListener('toggle', () => {

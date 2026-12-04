@@ -61,9 +61,10 @@ control de temporadas y trabajo pendiente.
 
 El [contrato de modos](ASISTENTE-MODOS.md) describe las reglas y la prueba
 del asistente. El feed usa una franja superior con marca, actualización,
-contador, tiempo y estadísticas. El nombre de la vista recarga y su flecha
-abre los modos; Guardadas está a la izquierda del buscador. Por debajo de
-900 px de columna, el menú ⋯ reúne información y controles secundarios,
+contador, tiempo y estadísticas. La marca recarga; el nombre de la vista y
+su flecha son un solo botón que abre los modos. Guardadas está a la
+izquierda del buscador. El menú ⋯ lleva siempre el pase y el ojo; por debajo
+de 900 px de columna reúne también información y controles secundarios,
 conservando sus estados. El total del archivo está en Estadísticas.
 
 ## Panel de estadísticas

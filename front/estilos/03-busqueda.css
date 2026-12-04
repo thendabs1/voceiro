@@ -18,7 +18,7 @@
 }
 .filtros-row{
   display: grid;
-  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   padding-bottom: 10px;
@@ -82,6 +82,11 @@
   .filtros-wrap.busqueda-abierta .filtro-buscar-wrap{ display:block; }
   .filtros-wrap.busqueda-abierta #btn-buscar .ico-buscar{ display:none; }
   .filtros-wrap.busqueda-abierta #btn-buscar .ico-volver{ display:inline; }
+  /* Plegada con texto, la búsqueda sigue filtrando: la lupa lo dice. */
+  .filtros-wrap:not(.busqueda-abierta):has(#buscar-clear:not([hidden])) #btn-buscar{ position:relative; color:var(--accent); border-color:var(--accent); }
+  .filtros-wrap:not(.busqueda-abierta):has(#buscar-clear:not([hidden])) #btn-buscar::after{
+    content:""; position:absolute; top:7px; right:7px; width:8px; height:8px; border-radius:50%; background:var(--accent);
+  }
   .filtros-panel{ margin:auto 0 0; width:100%; max-width:none; max-height:85dvh; border-radius:16px 16px 0 0; padding:16px 16px max(16px, env(safe-area-inset-bottom)); }
 }
 .filtros{

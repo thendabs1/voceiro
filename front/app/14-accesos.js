@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   ACCESOS DEL BUSCADOR (▾ al final de la barra, como las opciones de Gmail)
+   ACCESOS DEL BUSCADOR (★ al final de la barra: lo que sigo)
    Lanzador corto: lo que sigo y el camino a la vista general de deportes.
    Cada acceso escribe su orden en la barra y la aplica (modelo GitHub: el
    filtro activo se ve y se aprende). El botón Agenda no escribe; el de Deportes

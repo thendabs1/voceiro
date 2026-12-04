@@ -486,7 +486,9 @@ function pintarBotonTiempo(){
   if (nivel) b.dataset.nivel = nivel;
   else delete b.dataset.nivel;
   const etiqueta = t('ajTiempoTit') + (nivel ? ` · ${t('avisoNivel' + nivel)}: ${graves.map(x => x.s.nombre).join(', ')}` : '');
-  b.innerHTML = ico('sun');
+  // Icono de tiempo y su nombre (en móvil, solo el icono): un sol suelto
+  // junto a «Aa» se leía como el cambio de tema claro/oscuro.
+  b.innerHTML = ico('cloud-sun') + `<span class="cab-txt">${escapeHtml(t('ajTiempoTit'))}</span>`;
   b.title = etiqueta;
   b.setAttribute('aria-label', etiqueta);
   b.setAttribute('aria-pressed', String(RX_HAY_TIEMPO.test(partirConsulta($('#buscar')?.value || '').antes)));

@@ -26,20 +26,24 @@ function escenario(){
   const ids = Object.fromEntries(['cab-menu', 'cab-menu-panel', 'cab-meta-home', 'cab-est-home',
     'cab-feed-home', 'btn-estadisticas', 'btn-recargar'].map(id => [id, new Elemento()]));
   const resumen = new Elemento(), meta = new Elemento(), barra = new Elemento();
+  // Pase y ojo (siempre en el menú) y Aa y ajustes (en su sitio en ancho).
   const controles = [new Elemento(), new Elemento()];
+  const ajustes = [new Elemento(), new Elemento()];
+  ids['cab-ajustes-home'] = new Elemento();
   ids['cab-menu'].append(resumen); ids['cab-menu'].append(ids['cab-menu-panel']);
   ids['cab-meta-home'].append(meta); ids['cab-est-home'].append(ids['btn-estadisticas']);
   controles.forEach(el => ids['cab-feed-home'].append(el));
+  ajustes.forEach(el => ids['cab-ajustes-home'].append(el));
   document = new Elemento(); document.activeElement = new Elemento();
   document.getElementById = id => ids[id];
   document.querySelector = () => meta;
-  document.querySelectorAll = () => controles;
+  document.querySelectorAll = sel => (sel.includes('cab-ajustes-home') ? [...controles, ...ajustes] : controles);
   let resize;
   runInNewContext(codigo + '\nwireMenuCabecera(barra);', {
     document, barra, queueMicrotask,
     ResizeObserver: class { constructor(fn){ resize = fn; } observe(){} },
   });
-  return { ids, resumen, meta, controles, document,
+  return { ids, resumen, meta, controles, ajustes, document,
     ancho: width => resize([{ contentRect: { width } }]),
     menu: ids['cab-menu'], panel: ids['cab-menu-panel'] };
 }
@@ -48,14 +52,28 @@ test('la columna estrecha lleva los mismos controles al menú y conserva su foco
   const s = escenario();
   s.ancho(700);
   assert.equal(s.panel.contains(s.meta), true);
-  for (const el of s.controles) assert.equal(s.panel.contains(el), true);
-  s.document.activeElement = s.controles[0];
+  for (const el of [...s.controles, ...s.ajustes]) assert.equal(s.panel.contains(el), true);
+  s.document.activeElement = s.ajustes[0];
   s.menu.open = true;
   s.ancho(1100);
   assert.equal(s.ids['cab-meta-home'].contains(s.meta), true);
-  for (const el of s.controles) assert.equal(s.ids['cab-feed-home'].contains(el), true);
-  assert.equal(s.document.activeElement, s.controles[0]);
+  for (const el of s.ajustes) assert.equal(s.ids['cab-ajustes-home'].contains(el), true);
+  assert.equal(s.document.activeElement, s.ajustes[0]);
   assert.equal(s.menu.open, false);
+});
+
+test('el pase y el ojo van siempre en el menú, también en ancho', () => {
+  const s = escenario();
+  s.ancho(1100);
+  for (const el of s.controles) assert.equal(s.panel.contains(el), true);
+  for (const el of s.ajustes) assert.equal(s.ids['cab-ajustes-home'].contains(el), true);
+  assert.equal(s.panel.contains(s.meta), false);
+  // Al estrechar con el foco en uno de ellos, el menú sigue abierto y el foco no se mueve.
+  s.document.activeElement = s.controles[1];
+  s.menu.open = true;
+  s.ancho(700);
+  assert.equal(s.menu.open, true);
+  assert.equal(s.document.activeElement, s.controles[1]);
 });
 
 test('pasar del resumen a una opción no cierra el menú antes de poder pulsarla', async () => {
