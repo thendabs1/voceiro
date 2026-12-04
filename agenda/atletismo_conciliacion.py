@@ -50,7 +50,10 @@ def pendientes(n, separar=False):
     salida = []
     for revision in coincidencias.revisiones_identidad():
         citadas = [refs.get((f, str(i))) for f, i in revision['referencias'].items()]
-        if all(citadas) and len({nucleo.clave(r['destino']) for r in citadas}) > 1:
+        # Una contradicha también, aunque le falten referencias: `main` avisa en cada
+        # pasada hasta que se corrija el registro.
+        if contradicha(revision, n) or (all(citadas)
+                                        and len({nucleo.clave(r['destino']) for r in citadas}) > 1):
             salida.append(revision['id'])
     return salida
 
@@ -139,8 +142,12 @@ def conciliar(anterior, revisiones=None):
                     elegida['temas'].append(tema)
             for idioma, nombre in entidad['nombres'].items():
                 elegida['nombres'].setdefault(idioma, nombre)
+        # Para no separar después a medias: las evidencias de la absorbida no bastan,
+        # porque la compactación las poda.
+        suyas = {nucleo.clave(d): sorted([r['proveedor'], r['id_externo']] for r in todas if r['destino'] == d)
+                 for d in absorbidos}
         elegida.setdefault('conciliaciones', []).append({
-            'revision': deepcopy(revision), 'anteriores': absorbidos})
+            'revision': deepcopy(revision), 'anteriores': absorbidos, 'referencias': suyas})
         for r in refs:
             r['destino'] = deepcopy(conservar)
         for i, r in list(n['relaciones'].items()):
@@ -198,10 +205,18 @@ def separar(anterior, revisiones=None):
         # Solo vuelve una referencia, y `conciliada_en` desaparece con ella. Si la entidad
         # absorbida tenía otra al conciliarse, o la citada se renumeró, esa quedaría unida
         # a la cita equivocada sin que otra entrada pudiera moverla: se resuelve a mano.
-        suyas = {n['observaciones'][i]['referencia'] for i in destino['evidencias'] if i in n['observaciones']}
-        alias = renumeradas(n, *clave) - {clave[1]}
-        if any(x['destino'] == desde and x['id'] != r['id']
-               and (x['id'] in suyas or (x['proveedor'] == clave[0] and x['id_externo'] in alias))
+        # Las conciliaciones anteriores no guardaron sus referencias: ante la duda, todas
+        # las citadas salvo la conservada.
+        previas = [x for x in origen.get('conciliaciones', []) if hasta in x.get('anteriores', [])]
+        if not previas:
+            raise ValueError('Separación sin la entidad absorbida revisada: ' + s['id'])
+        if 'referencias' in previas[-1]:
+            suyas = {tuple(x) for x in previas[-1]['referencias'].get(nucleo.clave(hasta), [])}
+        else:
+            revision = previas[-1]['revision']
+            suyas = {(f, str(i)) for f, i in revision['referencias'].items() if f != revision['conservar']}
+        suyas = {(f, a) for f, i in suyas | {clave} for a in renumeradas(n, f, i)}
+        if any(x['destino'] == desde and x['id'] != r['id'] and (x['proveedor'], x['id_externo']) in suyas
                for x in n['referencias'].values()):
             raise ValueError('Separación parcial: la cita absorbida tiene más referencias: ' + s['id'])
         if not any(x['destino'] == desde and x['id'] != r['id'] for x in n['referencias'].values()):
