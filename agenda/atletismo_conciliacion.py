@@ -55,13 +55,21 @@ def pendientes(n, separar=False):
     return salida
 
 
-def contradicha(revision):
+def contradicha(revision, n=None):
     """Separación que aparta dos referencias de la conciliación: aplicarlas seguidas
-    uniría y separaría la misma cita en cada pasada."""
+    uniría y separaría la misma cita en cada pasada.
+
+    Con el núcleo, también por otro ID de una cita renumerada (según sus ausencias).
+    """
+    def alias(f, i):
+        return renumeradas(n, f, str(i)) if n else {str(i)}
+
     for (fa, ia), (fb, ib) in combinations(revision['referencias'].items(), 2):
-        if s := coincidencias.relacion_revisada({'fuente': fa, 'id': str(ia), 'metadatos': {}},
-                                                {'fuente': fb, 'id': str(ib), 'metadatos': {}}):
-            return s
+        for xa in alias(fa, ia):
+            for xb in alias(fb, ib):
+                if s := coincidencias.relacion_revisada({'fuente': fa, 'id': xa, 'metadatos': {}},
+                                                        {'fuente': fb, 'id': xb, 'metadatos': {}}):
+                    return s
     return None
 
 
@@ -77,8 +85,10 @@ def conciliar(anterior, revisiones=None):
     nucleo.validar(anterior)
     n, informe = deepcopy(anterior), []
     for revision in coincidencias.revisiones_identidad() if revisiones is None else revisiones:
-        if s := contradicha(revision):
-            raise ValueError(f"Conciliación {revision['id']} contradicha por la separación {s['id']}")
+        if s := contradicha(revision, n):
+            # Se salta sin bloquear las demás; `main` falla al final para que se vea.
+            informe.append({'revision': revision['id'], 'estado': 'contradicha', 'separacion': s['id']})
+            continue
         claves = {(f, str(i)) for f, i in revision['referencias'].items()}
         refs = [r for r in n['referencias'].values()
                 if r['tipo_externo'] == 'competicion' and r['contexto'] == {}
@@ -181,6 +191,15 @@ def separar(anterior, revisiones=None):
         origen, destino = n['entidades'].get(nucleo.clave(desde)), n['entidades'].get(nucleo.clave(hasta))
         if not origen or not destino or destino.get('conciliada_en') != desde:
             raise ValueError('Separación sin la entidad absorbida revisada: ' + s['id'])
+        # Solo vuelve una referencia, y `conciliada_en` desaparece con ella. Si la entidad
+        # absorbida tenía otra al conciliarse, o la citada se renumeró, esa quedaría unida
+        # a la cita equivocada sin que otra entrada pudiera moverla: se resuelve a mano.
+        suyas = {n['observaciones'][i]['referencia'] for i in destino['evidencias'] if i in n['observaciones']}
+        alias = renumeradas(n, *clave) - {clave[1]}
+        if any(x['destino'] == desde and x['id'] != r['id']
+               and (x['id'] in suyas or (x['proveedor'] == clave[0] and x['id_externo'] in alias))
+               for x in n['referencias'].values()):
+            raise ValueError('Separación parcial: la cita absorbida tiene más referencias: ' + s['id'])
         if not any(x['destino'] == desde and x['id'] != r['id'] for x in n['referencias'].values()):
             raise ValueError('Separación que dejaría la cita sin referencias: ' + s['id'])
         propias = {i for i, o in n['observaciones'].items() if o['referencia'] == r['id']}
@@ -222,8 +241,12 @@ def main(argv=None):
     ap.add_argument('--informe', help='Informe JSON (obligatorio con --nucleo)')
     ap.add_argument('--simular', action='store_true', help='Con --turso: informar sin escribir')
     ap.add_argument('--separar', action='store_true', help='Aplicar las separaciones revisadas')
+    ap.add_argument('--registro', action='store_true',
+                    help='Con --turso: separaciones y después conciliaciones pendientes, como la pasada')
     args = ap.parse_args(argv)
-    operacion = separar if args.separar else conciliar
+    if args.registro and (args.separar or not args.turso):
+        ap.error('--registro solo se usa con --turso y sin --separar')
+    operaciones = [separar, conciliar] if args.registro else [separar if args.separar else conciliar]
     if args.turso:
         if args.salida:
             ap.error('--salida solo se usa con --nucleo')
@@ -232,26 +255,39 @@ def main(argv=None):
         calendario = remoto.cargar()
         if not calendario or 'nucleo' not in calendario:
             raise ValueError('Turso sin núcleo que conciliar')
-        if not pendientes(calendario['nucleo'], args.separar):
+        n, informe = calendario['nucleo'], []
+        for operacion in operaciones:
+            # Sin nada pendiente no se copia ni valida el núcleo.
+            if pendientes(n, operacion is separar):
+                n, parte = operacion(n)
+                informe += parte
+        if not informe:
             print(json.dumps({'simulado': args.simular, 'pendientes': []}, ensure_ascii=False))
             return
-        n, informe = operacion(calendario['nucleo'])
         if not args.simular and any(r['estado'] in ('conciliada', 'separada') for r in informe):
             # Otro escritor entre la carga y el guardado hace fallar la guardia.
             remoto.guardar({**calendario, 'nucleo': n}, solo_nucleo=True)
         if args.informe:
             Path(args.informe).write_text(json.dumps(informe, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         print(json.dumps({'simulado': args.simular, 'conciliaciones': informe}, ensure_ascii=False))
+        avisar(informe)
         return
     if args.simular or not args.salida or not args.informe:
         ap.error('--nucleo requiere --salida e --informe, sin --simular')
     rutas = [Path(p).resolve() for p in (args.nucleo, args.salida, args.informe)]
     if len(set(rutas)) != 3:
         ap.error('Entrada, salida e informe deben ser archivos distintos')
-    n, informe = operacion(json.loads(rutas[0].read_text(encoding='utf-8')))
+    n, informe = operaciones[0](json.loads(rutas[0].read_text(encoding='utf-8')))
     for ruta, datos in ((rutas[1], n), (rutas[2], informe)):
         ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(informe, ensure_ascii=False))
+    avisar(informe)
+
+
+def avisar(informe):
+    """Lo independiente ya se aplicó; el fallo hace visible la contradicción a la vigilancia."""
+    if contradichas := [r['revision'] for r in informe if r['estado'] == 'contradicha']:
+        raise ValueError('Conciliaciones contradichas por una separación: ' + ', '.join(contradichas))
 
 
 if __name__ == '__main__':

@@ -367,11 +367,13 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
 - `atletismo-conciliaciones.json`: pares revisados con evidencia y la fuente
   cuyo ID se conserva. En una importación nueva comparten identidad; si ya
   hay dos guardadas, `atletismo_conciliacion --turso` las une con la guardia
-  de revisión. La pasada lo ejecuta tras la recogida de atletismo, primero con
-  `--separar`: fusionar la entrada en el registro basta. A mano solo hace
-  falta para ver antes el resultado (`--simular`, o `--nucleo` sobre una copia
-  local). Sin nada pendiente no copia ni valida el núcleo, y una conciliación
-  que contradiga una separación se rechaza. Solo principales sin sesiones,
+  de revisión. La pasada lo ejecuta tras la recogida de atletismo (`--registro`:
+  separaciones y después conciliaciones, en un solo paso vigilado): fusionar la
+  entrada en el registro basta. A mano solo hace falta para ver antes el
+  resultado (`--simular`, o `--nucleo` sobre una copia local). Sin nada
+  pendiente no copia ni valida el núcleo. Una conciliación que contradiga una
+  separación (también por un ID renumerado) se salta, se aplican las demás y el
+  paso falla para que la vigilancia lo vea. Solo principales sin sesiones,
   resultados ni políticas afectados; documentos y observaciones intactos. Los otros IDs de una cita
   renumerada (según sus ausencias) solo se admiten en la identidad conservada;
   citar el primero, que es el estable. La entidad absorbida se
@@ -385,6 +387,10 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
   `--turso [--simular]` o `--nucleo`). Mueven referencia, evidencias y
   pertenencia y no tocan observaciones. El almacén solo lo acepta con la entrada
   registrada, y una cosecha posterior no lo deshace: la referencia ya tiene destino.
+  Devuelve una sola referencia: si la entidad absorbida tenía otra al
+  conciliarse, o la citada se renumeró, la separación se rechaza antes de
+  escribir (dejaría la otra en la cita equivocada sin poder moverla después) y
+  se resuelve a mano.
   La relación entre conjunto y parte (`contiene`, `contenida_en`) queda en el
   registro, evita el issue del par y que `decidir` lo vuelva a unir (también con lo
   conciliado con esa otra cita); no va al grafo porque un `es_parte_de` entre
