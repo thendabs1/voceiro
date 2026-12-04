@@ -392,10 +392,11 @@ class Coincidencias(unittest.TestCase):
         with patch.object(c, 'separaciones', return_value=previo):
             for f, i, nombre, sede in fuentes:
                 n = atletismo.importar(n, entrada(f, i, nombre=nombre, lugar={'nombre': sede}, **datos), AHORA)
-            self.assertEqual(len(c.incidencias(n)), 5)
-        pares = {tuple(sorted((e['fuente'], e['id']) for e in x['citas'])) for x in c.incidencias(n)}
-        # Solo queda FCA frente a FGA, que es la misma cita y se resuelve conciliando.
-        self.assertEqual(pares, {(('fca', '87404'), ('fga', '128915'))})
+            self.assertEqual(len(c.incidencias(n)), 4)
+        # FCA y FGA son la misma cita, conciliada en el registro: se unen al importar.
+        destinos = {(r['proveedor'], r['id_externo']): r['destino'] for r in n['referencias'].values()}
+        self.assertEqual(destinos[('fca', '87404')], destinos[('fga', '128915')])
+        self.assertEqual(c.incidencias(n), [])
         # Con el conjunto ya guardado, una parte nueva de RFEA se uniría sola (FGA da 0,93).
         conocidos = [{**x, 'destino': {'tipo': 'evento', 'id': 'conjunto'}}
                      for x in c.actuales(n) if x['fuente'] != 'rfea']
