@@ -159,6 +159,107 @@ class Conciliacion(unittest.TestCase):
         self.assertEqual(opciones, {'solo_nucleo': True})
         self.assertEqual(calendario['version'], 1)
         self.assertEqual(c.incidencias(calendario['nucleo']), [])
+
+    def test_la_pasada_sin_nada_pendiente_no_copia_ni_guarda(self):
+        anterior, _, _ = self.anteriores()
+        self.assertEqual(conciliacion.pendientes(anterior), ['san-martino-2026'])
+        conciliada, _ = conciliacion.conciliar(anterior)
+        self.assertEqual(conciliacion.pendientes(conciliada), [])
+
+        class Remoto:
+            guardados = []
+
+            def cargar(self):
+                return {'version': 1, 'nucleo': deepcopy(conciliada)}
+
+            def guardar(self, calendario, **opciones):
+                self.guardados.append(calendario)
+
+        for argumentos in (['--turso'], ['--turso', '--separar'], ['--turso', '--registro']):
+            with patch('agenda.turso.abrir', return_value=Remoto()), \
+                    patch.object(conciliacion, 'conciliar') as conciliar, \
+                    patch.object(conciliacion, 'separar') as separar:
+                conciliacion.main(argumentos)
+            conciliar.assert_not_called()
+            separar.assert_not_called()
+        self.assertEqual(Remoto.guardados, [])
+
+    def test_una_conciliacion_contradicha_se_salta_sin_bloquear_las_demas(self):
+        anterior, _, _ = self.anteriores()
+        with patch.object(c, 'revisiones_identidad', return_value=[]):
+            for f, i, nombre in (('fca', '500', 'Cros de Lugo'), ('wa', '600', 'Lugo Cross Country')):
+                anterior = atletismo.importar(anterior, entrada(f, i, nombre=nombre, lugar={'nombre': 'Lugo'}), AHORA)
+        revision = {'id': 'prueba', 'referencias': {'fga': '113279', 'rfea': '69339'}, 'conservar': 'fga',
+                    'revision': {'fecha': '2026-11-02', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        otra = {**revision, 'id': 'otra', 'referencias': {'fca': '500', 'wa': '600'}, 'conservar': 'fca'}
+        separa = {'id': 'separa', 'referencia': {'fuente': 'rfea', 'id': '69339'}, 'contiene': [['fga', '113279']],
+                  'revision': {'fecha': '2026-11-04', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        with patch.object(c, 'separaciones', return_value=[separa]):
+            n, informe = conciliacion.conciliar(anterior, [revision, otra])
+            self.assertEqual([(r['revision'], r['estado']) for r in informe],
+                             [('prueba', 'contradicha'), ('otra', 'conciliada')])
+
+            # La pasada guarda lo independiente y falla al final para que la vigilancia lo vea.
+            class Remoto:
+                guardados = []
+
+                def cargar(self):
+                    return {'version': 1, 'nucleo': deepcopy(anterior)}
+
+                def guardar(self, calendario, **opciones):
+                    self.guardados.append(calendario)
+
+            with patch.object(c, 'revisiones_identidad', return_value=[revision, otra]), \
+                    patch('agenda.turso.abrir', return_value=Remoto()):
+                with self.assertRaisesRegex(ValueError, 'contradichas por una separación: prueba'):
+                    conciliacion.main(['--turso', '--registro'])
+        self.assertEqual(len(Remoto.guardados), 1)
+
+    def test_la_contradiccion_se_ve_tambien_por_un_id_renumerado(self):
+        # FGA renumeró 113279 como 999; la conciliación cita el nuevo y la separación, el estable.
+        revision = {'id': 'prueba', 'referencias': {'fga': '999', 'rfea': '69339'}, 'conservar': 'fga',
+                    'revision': {'fecha': '2026-11-02', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        separa = {'id': 'separa', 'referencia': {'fuente': 'rfea', 'id': '69339'}, 'contiene': [['fga', '113279']],
+                  'revision': {'fecha': '2026-11-04', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        n = {'fuentes': {'fga': {'ausencias': {'ids': {'113279': {'detalle': {'renumerada_como': '999'}}}}}}}
+        with patch.object(c, 'separaciones', return_value=[separa]):
+            self.assertIsNone(conciliacion.contradicha(revision))
+            self.assertEqual(conciliacion.contradicha(revision, n), separa)
+
+    def test_una_contradicha_sin_sus_referencias_avisa_en_cada_pasada(self):
+        anterior, _, _ = self.anteriores()
+        with patch.object(c, 'revisiones_identidad', return_value=[]):
+            for f, i, nombre in (('fca', '500', 'Cros de Lugo'), ('wa', '600', 'Lugo Cross Country')):
+                anterior = atletismo.importar(anterior, entrada(f, i, nombre=nombre, lugar={'nombre': 'Lugo'}), AHORA)
+        # Sin sus referencias no cambiaría nada; solo `otra` cambia algo.
+        revision = {'id': 'prueba', 'referencias': {'fga': '1', 'rfea': '2'}, 'conservar': 'fga',
+                    'revision': {'fecha': '2026-11-02', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        otra = {**revision, 'id': 'otra', 'referencias': {'fca': '500', 'wa': '600'}, 'conservar': 'fca'}
+        separa = {'id': 'separa', 'referencia': {'fuente': 'rfea', 'id': '2'}, 'contiene': [['fga', '1']],
+                  'revision': {'fecha': '2026-11-04', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+
+        class Remoto:
+            calendario, guardados = {'version': 1, 'nucleo': deepcopy(anterior)}, 0
+
+            def cargar(self):
+                return deepcopy(self.calendario)
+
+            def guardar(self, calendario, **opciones):
+                Remoto.calendario, Remoto.guardados = calendario, Remoto.guardados + 1
+
+        with patch.object(c, 'revisiones_identidad', return_value=[revision, otra]), \
+                patch.object(c, 'separaciones', return_value=[separa]), \
+                patch('agenda.turso.abrir', return_value=Remoto()):
+            # La segunda pasada ya no tiene nada que unir, pero sigue fallando hasta corregir el registro.
+            for pendientes in (['prueba', 'otra'], ['prueba']):
+                self.assertEqual(conciliacion.pendientes(Remoto.calendario['nucleo']), pendientes)
+                with self.assertRaisesRegex(ValueError, 'contradichas por una separación: prueba'):
+                    conciliacion.main(['--turso', '--registro'])
+        self.assertEqual(Remoto.guardados, 1)
+
+    def test_el_registro_no_une_lo_que_separa(self):
+        # La pasada aplica los dos registros seguidos: una contradicción uniría y separaría siempre.
+        self.assertEqual([r['id'] for r in c.revisiones_identidad() if conciliacion.contradicha(r)], [])
         with self.assertRaises(SystemExit):
             conciliacion.main(['--turso', '--salida', 'x.json'])
 
@@ -237,6 +338,48 @@ class Separacion(unittest.TestCase):
         with patch.object(nucleo, 'validar'):
             with self.assertRaisesRegex(ValueError, 'sin referencias'):
                 conciliacion.separar(n, [s])
+
+    def test_no_separa_a_medias_una_cita_absorbida_con_mas_referencias(self):
+        # RFEA y WA compartían identidad; una conciliación equivocada la absorbió en FCA.
+        with patch.object(c, 'revisiones_identidad', return_value=[]):
+            n = None
+            for f, i, nombre, sede in (('rfea', '1', 'Cross Internacional de Prueba', 'Lugo'),
+                                       ('wa', '2', 'Cross Internacional de Prueba', 'Lugo (ESP)'),
+                                       ('fca', '3', 'Cros de Lugo', 'Lugo')):
+                n = atletismo.importar(n, entrada(f, i, nombre=nombre, lugar={'nombre': sede}, url=None), AHORA)
+        self.assertEqual(self.destino(n, 'rfea', '1'), self.destino(n, 'wa', '2'))
+        absorbida = self.destino(n, 'rfea', '1')
+        revision = {'id': 'mala', 'referencias': {'fca': '3', 'rfea': '1', 'wa': '2'}, 'conservar': 'fca',
+                    'revision': {'fecha': '2026-12-04', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        n, _ = conciliacion.conciliar(n, [revision])
+        s = {'id': 'deshacer', 'referencia': {'fuente': 'rfea', 'id': '1'}, 'desde': self.destino(n, 'fca', '3'),
+             'hasta': absorbida, 'contiene': [['fca', '3']],
+             'revision': {'fecha': '2026-12-04', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        # La compactación poda las evidencias de la absorbida, y las conciliaciones
+        # anteriores no guardaron sus referencias: tampoco así se separa a medias.
+        podada = deepcopy(n)
+        podada['entidades'][nucleo.clave({'tipo': 'evento', 'id': absorbida})]['evidencias'] = []
+        antigua = deepcopy(podada)
+        for x in antigua['entidades'][nucleo.clave({'tipo': 'evento', 'id': s['desde']})]['conciliaciones']:
+            del x['referencias']
+        for caso in (n, podada, antigua):
+            with patch.object(nucleo, 'validar'), self.assertRaisesRegex(ValueError, 'Separación parcial'):
+                conciliacion.separar(caso, [s])
+
+    def test_una_conciliacion_antigua_de_dos_referencias_se_separa(self):
+        # Castro y Nassos: sin referencias guardadas, la única citada además de la conservada.
+        anterior, _, _, s = self.unidas()
+        for x in anterior['entidades'][nucleo.clave({'tipo': 'evento', 'id': s['desde']})]['conciliaciones']:
+            del x['referencias']
+        _, informe = conciliacion.separar(anterior, [s])
+        self.assertEqual(informe[0]['estado'], 'separada')
+
+    def test_solo_queda_pendiente_lo_que_aun_no_se_separo(self):
+        anterior, _, _, s = self.unidas()
+        with patch.object(c, 'separaciones', return_value=[s]):
+            self.assertEqual(conciliacion.pendientes(anterior, separar=True), ['separa'])
+            n, _ = conciliacion.separar(anterior, [s])
+            self.assertEqual(conciliacion.pendientes(n, separar=True), [])
 
     def test_una_relacion_sin_union_previa_no_mueve_nada(self):
         anterior, _, _, s = self.unidas()
