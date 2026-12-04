@@ -75,3 +75,15 @@ test('el ⋯ marca leído como al abrir el titular y desmarca lo leído', () => 
   c.ctx.alternarLeida(NOTICIA);
   assert.deepEqual(c.llamadas, ['desmarcar-local', 'pintar']);
 });
+
+test('al cambiar las pendientes se repinta también el marcador del pase', () => {
+  // «Deshacer» o el lector cambian la lista sin pasar por el botón del pase.
+  const pintados = [];
+  const ctx = {
+    document: { querySelectorAll: () => [] },
+    pintarPase: () => pintados.push('pase'),
+  };
+  runInNewContext(funcion('refrescarBotonesGuardar'), ctx);
+  ctx.refrescarBotonesGuardar();
+  assert.deepEqual(pintados, ['pase']);
+});

@@ -29,6 +29,9 @@ function refrescarBotonesGuardar(){
     const n = ULT_FILTRADAS[parseInt(b.dataset.idx, 10)];
     if (n) pintarBotonGuardar(b, estadoGuardar(n.enlace));
   });
+  // El marcador del pase también: «Deshacer» o el lector cambian la lista
+  // sin pasar por su botón.
+  pintarPase();
 }
 // Al bajar se esconde lo que hay encima de la fila de filtros (en columna
 // estrecha, la cabecera; en ancha, la línea de fecha) y vuelve completo tras
