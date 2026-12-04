@@ -12,12 +12,34 @@ from functools import lru_cache
 import json
 import os
 from pathlib import Path
+import re
 
 from . import atletismo_bloque, atletismo_modalidades, clasificador, nucleo, presencia
 from .clasificacion import cargar_catalogo
 from .tiempos import instante
 from shared.territorios import cargar as cargar_territorios
 from shared.territorios.relacionador import cargar as cargar_relacionador
+
+# Sesiones a la misma hora o sin ella (F2 y F3 en «TBC» solo dan el día): el
+# orden de un fin de semana de motor por su código (shared/calendario/nombres.js),
+# no el del id. Cada serie usa los suyos: F1 con sprint, «Sprint» antes de
+# «Qualifying»; MotoGP, Q1, Q2 y SPR. Las variantes («Qualifying A», «Feature
+# Race 2», «Group A - Qualifying» de F3) van tras su base; los demás códigos
+# (atletismo), detrás.
+ORDEN_SESIONES = {c: i for i, c in enumerate((
+    'FP1', 'FP2', 'FP3', 'Practice', 'PR', 'Q1', 'Q2', 'SPR', 'Sprint Q', 'SS', 'Sprint', 'SR',
+    'Sprint Race', 'Qualifying', 'Qual', 'WUP', 'Race', 'RAC', 'RAC2', 'Feature Race'))}
+
+
+def orden_sesion(tipo):
+    tipo = tipo if isinstance(tipo, str) else ''
+    if tipo in ORDEN_SESIONES:
+        return ORDEN_SESIONES[tipo], ''
+    grupo = re.fullmatch(r'Group (\S+) - (.+)', tipo)
+    base, variante = (grupo[2], grupo[1]) if grupo else tipo.rpartition(' ')[::2]
+    if base in ORDEN_SESIONES:
+        return ORDEN_SESIONES[base], variante
+    return len(ORDEN_SESIONES), ''
 
 
 @lru_cache(maxsize=1)
@@ -362,7 +384,8 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
     for e in eventos:
         if 'programa' in e:
             e['programa'].sort(key=lambda s: (s['programacion']['valor']['cuando']['inicio']['fecha'] or '',
-                s['programacion']['valor']['cuando']['inicio']['hora_local'] or '', s['id']))
+                s['programacion']['valor']['cuando']['inicio']['hora_local'] or '',
+                *orden_sesion((s.get('agenda') or {}).get('tipo_sesion')), s['id']))
     eventos = [e for e in eventos if e['id'] not in sesiones]
     for (k, bloque), _ in selecciones.items():
         if bloque != 'clasificacion' or k not in entidades:
