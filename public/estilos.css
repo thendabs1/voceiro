@@ -128,12 +128,18 @@
     gap: 8px 10px;
     min-height: 44px;
   }
+  /* La marca recarga, como el logotipo de cualquier web. */
   .header-brand{
     font-size: .78em;
     font-weight: 600;
     color: var(--titulos);
     flex-shrink: 0;
+    min-height: 40px;
+    padding: 6px 0;
+    border: 0;
+    background: transparent;
   }
+  .header-brand:hover{ filter: none; text-decoration: underline; }
   #cab-meta-home{ flex:1; min-width:0; }
   header .header-actions{
     display: flex;
@@ -178,7 +184,9 @@
     margin-right: 4px;
   }
   #total-r2{ font-weight: bold; }
-  .cab-menu{ display:none; position:relative; }
+  /* Siempre visible: lleva el pase y el ojo (y, en estrecho, más). */
+  .cab-menu{ position:relative; }
+  .cab-menu.lectura-activa > summary{ background:var(--preset-bg); color:var(--preset); }
   .cab-menu > summary{
     display:flex; align-items:center; justify-content:center;
     width:44px; min-height:44px; cursor:pointer; list-style:none;
@@ -230,7 +238,6 @@
   .preset-nombre{
     min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
-  .btn-preset:hover, #btn-recargar:hover{background:var(--preset-bg)}
   .btn-preset.active{background:transparent; color:inherit}
   .preset-wrap{
     position: relative;
@@ -240,12 +247,15 @@
   }
   .preset-wrap.active{ color:var(--preset); }
   #h-title{ margin:0; font-size:1.25em; line-height:1.2; min-width:0; color:inherit; }
-  #btn-recargar{
-    display:flex; align-items:center; gap:.3em; min-width:0; max-width:100%;
-    padding:6px 0; min-height:44px; border:0; background:transparent;
+  /* Nombre del modo y su flecha: un solo botón que abre los modos. */
+  #btn-preset{
+    /* Sin max-width: con el margen negativo, el 100 % lo recortaba 8 px. */
+    display:flex; align-items:center; gap:.3em; min-width:0;
+    padding:6px 8px; margin-left:-8px; min-height:44px;
     color:inherit; font:inherit; font-weight:700;
   }
-  .preset-wrap > .btn-preset{ flex-shrink:0; min-width:36px; padding:6px; justify-content:center; }
+  #btn-preset:hover, #btn-preset[aria-expanded="true"]{ background:var(--preset-bg); filter:none; }
+  #btn-preset > .ico:last-child{ flex:none; font-size:.7em; }
   .preset-menu{
     position: absolute;
     top: calc(100% + 6px);
@@ -312,11 +322,13 @@
     font-size: .78em;
   }
 
+  /* Como sus vecinos de la barra (pase, ojo, Filtros); con algo pendiente,
+     el marcador en azul y la cifra. El borde doble azul parecía pulsado. */
   .btn-pendientes{
-    border:2px solid var(--save); background:transparent; color:var(--save);
-    font-weight:600;
+    border:1px solid var(--border); background:transparent; color:var(--muted);
+    border-radius:9px; font-weight:600;
   }
-  .btn-pendientes:hover{background:var(--save-bg)}
+  .btn-pendientes:hover{background:var(--quote-bg); color:var(--fg)}
   .btn-pendientes{
     position: relative;
   }
@@ -338,7 +350,7 @@
   }
   .pend-count[data-count="0"]{ display: none; }
   .btn-pendientes.has-pendientes{
-    background: var(--save-bg);
+    color: var(--save);
   }
 
   select.lang-select{
@@ -520,7 +532,7 @@
 }
 .filtros-row{
   display: grid;
-  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   padding-bottom: 10px;
@@ -564,7 +576,8 @@
 }
 #btn-filtros, #btn-buscar, #btn-pase, #btn-lectura, #filtros-cerrar{ min-height:44px; opacity:1; font-size:.78em; }
 #btn-pase, #btn-lectura{ min-width:44px; justify-content:center; }
-#btn-buscar{ display:none; }
+/* La lupa (móvil) como sus vecinos de la barra: sin relleno, borde suave. */
+#btn-buscar{ display:none; background:transparent; border-color:var(--border); color:var(--muted); border-radius:9px; }
 #btn-buscar .ico-volver{ display:none; }
 @media (max-width: 640px){
   .filtros-row{ grid-template-columns:minmax(0,1fr) auto auto auto; gap:6px; }
@@ -583,6 +596,11 @@
   .filtros-wrap.busqueda-abierta .filtro-buscar-wrap{ display:block; }
   .filtros-wrap.busqueda-abierta #btn-buscar .ico-buscar{ display:none; }
   .filtros-wrap.busqueda-abierta #btn-buscar .ico-volver{ display:inline; }
+  /* Plegada con texto, la búsqueda sigue filtrando: la lupa lo dice. */
+  .filtros-wrap:not(.busqueda-abierta):has(#buscar-clear:not([hidden])) #btn-buscar{ position:relative; color:var(--accent); border-color:var(--accent); }
+  .filtros-wrap:not(.busqueda-abierta):has(#buscar-clear:not([hidden])) #btn-buscar::after{
+    content:""; position:absolute; top:7px; right:7px; width:8px; height:8px; border-radius:50%; background:var(--accent);
+  }
   .filtros-panel{ margin:auto 0 0; width:100%; max-width:none; max-height:85dvh; border-radius:16px 16px 0 0; padding:16px 16px max(16px, env(safe-area-inset-bottom)); }
 }
 .filtros{
@@ -982,17 +1000,36 @@
      gris no llegaba ni a 2:1) */
   .noticia.leida a.titular{color:var(--muted); font-weight:500}
   .noticia.leida a.titular::before{content:"✓ "; content:"✓ " / ""}
+  /* Cabecera de la tarjeta: datos a la izquierda (medio · hora · grupo),
+     acciones a la derecha (marcador y ⋯). Los datos se parten en su
+     columna; las acciones no se mueven de sitio entre tarjetas. */
   .noticia .cabecera{
-    display:flex; flex-wrap:wrap; gap:6px; align-items:center;
-    margin-bottom:5px; font-size:.62em; color:var(--muted);
+    display:flex; align-items:flex-start; gap:8px;
+    margin-bottom:4px; font-size:.62em; color:var(--muted);
   }
+  .noticia .cab-meta{
+    flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center;
+    gap:0 6px; min-height:24px;
+  }
+  .noticia .cab-medio{ display:inline-flex; align-items:center; gap:2px; min-width:0; }
+  .noticia .cab-meta > .fecha::before,
+  .noticia .cab-meta > .grupo::before{ content:"·"; margin-right:6px; color:var(--muted); }
+  .noticia .fecha, .noticia .grupo{ white-space:nowrap; }
+  .noticia .grupo.del-modo{ color:var(--preset); }
+  .noticia .fecha.futuro{ color:#b45309; font-weight:600; }
+  [data-theme="sepia"] .noticia .fecha.futuro{ color:#8f4a0a; }
+  [data-theme="dark"] .noticia .fecha.futuro{ color:#ffcc66; }
+  [data-theme="contrast"] .noticia .fecha.futuro{ color:#ff0; }
+  /* Por encima del titular: con el dedo, el área de 44 px lo roza. */
+  .noticia .cab-acciones{ display:flex; flex:none; gap:2px; margin:-4px -6px -4px 0; position:relative; z-index:1; }
   .noticia .medio{
     font-weight:bold; color:var(--fg); font-size:1.1em;
     text-transform:uppercase; letter-spacing:.3px;
+    overflow-wrap:anywhere;
   }
   /* Nombre del medio como enlace: filtra la lista por ese medio */
   .noticia button.medio{
-    background:none; border:0; padding:0; margin:0;
+    background:none; border:0; padding:0; margin:0; min-height:24px;
     font-family:inherit; line-height:inherit; cursor:pointer; text-align:left;
   }
   .noticia button.medio:hover,
@@ -1001,51 +1038,12 @@
     background:var(--quote-bg); border:1px solid var(--border);
     padding:1px 8px; border-radius:10px; color:var(--muted);
   }
-  .badge.preset{
-    background:var(--preset-bg);
-    border-color:var(--preset);
-    color:var(--preset);
-  }
   /* Tema que casó (vista Temas): mismo color que el resaltado del titular */
   .badge.tema{
     display:inline-flex; max-width:16em; min-width:0;
     background:var(--mark); border-color:var(--mark); color:var(--mark-fg);
   }
   .badge.tema .tema-txt{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .badge.futuro{
-    background:#fff3e0; border-color:#ffb74d; color:#b45309;
-  }
-  [data-theme="dark"] .badge.futuro,
-  [data-theme="sepia"] .badge.futuro{
-    background:#3d2f14; border-color:#b58600; color:#ffcc66;
-  }
-  [data-theme="contrast"] .badge.futuro{background:#000; border-color:#ff0; color:#ff0}
-
-  .badge.recolectado{
-    background:#fef3c7; border-color:#fbbf24; color:#92400e;
-  }
-  [data-theme="dark"] .badge.recolectado{
-    background:#3d2f14; border-color:#b58600; color:#ffcc66;
-  }
-  [data-theme="sepia"] .badge.recolectado{
-    background:#f5e6c3; border-color:#c9a227; color:#5c4a1c;
-  }
-  [data-theme="contrast"] .badge.recolectado{
-    background:#000; border-color:#ff0; color:#ff0;
-  }
-
-  .badge.estimada{
-    background:#e8f0fe; border-color:#a0c4f8; color:#0d47a1;
-  }
-  [data-theme="dark"] .badge.estimada{
-    background:#1a2d47; border-color:#4a7ab5; color:#a0c4f8;
-  }
-  [data-theme="sepia"] .badge.estimada{
-    background:#dae4ef; border-color:#8fa9c4; color:#2e5a8b;
-  }
-  [data-theme="contrast"] .badge.estimada{
-    background:#003; border-color:#0ff; color:#0ff;
-  }
   /* ⓘ: lo que trajo la prensa casó en el cuerpo, no en el titular. */
   .btn-info-coincide{ color:var(--muted); }
   .noticia a.titular{
@@ -1195,9 +1193,11 @@
     border-left: 1px solid var(--border);
     margin-left: 8px;
   }
-  /* Botones mini de la tarjeta (compartir, ⋯) */
+  /* Botón mini de la tarjeta (la ⓘ de «casó en el texto»). Sin opacidad:
+     atenuado se quedaba en 2,4:1 de contraste. 24 px como mínimo (WCAG 2.5.8). */
   .btn-mini{
-    display:inline-flex; align-items:center;
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:24px;
     margin-left:2px;
     padding:3px 8px !important;
     font-size:.85em !important;
@@ -1205,23 +1205,32 @@
     border:1px solid var(--border) !important;
     color:var(--muted) !important;
     line-height:1.2;
-    opacity:.6;
-    transition:opacity .15s, color .15s, border-color .15s;
+    transition:color .15s, border-color .15s;
   }
 
   .btn-mini:hover{
-    opacity:1 !important;
     color:var(--accent) !important;
     border-color:var(--accent) !important;
   }
   .btn-mini[aria-expanded="true"]{
-    opacity:1 !important;
     color:var(--accent) !important;
     border-color:var(--accent) !important;
   }
 
-  /* Spacer: empuja compartir y ⋯ a la derecha */
-  .cab-spacer{flex:1 0 0; min-width:0}
+  /* Acciones de la tarjeta (marcador y ⋯): solo icono, sin borde, en un
+     cuadrado de 28 px; 44 px con el dedo. El margen negativo de la columna
+     (05-resultados) evita que agranden la tarjeta. */
+  .btn-accion{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:28px; height:28px; padding:0; border:0; border-radius:6px;
+    background:transparent; color:var(--muted); font-size:1.45em;
+  }
+  .btn-accion:hover, .btn-accion[aria-expanded="true"]{ background:var(--quote-bg); color:var(--fg); filter:none; }
+  .btn-save-item[data-estado="pendiente"]{ color:var(--save); }
+  @media (pointer:coarse){
+    .btn-accion{ width:44px; height:44px; }
+    .noticia .cab-acciones{ margin:-10px -10px -10px 0; }
+  }
 
   /* Menú ⋯ de un titular. Vive en #resultados y no en la tarjeta: .noticia
      lleva contain:content y recortaría lo que sobresale. */
@@ -1242,38 +1251,6 @@
   .menu-mas button:hover, .menu-mas button:focus-visible{ background:var(--quote-bg); }
   .menu-mas button .ico{ color:var(--muted); flex-shrink:0; }
   .menu-mas .btn-block-item:hover .ico{ color:var(--block); }
-
-  /* Botón "Guardar" en texto, junto a la fecha */
-  .btn-save-text{
-    margin-left:8px;
-    padding:2px 10px;
-    font-size:.85em;
-    background:transparent;
-    border:1px solid var(--border);
-    border-radius:10px;
-    color:var(--save);
-    font-weight:600;
-    cursor:pointer;
-    font-family:inherit;
-    opacity:.85;
-    transition:opacity .15s, background .15s, border-color .15s;
-    line-height:1.3;
-  }
-  .btn-save-text .ico{display:none}
-  @media (max-width:560px){
-    .btn-save-text{display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px; padding:0 4px; margin-left:2px}
-    .btn-save-text .ico{display:block; width:1.6em; height:1.6em}
-    .btn-save-text:not([data-estado="pendiente"]){color:var(--muted)}
-    .btn-save-text .save-txt{
-      position:absolute; width:1px; height:1px; overflow:hidden;
-      clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap;
-    }
-  }
-  .btn-save-text:hover{
-    opacity:1;
-    background:var(--save-bg);
-    border-color:var(--save);
-  }
 
   .vacio{
     text-align:center; color:var(--muted);
@@ -1450,7 +1427,7 @@
     margin-top:8px;
   }
 
-/* ═══ Accesos: ▾ al final de la barra (opciones de búsqueda de Gmail) ═══
+/* ═══ Accesos: ★ al final de la barra (como las opciones de búsqueda de Gmail) ═══
    La × se aparta para dejarle sitio; el panel cae a la derecha bajo la barra
    y en móvil sube desde abajo, como una hoja. */
 .filtro-buscar-wrap > input{ padding-right: 64px; }
@@ -1494,11 +1471,9 @@
   position:absolute; width:1px; height:1px; overflow:hidden;
   clip-path:inset(50%); white-space:nowrap;
 }
+#cab-feed-home{ display:none; }
 @container barra (width < 900px){
-  .cab-menu{ display:block; }
-  #cab-meta-home, #cab-est-home, #cab-feed-home, #cab-ajustes-home{ display:none; }
-  .filtros-row{ grid-template-columns:minmax(0, auto) auto minmax(0, 1fr) auto; }
-  .cab-menu.lectura-activa > summary{ background:var(--preset-bg); color:var(--preset); }
+  #cab-meta-home, #cab-est-home, #cab-ajustes-home{ display:none; }
 }
 @media (max-width: 640px){
   #h-title{ font-size:1.1em; }
@@ -1518,6 +1493,12 @@
     .panel-inner{max-width:none}
   }
   @media (max-width:560px){
+    /* Márgenes más estrechos: a 360 px el titular ganaba 24 px de ancho. */
+    body{ padding:0 12px 16px; }
+    .noticia{ padding:10px 12px; }
+    /* El grupo, en su línea: si bajaba solo, la empezaba un «·». */
+    .noticia .cab-meta > .grupo{ flex-basis:100%; }
+    .noticia .cab-meta > .grupo::before{ content:none; }
     .filtros{ grid-template-columns: 1fr; }
     .panel-header{padding:14px 16px 10px}
     .panel-body{padding:12px 16px 16px}
@@ -1594,6 +1575,8 @@
   }
   /* «+N» junto al medio: otras fuentes de la misma noticia */
   .noticia .btn-dups{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:24px; min-height:24px;
     background:none; border:0; padding:0 2px; margin:0;
     font:inherit; font-weight:600; color:var(--muted);
     cursor:pointer;

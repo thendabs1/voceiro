@@ -1,9 +1,9 @@
 // El catálogo municipal completo se proporciona solo donde sea necesario.
 // El tiempo sigue cargando sus sugerencias AEMET bajo demanda.
-import { ADMINISTRACION } from './administracion.js?v=2daba61aae';
-import { PAISES } from './paises.js?v=2daba61aae';
+import { ADMINISTRACION } from './administracion.js?v=a726c23f1f';
+import { PAISES } from './paises.js?v=a726c23f1f';
 
-export { PROVINCIAS } from './administracion.js?v=2daba61aae';
+export { PROVINCIAS } from './administracion.js?v=a726c23f1f';
 
 export function crearCatalogo(municipios, administracion = ADMINISTRACION, paises = PAISES) {
   const entidades = new Map();

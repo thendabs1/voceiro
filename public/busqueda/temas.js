@@ -11,8 +11,8 @@
 // Una línea sin nada que incluir (solo -excluir, o solo prefijos medio:…) no
 // es un tema: no casaría nada.
 
-import { tokenizeQuery } from '../parser.js?v=2daba61aae';
-import { compilarTexto, coincide, palabrasDe, tokenizar } from './texto.js?v=2daba61aae';
+import { tokenizeQuery } from '../parser.js?v=a726c23f1f';
+import { compilarTexto, coincide, palabrasDe, tokenizar } from './texto.js?v=a726c23f1f';
 
 const MIN_LONGITUD = 3;   // la de texto.js: por debajo, compilarTexto la ignora
 const PALABRA_LITERAL = /^=[\p{L}\p{N}]+$/u;

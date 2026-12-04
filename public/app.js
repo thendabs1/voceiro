@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=2daba61aae';
+} from './parser.js?v=a726c23f1f';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=2daba61aae';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=2daba61aae';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=2daba61aae';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=2daba61aae';
-import { comparador } from './busqueda/orden.js?v=2daba61aae';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=a726c23f1f';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=a726c23f1f';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=a726c23f1f';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=a726c23f1f';
+import { comparador } from './busqueda/orden.js?v=a726c23f1f';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=2daba61aae';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=2daba61aae';
+} from './sync/fusion.js?v=a726c23f1f';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=a726c23f1f';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=2daba61aae';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=2daba61aae';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=a726c23f1f';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=a726c23f1f';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=2daba61aae';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=a726c23f1f';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=2daba61aae';
+} from './tiempo/avisos.js?v=a726c23f1f';
 
-import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=2daba61aae';
+import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=a726c23f1f';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=2daba61aae';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=2daba61aae';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=2daba61aae';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=2daba61aae';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=a726c23f1f';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=a726c23f1f';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=a726c23f1f';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=a726c23f1f';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=2daba61aae';
+import { ADMINISTRACION } from './territorios/administracion.js?v=a726c23f1f';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -871,13 +871,11 @@ function actualizarBotonPreset(){
   const nombre = temas  ? t('presetVistaTemas')
                : activo ? (PRESET.nombre || 'General') : t('presetSinFiltro');
 
-  const recargar = $('#btn-recargar');
-  recargar.innerHTML = (temas ? ico('hash') : '')
-    + `<span class="preset-nombre">${escapeHtml(nombre)}</span>`;
-  recargar.title = `${t('estActualizar')} · ${nombre} (F5)`;
-  recargar.setAttribute('aria-label', `${t('estActualizar')} · ${nombre}`);
+  // El nombre y su flecha son un solo botón: abre los modos. Recarga la marca.
+  btn.innerHTML = (temas ? ico('hash') : '')
+    + `<span class="preset-nombre">${escapeHtml(nombre)}</span>` + ico('chevron-down');
   btn.title = t('cabCambiarModo');
-  btn.setAttribute('aria-label', t('cabCambiarModo'));
+  btn.setAttribute('aria-label', `${nombre} · ${t('cabCambiarModo')}`);
   btn.classList.toggle('active', !!activo || temas);
   btn.closest('.preset-wrap').classList.toggle('active', !!activo || temas);
 
@@ -1013,14 +1011,32 @@ function _presetEscKey(e){
    data-idx que antes estaban en la tarjeta (.btn-add-item, .btn-block-item,
    .btn-report-item), así que wireResultadosDelegation los atiende igual.
    ═══════════════════════════════════════════════════════════════ */
+// Teclado del patrón «botón de menú»: el foco entra en la primera opción,
+// flechas, Inicio y Fin recorren las opciones, y Escape o Tab cierran. Al
+// cerrar con el foco dentro (Escape, Tab o una opción que no lo lleva a otro
+// sitio, como un panel), vuelve al ⋯ de la tarjeta.
 function cerrarMenuMas(){
   // Quitar el listener siempre: un repintado del feed borra el menú sin pasar por aquí.
   document.removeEventListener('pointerdown', _menuMasFuera, true);
   const m = document.getElementById('menu-mas');
   if (!m) return;
+  const conFoco = m.contains(document.activeElement);
   m.remove();
   document.querySelectorAll('.btn-mas-item[aria-expanded="true"]')
     .forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if (conFoco) document.querySelector(`#resultados .btn-mas-item[data-idx="${m.dataset.idx}"]`)?.focus({ preventScroll: true });
+}
+function _teclaMenuMas(e){
+  const opciones = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
+  const i = opciones.indexOf(document.activeElement);
+  const destino = { ArrowDown: opciones[(i + 1) % opciones.length],
+    ArrowUp: opciones[(i - 1 + opciones.length) % opciones.length],
+    Home: opciones[0], End: opciones[opciones.length - 1] }[e.key];
+  if (destino){ e.preventDefault(); destino.focus(); return; }
+  if (e.key === 'Escape' || e.key === 'Tab'){
+    e.preventDefault(); e.stopPropagation();
+    cerrarMenuMas();
+  }
 }
 function _menuMasFuera(e){
   if (e.target.closest('#menu-mas') || e.target.closest('.btn-mas-item')) return;
@@ -1038,27 +1054,37 @@ function abrirMenuMas(btn){
   // Si el medio ya está incluido en el modo activo, «Añadir» no tiene sentido.
   const yaForzado = PRESET_ACTIVO && overrideIncluye(getOverride(n.dominio));
   const item = (cls, icono, texto) =>
-    `<button type="button" role="menuitem" class="${cls}" data-idx="${idx}">${ico(icono)}<span>${escapeHtml(texto)}</span></button>`;
+    `<button type="button" role="menuitem" tabindex="-1" class="${cls}" data-idx="${idx}">${ico(icono)}<span>${escapeHtml(texto)}</span></button>`;
   const m = document.createElement('div');
   m.id = 'menu-mas';
   m.className = 'menu-mas';
   m.dataset.idx = idx;
   m.setAttribute('role', 'menu');
+  const key = normalizeUrlForMatch(n.enlace);
+  const leida = !!PENDIENTES_MAP.get(key)?.read || LEIDAS_LOCAL.has(key);
   m.innerHTML =
-    (yaForzado ? '' : item('btn-add-item', 'plus', t('addToModoTitle')))
+    (PUEDE_COMPARTIR ? item('btn-share-item', 'share-2', t('shareTitle')) : '')
+    + item('btn-leida-item', leida ? 'rotate-ccw' : 'check', t(leida ? 'markUnread' : 'markRead'))
+    + (yaForzado ? '' : item('btn-add-item', 'plus', t('addToModoTitle')))
     + item('btn-block-item', 'ban', t('blockMedia'))
-    + (n.dominio ? `<button type="button" role="menuitem" class="btn-estadisticas-item" data-idx="${idx}">${iconoEstadisticas()}<span>${escapeHtml(t('estDelMedio'))}</span></button>` : '')
+    + (n.dominio ? `<button type="button" role="menuitem" tabindex="-1" class="btn-estadisticas-item" data-idx="${idx}">${iconoEstadisticas()}<span>${escapeHtml(t('estDelMedio'))}</span></button>` : '')
     // Cómo se lee este medio en el lector: su regla, en Ajustes › Lector.
     + (USCRIPT_OK ? item('btn-leer-item', 'book-open-text', t('comoLeerlo')) : '')
     + item('btn-report-item', 'flag', t('repBtnTitle'));
   cont.appendChild(m);
 
-  // Bajo el botón, alineado por la derecha con él.
+  // Bajo el botón, alineado por la derecha con él; encima si abajo no cabe
+  // y arriba sí (sin meterse bajo la barra fija).
   const rb = btn.getBoundingClientRect();
   const rc = cont.getBoundingClientRect();
-  m.style.top   = (rb.bottom - rc.top + 4) + 'px';
+  const alto = m.offsetHeight;
+  const tapa = $('#barra-sup')?.getBoundingClientRect().bottom || 0;
+  const encima = rb.bottom + 4 + alto > window.innerHeight && rb.top - 4 - alto >= tapa;
+  m.style.top   = (encima ? rb.top - rc.top - 4 - alto : rb.bottom - rc.top + 4) + 'px';
   m.style.right = Math.max(0, rc.right - rb.right) + 'px';
   btn.setAttribute('aria-expanded', 'true');
+  m.addEventListener('keydown', _teclaMenuMas);
+  m.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
   document.addEventListener('pointerdown', _menuMasFuera, true);
 }
 
@@ -1674,22 +1700,37 @@ function initUserScriptBridge(){
   }, 900);
 }
 
+// El marcador de la tarjeta y del pase. Pendiente → se quita, con deshacer.
+// Si no, se guarda sin leer: nuevo en la lista, o de vuelta desde lo leído.
 function guardarParaLeerDespues(n){
   const url = n.enlace;
-  const item = PENDIENTES_MAP.get(normalizeUrlForMatch(url));
-
-  // No está → se añade
-  if (!item){
-    addPendiente({ url, title: n.titular, description: n.grupo || '' });
-    toast(t('savedToReader'), 1800);
+  const guardar = () => {
+    desmarcarLeidaLocal(url);
+    if (!addPendiente({ url, title: n.titular, description: n.grupo || '' })) setPendienteRead(url, false);
+    pintarLeidasEnLista();
+  };
+  if (estadoGuardar(url) === 'pendiente'){
+    removePendiente(url);
+    toast(t('saveQuitado'), 4000, { texto: t('ajDeshacer'), fn: guardar });
     return;
   }
-
-  // Ya está → alterna leída / no leída
-  const nuevaLeida = !item.read;
-  if (nuevaLeida) marcarLeidaLocal(url);
-  else            desmarcarLeidaLocal(url);
-  setPendienteRead(url, nuevaLeida);
+  guardar();
+  toast(t('savedToReader'), 1800);
+}
+// Leída ↔ no leída, desde el ⋯ de la tarjeta. Marcarla es lo mismo que abrir
+// el titular; desmarcar lo que está en la lista lo devuelve a pendientes,
+// como hacía el antiguo botón «Leída».
+function alternarLeida(n){
+  const url = n.enlace, key = normalizeUrlForMatch(url);
+  const item = PENDIENTES_MAP.get(key);
+  if ((item && item.read) || LEIDAS_LOCAL.has(key)){
+    desmarcarLeidaLocal(url);
+    if (item) setPendienteRead(url, false);
+  } else {
+    marcarLeidaLocal(url);
+    registrarLeido(n);
+  }
+  pintarLeidasEnLista();
 }
 /* ═══════════════════════════════════════════════════════════════
    SINCRONIZACIÓN ENTRE DISPOSITIVOS
@@ -1953,7 +1994,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=2daba61aae');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=a726c23f1f');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -2043,34 +2084,40 @@ function wireSync(){
     if (!document.hidden && SYNC_CODIGO && Date.now() - _sync.ultima > 60000) sincronizarAhora();
   });
 }
-// Botón Guardar de la tarjeta: texto, título e icono de cada estado.
+// Botón Guardar de la tarjeta: un marcador, como el de Pendientes en la
+// cabecera y como en el lector («Guardar en pendientes» / «Quitar de
+// pendientes»). Leído o no se ve en el titular y se cambia en el ⋯.
 const GUARDAR_ESTADOS = {
-  guardar:   { txt: 'saveLabelSave',    titulo: 'saveForLaterTitle', ico: 'clock-plus' },
-  pendiente: { txt: 'saveLabelPending', titulo: 'markRead',          ico: 'clock' },
-  leida:     { txt: 'saveLabelRead',    titulo: 'markUnread',        ico: 'circle-check' },
+  guardar:   { titulo: 'saveForLaterTitle', ico: 'bookmark' },
+  pendiente: { titulo: 'saveQuitar',        ico: 'bookmark-check' },
 };
-function guardarHtml(estado){
+// Pendiente: en la lista y sin leer. Lo leído que está en la lista es
+// historial y se puede volver a guardar.
+function estadoGuardar(url){
+  const item = PENDIENTES_MAP.get(normalizeUrlForMatch(url));
+  return item && !item.read ? 'pendiente' : 'guardar';
+}
+function botonGuardarHtml(idx, estado){
   const e = GUARDAR_ESTADOS[estado];
-  return `${ico(e.ico)}<span class="save-txt">${escapeHtml(t(e.txt))}</span>`;
+  const titulo = escapeHtml(t(e.titulo));
+  return `<button class="btn-accion btn-save-item" type="button" data-idx="${idx}" data-estado="${estado}" title="${titulo}" aria-label="${titulo}">${ico(e.ico)}</button>`;
 }
 function pintarBotonGuardar(b, estado){
+  const e = GUARDAR_ESTADOS[estado];
   b.dataset.estado = estado;
-  b.title = t(GUARDAR_ESTADOS[estado].titulo);
-  b.innerHTML = guardarHtml(estado);
+  b.title = t(e.titulo);
+  b.setAttribute('aria-label', t(e.titulo));
+  b.innerHTML = ico(e.ico);
 }
 
 function refrescarBotonesGuardar(){
   document.querySelectorAll('.btn-save-item').forEach(b => {
-    const i = parseInt(b.dataset.idx, 10);
-    const n = ULT_FILTRADAS[i];
-    if (!n) return;
-    const key = normalizeUrlForMatch(n.enlace);
-    const guardada = PENDIENTES_URLS.has(key);
-    const item = PENDIENTES_MAP.get(key);
-    const leida = (guardada && item && item.read) || LEIDAS_LOCAL.has(key);
-
-    pintarBotonGuardar(b, leida ? 'leida' : guardada ? 'pendiente' : 'guardar');
+    const n = ULT_FILTRADAS[parseInt(b.dataset.idx, 10)];
+    if (n) pintarBotonGuardar(b, estadoGuardar(n.enlace));
   });
+  // El marcador del pase también: «Deshacer» o el lector cambian la lista
+  // sin pasar por su botón.
+  pintarPase();
 }
 // Al bajar se esconde lo que hay encima de la fila de filtros (en columna
 // estrecha, la cabecera; en ancha, la línea de fecha) y vuelve completo tras
@@ -2079,9 +2126,12 @@ function refrescarBotonesGuardar(){
 // se queda como esté).
 const SUBIR_CAB = 60;
 // Se mueven los controles, sin duplicar estados ni manejadores de eventos.
+// El pase y el ojo van siempre en el menú; por debajo de 900 px de columna,
+// también la información, Estadísticas y los ajustes.
 function wireMenuCabecera(barra){
   const menu = document.getElementById('cab-menu');
   const panel = document.getElementById('cab-menu-panel');
+  const siempre = new Set(document.querySelectorAll('#cab-feed-home > button'));
   const destinos = [
     [document.querySelector('header .meta'), document.getElementById('cab-meta-home')],
     [document.getElementById('btn-estadisticas'), document.getElementById('cab-est-home')],
@@ -2095,12 +2145,11 @@ function wireMenuCabecera(barra){
     compacto = siguiente;
     const foco = document.activeElement;
     const estabaEnMenu = menu.contains(foco);
-    for (const [el, origen] of destinos) (compacto ? panel : origen).append(el);
-    menu.open = compacto && destinos.some(([el]) => el.contains(foco));
-    if (menu.open || (!compacto && estabaEnMenu)) {
-      (foco === menu.querySelector('summary') ? document.getElementById('btn-recargar') : foco)
-        .focus({ preventScroll: true });
-    }
+    const enMenu = el => compacto || siempre.has(el);
+    for (const [el, origen] of destinos) (enMenu(el) ? panel : origen).append(el);
+    menu.open = destinos.some(([el]) => enMenu(el) && el.contains(foco));
+    // El ⋯ se ve en todos los anchos: el foco se queda donde estaba.
+    if (menu.open || (!compacto && estabaEnMenu)) foco.focus({ preventScroll: true });
   }).observe(barra);
   const cerrar = () => { menu.open = false; };
   menu.addEventListener('toggle', () => {
@@ -3255,13 +3304,15 @@ function renderChips(parsed, rawQuery){
   }
 
   cont.style.display = '';
-  cont.innerHTML = parsed.chips.map((c, i) =>
-    `<span class="chip">
-      <span class="chip-tipo">${escapeHtml(c.type === 'eltiempo' ? t('chipTiempo') : c.type === 'consulta' ? nombreConsulta(c.tipo) : c.type)}</span>
+  cont.innerHTML = parsed.chips.map((c, i) => {
+    const tipo = c.type === 'eltiempo' ? t('chipTiempo') : c.type === 'consulta' ? nombreConsulta(c.tipo) : c.type;
+    const quitar = escapeHtml(t('chipQuitar', { x: `${tipo}: ${c.value}` }));
+    return `<span class="chip">
+      <span class="chip-tipo">${escapeHtml(tipo)}</span>
       <span>${escapeHtml(c.value)}</span>
-      <button type="button" class="chip-x" data-idx="${i}" title="${escapeHtml(t('chipLiteral'))}">×</button>
-    </span>`
-  ).join('');
+      <button type="button" class="chip-x" data-idx="${i}" title="${quitar}" aria-label="${quitar}">×</button>
+    </span>`;
+  }).join('');
 
   cont.querySelectorAll('.chip-x').forEach(b => {
     b.addEventListener('click', () => {
@@ -3604,7 +3655,7 @@ function wireAutocomplete(){
   });
 }
 /* ═══════════════════════════════════════════════════════════════
-   ACCESOS DEL BUSCADOR (▾ al final de la barra, como las opciones de Gmail)
+   ACCESOS DEL BUSCADOR (★ al final de la barra: lo que sigo)
    Lanzador corto: lo que sigo y el camino a la vista general de deportes.
    Cada acceso escribe su orden en la barra y la aplica (modelo GitHub: el
    filtro activo se ve y se aprende). El botón Agenda no escribe; el de Deportes
@@ -7193,7 +7244,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=2daba61aae')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=a726c23f1f')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
@@ -7644,7 +7695,9 @@ function pintarBotonTiempo(){
   if (nivel) b.dataset.nivel = nivel;
   else delete b.dataset.nivel;
   const etiqueta = t('ajTiempoTit') + (nivel ? ` · ${t('avisoNivel' + nivel)}: ${graves.map(x => x.s.nombre).join(', ')}` : '');
-  b.innerHTML = ico('sun');
+  // Icono de tiempo y su nombre (en móvil, solo el icono): un sol suelto
+  // junto a «Aa» se leía como el cambio de tema claro/oscuro.
+  b.innerHTML = ico('cloud-sun') + `<span class="cab-txt">${escapeHtml(t('ajTiempoTit'))}</span>`;
   b.title = etiqueta;
   b.setAttribute('aria-label', etiqueta);
   b.setAttribute('aria-pressed', String(RX_HAY_TIEMPO.test(partirConsulta($('#buscar')?.value || '').antes)));
@@ -10679,10 +10732,7 @@ function pintarPase(){
   if (n) link.href = n.enlace;
   else link.removeAttribute('href');
   p.root.querySelector('[data-pase-guardar]').hidden = fin;
-  if (n){
-    const item = PENDIENTES_MAP.get(normalizeUrlForMatch(n.enlace));
-    p.root.querySelector('[data-pase-guardar]').textContent = t(!item ? 'saveLabelSave' : item.read ? 'saveLabelRead' : 'saveLabelPending');
-  }
+  if (n) p.root.querySelector('[data-pase-guardar]').textContent = t(GUARDAR_ESTADOS[estadoGuardar(n.enlace)].titulo);
 }
 
 function programarPase(){
@@ -10878,16 +10928,17 @@ function _compiladoMarcas(marcados){
 }
 
 function renderItemHtml(n, idx){
+  // Fecha y grupo van como texto separado por «·»; solo el tema (vista
+  // Temas) sigue en pastilla, del color de su resaltado en el titular.
   let fechaHtml = '';
   if (n._tipoShow === 'pub'){
-    const esFuturo = n._esFuturo;
-    fechaHtml = `<span class="badge${esFuturo ? ' futuro' : ''}">${fechaTarjetaHtml(n._tsShow)}</span>`;
+    fechaHtml = `<span class="fecha${n._esFuturo ? ' futuro' : ''}">${fechaTarjetaHtml(n._tsShow)}</span>`;
   } else if (n._tipoShow === 'est'){
-    fechaHtml = `<span class="badge estimada" title="${escapeHtml(t('sinFechaReal'))}">≈ ${fechaTarjetaHtml(n._tsShow)}</span>`;
+    fechaHtml = `<span class="fecha estimada" title="${escapeHtml(t('sinFechaReal'))}">≈ ${fechaTarjetaHtml(n._tsShow)}</span>`;
   } else if (!isNaN(n._tsShow)){
-    fechaHtml = `<span class="badge recolectado">${escapeHtml(t('recolectado'))} ${fechaTarjetaHtml(n._tsShow)}</span>`;
+    fechaHtml = `<span class="fecha recolectado">${escapeHtml(t('recolectado'))} ${fechaTarjetaHtml(n._tsShow)}</span>`;
   } else {
-    fechaHtml = `<span class="badge recolectado">${escapeHtml(t('recolectado'))}</span>`;
+    fechaHtml = `<span class="fecha recolectado">${escapeHtml(t('recolectado'))}</span>`;
   }
 
   const marcados = _temasMarcados(n);
@@ -10910,18 +10961,10 @@ function renderItemHtml(n, idx){
   const leida  = enColaLeida || LEIDAS_LOCAL.has(key);
   const vista  = !leida && VISTAS_LOCAL.has(key);
 
-  // ── Botón Guardar ──
-  //   - En cola + leída    → "Leída"     (click → marcar como no leída)
-  //   - En cola + pendiente → "Pendiente" (click → marcar como leída)
-  //   - No en cola          → "Guardar"   (click → añadir a pendientes)
-  const estadoGuardar = enColaLeida ? 'leida' : enCola ? 'pendiente' : 'guardar';
-
   // En la vista Temas el grupo no es «el modo»: va sin color y la marca es el tema.
   // Si toda la lista es del mismo grupo, no se repite (aplicarFiltros).
   const presetBadge = n.grupo && !(ULT_CTX && ULT_CTX.ocultarGrupo)
-    ? (n._esPreset && !enVistaTemas
-        ? `<span class="badge preset">${n._grupoEsc}</span>`
-        : `<span class="badge">${n._grupoEsc}</span>`)
+    ? `<span class="grupo${n._esPreset && !enVistaTemas ? ' del-modo' : ''}">${n._grupoEsc}</span>`
     : '';
   const temaBadge = enVistaTemas ? _badgeTema(marcados) : '';
 
@@ -10937,10 +10980,8 @@ function renderItemHtml(n, idx){
     ? `<button class="btn-mini btn-info-coincide" type="button" title="${escapeHtml(t('coincideEnTexto'))}" aria-label="${escapeHtml(t('coincideEnTexto'))}">${ico('info')}</button>`
     : '';
 
-  // Añadir al modo, bloquear y reportar van en el menú ⋯ (abrirMenuMas).
-  const shareBtnHtml = PUEDE_COMPARTIR
-    ? `<button class="btn-mini btn-share-item" type="button" data-idx="${idx}" title="${escapeHtml(t('shareTitle'))}" aria-label="${escapeHtml(t('shareTitle'))}">${ico('share-2')}</button>`
-    : '';
+  // Compartir, leída, añadir al modo, bloquear y reportar van en el menú ⋯
+  // (abrirMenuMas); en la tarjeta quedan el marcador y el ⋯.
   // Otras fuentes: un «+N» discreto junto al medio despliega la lista bajo
   // el titular (sin línea propia mientras está plegada).
   let dupsHtml = '';
@@ -10963,16 +11004,17 @@ function renderItemHtml(n, idx){
 
   return `<article class="noticia${leida ? ' leida' : (vista ? ' vista' : '')}" data-idx="${idx}">
     <div class="cabecera">
-      ${medioHtml}
-      ${dupsBtnHtml}
-      ${presetBadge}
-      ${temaBadge}
-      ${fechaHtml}
-      ${infoTexto}
-      <button class="btn-save-text btn-save-item" type="button" data-idx="${idx}" data-estado="${estadoGuardar}" title="${escapeHtml(t(GUARDAR_ESTADOS[estadoGuardar].titulo))}">${guardarHtml(estadoGuardar)}</button>
-      <span class="cab-spacer"></span>
-      ${shareBtnHtml}
-      <button class="btn-mini btn-mas-item" type="button" data-idx="${idx}" title="${escapeHtml(t('masAcciones'))}" aria-label="${escapeHtml(t('masAcciones'))}" aria-haspopup="menu" aria-expanded="false">${ico('ellipsis')}</button>
+      <div class="cab-meta">
+        <span class="cab-medio">${medioHtml}${dupsBtnHtml}</span>
+        ${fechaHtml}
+        ${temaBadge}
+        ${infoTexto}
+        ${presetBadge}
+      </div>
+      <div class="cab-acciones">
+        ${botonGuardarHtml(idx, estadoGuardar(n.enlace))}
+        <button class="btn-accion btn-mas-item" type="button" data-idx="${idx}" title="${escapeHtml(t('masAcciones'))}" aria-label="${escapeHtml(t('masAcciones'))}" aria-haspopup="menu" aria-expanded="false">${ico('ellipsis')}</button>
+      </div>
     </div>
     <a class="titular" href="${n._enlaceEsc}" target="_blank" rel="noopener">${tituloHtml}</a>
     ${dupsHtml}
@@ -11168,6 +11210,13 @@ function wireResultadosDelegation(){
       if (n) compartirNoticia(n);
       return;
     }
+    const leidaBtn = e.target.closest('.btn-leida-item');
+    if (leidaBtn){
+      e.preventDefault();
+      const n = ULT_FILTRADAS[Number(leidaBtn.dataset.idx)];
+      if (n) alternarLeida(n);
+      return;
+    }
     const medioBtn = e.target.closest('button.medio');
     const statsBtn = e.target.closest('.btn-estadisticas-item');
     if (statsBtn){
@@ -11193,8 +11242,6 @@ function wireResultadosDelegation(){
         registrarLeido(n);
         art.classList.remove('vista');
         art.classList.add('leida');
-        const saveBtnInCard = art.querySelector('.btn-save-item');
-        if (saveBtnInCard) pintarBotonGuardar(saveBtnInCard, 'leida');
       }
       return;   // dejamos que abra normalmente
     }
@@ -11356,6 +11403,13 @@ function cerrarPanel(id){
 /* ═══════════════════════════════════════════════════════════════
    TEXTOS
    ═══════════════════════════════════════════════════════════════ */
+// Etiqueta de un campo del panel de filtros por su clave (data-filtro-label):
+// fltCampos sigue este orden, que no es el del panel.
+const CAMPOS_FILTRO = ['grupo', 'tipo', 'periodo', 'orden', 'desde', 'hasta'];
+function etiquetaCampoFiltro(clave){
+  return t('fltCampos').split('|')[CAMPOS_FILTRO.indexOf(clave)] || '';
+}
+
 function aplicarTextos(){
   document.title = t('pageTitle');
   $('#cab-menu-label').textContent = t('masAcciones');
@@ -11376,6 +11430,9 @@ function aplicarTextos(){
   $('#btn-deportes').setAttribute('aria-label', t('calDeportesTitulo'));
   $('#btn-estadisticas').setAttribute('aria-label', t('estTitulo'));
   cab('#btn-acces', '<span class="cab-aa" aria-hidden="true">Aa</span>', 'ajLectura');
+  // La marca recarga (F5), como el logotipo de cualquier web.
+  $('#btn-recargar').title = `${t('estActualizar')} (F5)`;
+  $('#btn-recargar').setAttribute('aria-label', `Voceiro · ${t('estActualizar')}`);
   cab('#btn-pendientes', ico('bookmark'), 'btnPendientes');
   $('#btn-pendientes').insertAdjacentHTML('beforeend', '<span class="pend-count" data-count="0">0</span>');
 
@@ -11402,7 +11459,9 @@ function aplicarTextos(){
 
   // Modos
   $('#cfg-modos-hint').textContent = t('cfgModosHint');
-  // Accesos del buscador
+  // Accesos del buscador: una ★, «lo que sigo». El trofeo de la cabecera
+  // abre la vista general de Deportes; dos iguales no se distinguirían.
+  $('#buscar-accesos').innerHTML = ico('star');
   $('#buscar-accesos').setAttribute('aria-label', t('accAbrir'));
   $('#buscar-accesos').title = t('accAbrir');
   // Asistentes
@@ -11520,6 +11579,8 @@ function aplicarTextos(){
   $('#cfg-help-lbl').textContent = t('cfgHelpLbl');
   $('#cfg-help-msg').textContent = t('cfgHelpMsg');
   $('#cfg-help-btn').textContent = t('cfgHelpBtn');
+  $('#aj-buscar-tit').textContent = t('fltBuscarBoton');
+  $('#aj-buscar-ej').textContent = t('ajBuscarEj');
   $('#aj-atajos-tit').textContent = t('ajAtajosTit');
   $('#aj-atajos').innerHTML = t('ajAtajos').split('\n').map(l => {
     const [tecla, txt] = l.split('|');
@@ -11588,8 +11649,10 @@ function aplicarTextos(){
   $('#filtros-cerrar').textContent = t('btnCerrar');
   $('#btn-buscar span').textContent = t('fltBuscarBoton');
   $('#buscar').setAttribute('aria-label', t('fltBuscarBoton'));
-  document.querySelectorAll('[data-filtro-label]').forEach((el, i) => {
-    el.textContent = t('fltCampos').split('|')[i];
+  $('#buscar-clear').setAttribute('aria-label', t('buscarBorrar'));
+  $('#buscar-clear').title = t('buscarBorrar');
+  document.querySelectorAll('[data-filtro-label]').forEach(el => {
+    el.textContent = etiquetaCampoFiltro(el.dataset.filtroLabel);
   });
   document.querySelectorAll('.panel-close').forEach(b => {
     b.title = t('btnCerrar');
@@ -11926,7 +11989,15 @@ function wireStaticEvents(){
           && !!CHIP_TEMA.medios === !!nuevo.medios && CHIP_TEMA.etiqueta === nuevo.etiqueta;
         CHIP_TEMA = igual ? null : nuevo;
       }
+      // aplicarFiltros vuelve a pintar la tira: el chip pulsado conserva el
+      // foco y cada fila, su desplazamiento.
+      const conFoco = document.activeElement === b;
+      const mismo = ['chip', 'tema', 'medios', 'modo'].filter(k => k in d)
+        .map(k => `[data-${k}="${CSS.escape(d[k])}"]`).join('');
+      const desplazado = [...chipsTemas.querySelectorAll('.temas-chips-fila')].map(f => f.scrollLeft);
       aplicarFiltros();
+      chipsTemas.querySelectorAll('.temas-chips-fila').forEach((f, i) => { f.scrollLeft = desplazado[i] || 0; });
+      if (conFoco) chipsTemas.querySelector(mismo)?.focus({ preventScroll: true });
     });
   }
   // ── Pestañas Modo / Todo ──
