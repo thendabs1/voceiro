@@ -179,6 +179,10 @@ jobs:
             for a in $federaciones; do
               pasos+=(--paso-reloj "atletismo-$a::atletismo-recogida --turso --fuente $a$fechas")
             done
+            # Aplica lo revisado en los registros (agenda/atletismo.md): fusionar una
+            # separación o conciliación basta. Sin nada pendiente no copia el núcleo.
+            pasos+=(--paso-tolerado "atletismo-conciliacion --turso --separar")
+            pasos+=(--paso-tolerado "atletismo-conciliacion --turso")
           fi
           paso="publicacion --turso --revisar"
           if [ "$PUBLICAR" = true ]; then paso+=" --fuentes $FUENTES_PUBLICAS --fuentes-control --publicar"; fi

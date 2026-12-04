@@ -27,6 +27,8 @@ def _cli(nombre):
         from .atletismo_revision import main
     elif nombre == 'atletismo-recogida':
         from .atletismo_recogida import main
+    elif nombre == 'atletismo-conciliacion':
+        from .atletismo_conciliacion import main
     else:
         raise ValueError(f'Paso desconocido: {nombre}')
     return main

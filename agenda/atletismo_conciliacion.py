@@ -1,6 +1,11 @@
-"""Concilia o separa identidades revisadas en una copia local o en Turso; nunca publica."""
+"""Concilia o separa identidades revisadas en una copia local o en Turso; nunca publica.
+
+La pasada lo aplica tras la recogida de atletismo: fusionar una entrada del registro
+basta. Un registro sin nada pendiente no copia ni valida el núcleo.
+"""
 import argparse
 from copy import deepcopy
+from itertools import combinations
 import json
 from pathlib import Path
 
@@ -25,6 +30,41 @@ def renumeradas(n, proveedor, identificador):
     return cadena
 
 
+def competiciones(n):
+    """{(proveedor, ID): referencia} de las citas principales que el registro puede citar."""
+    return {(r['proveedor'], r['id_externo']): r for r in n['referencias'].values()
+            if r['tipo_externo'] == 'competicion' and r['contexto'] == {}}
+
+
+def pendientes(n, separar=False):
+    """Entradas del registro que cambiarían algo en el núcleo.
+
+    Sin ellas, la pasada no paga la copia y las validaciones (unos 14 s por operación).
+    Una entrada en un estado inesperado cuenta como pendiente: la operación la rechaza.
+    """
+    refs = competiciones(n)
+    if separar:
+        return [s['id'] for s in coincidencias.separaciones() if 'desde' in s
+                and (r := refs.get((s['referencia']['fuente'], s['referencia']['id'])))
+                and r['destino'] != {'tipo': 'evento', 'id': s['hasta']}]
+    salida = []
+    for revision in coincidencias.revisiones_identidad():
+        citadas = [refs.get((f, str(i))) for f, i in revision['referencias'].items()]
+        if all(citadas) and len({nucleo.clave(r['destino']) for r in citadas}) > 1:
+            salida.append(revision['id'])
+    return salida
+
+
+def contradicha(revision):
+    """Separación que aparta dos referencias de la conciliación: aplicarlas seguidas
+    uniría y separaría la misma cita en cada pasada."""
+    for (fa, ia), (fb, ib) in combinations(revision['referencias'].items(), 2):
+        if s := coincidencias.relacion_revisada({'fuente': fa, 'id': str(ia), 'metadatos': {}},
+                                                {'fuente': fb, 'id': str(ib), 'metadatos': {}}):
+            return s
+    return None
+
+
 def conciliar(anterior, revisiones=None):
     """Solo principales sin sesiones, resultados ni políticas afectadas.
 
@@ -37,6 +77,8 @@ def conciliar(anterior, revisiones=None):
     nucleo.validar(anterior)
     n, informe = deepcopy(anterior), []
     for revision in coincidencias.revisiones_identidad() if revisiones is None else revisiones:
+        if s := contradicha(revision):
+            raise ValueError(f"Conciliación {revision['id']} contradicha por la separación {s['id']}")
         claves = {(f, str(i)) for f, i in revision['referencias'].items()}
         refs = [r for r in n['referencias'].values()
                 if r['tipo_externo'] == 'competicion' and r['contexto'] == {}
@@ -190,6 +232,9 @@ def main(argv=None):
         calendario = remoto.cargar()
         if not calendario or 'nucleo' not in calendario:
             raise ValueError('Turso sin núcleo que conciliar')
+        if not pendientes(calendario['nucleo'], args.separar):
+            print(json.dumps({'simulado': args.simular, 'pendientes': []}, ensure_ascii=False))
+            return
         n, informe = operacion(calendario['nucleo'])
         if not args.simular and any(r['estado'] in ('conciliada', 'separada') for r in informe):
             # Otro escritor entre la carga y el guardado hace fallar la guardia.

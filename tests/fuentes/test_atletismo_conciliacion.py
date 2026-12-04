@@ -158,6 +158,44 @@ class Conciliacion(unittest.TestCase):
         self.assertEqual(opciones, {'solo_nucleo': True})
         self.assertEqual(calendario['version'], 1)
         self.assertEqual(c.incidencias(calendario['nucleo']), [])
+
+    def test_la_pasada_sin_nada_pendiente_no_copia_ni_guarda(self):
+        anterior, _, _ = self.anteriores()
+        self.assertEqual(conciliacion.pendientes(anterior), ['san-martino-2026'])
+        conciliada, _ = conciliacion.conciliar(anterior)
+        self.assertEqual(conciliacion.pendientes(conciliada), [])
+
+        class Remoto:
+            guardados = []
+
+            def cargar(self):
+                return {'version': 1, 'nucleo': deepcopy(conciliada)}
+
+            def guardar(self, calendario, **opciones):
+                self.guardados.append(calendario)
+
+        for argumentos in (['--turso'], ['--turso', '--separar']):
+            with patch('agenda.turso.abrir', return_value=Remoto()), \
+                    patch.object(conciliacion, 'conciliar') as conciliar, \
+                    patch.object(conciliacion, 'separar') as separar:
+                conciliacion.main(argumentos)
+            conciliar.assert_not_called()
+            separar.assert_not_called()
+        self.assertEqual(Remoto.guardados, [])
+
+    def test_una_conciliacion_contradicha_por_una_separacion_se_rechaza(self):
+        anterior, _, _ = self.anteriores()
+        revision = {'id': 'prueba', 'referencias': {'fga': '113279', 'rfea': '69339'}, 'conservar': 'fga',
+                    'revision': {'fecha': '2026-11-02', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        separa = {'id': 'separa', 'referencia': {'fuente': 'rfea', 'id': '69339'}, 'contiene': [['fga', '113279']],
+                  'revision': {'fecha': '2026-11-04', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        with patch.object(c, 'separaciones', return_value=[separa]):
+            with self.assertRaisesRegex(ValueError, 'contradicha por la separación separa'):
+                conciliacion.conciliar(anterior, [revision])
+
+    def test_el_registro_no_une_lo_que_separa(self):
+        # La pasada aplica los dos registros seguidos: una contradicción uniría y separaría siempre.
+        self.assertEqual([r['id'] for r in c.revisiones_identidad() if conciliacion.contradicha(r)], [])
         with self.assertRaises(SystemExit):
             conciliacion.main(['--turso', '--salida', 'x.json'])
 
@@ -236,6 +274,13 @@ class Separacion(unittest.TestCase):
         with patch.object(nucleo, 'validar'):
             with self.assertRaisesRegex(ValueError, 'sin referencias'):
                 conciliacion.separar(n, [s])
+
+    def test_solo_queda_pendiente_lo_que_aun_no_se_separo(self):
+        anterior, _, _, s = self.unidas()
+        with patch.object(c, 'separaciones', return_value=[s]):
+            self.assertEqual(conciliacion.pendientes(anterior, separar=True), ['separa'])
+            n, _ = conciliacion.separar(anterior, [s])
+            self.assertEqual(conciliacion.pendientes(n, separar=True), [])
 
     def test_la_relacion_revisada_no_reabre_issues(self):
         anterior, _, _, s = self.unidas()

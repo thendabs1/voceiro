@@ -366,10 +366,13 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
   máster: RFEA 64837, FGA 113590, FCA 82885).
 - `atletismo-conciliaciones.json`: pares revisados con evidencia y la fuente
   cuyo ID se conserva. En una importación nueva comparten identidad; si ya
-  hay dos guardadas, `atletismo_conciliacion --turso [--simular]` las une
-  sobre una carga fresca con la guardia de revisión (`--nucleo` para una
-  copia local). Solo principales sin sesiones, resultados ni políticas
-  afectados; documentos y observaciones intactos. Los otros IDs de una cita
+  hay dos guardadas, `atletismo_conciliacion --turso` las une con la guardia
+  de revisión. La pasada lo ejecuta tras la recogida de atletismo, primero con
+  `--separar`: fusionar la entrada en el registro basta. A mano solo hace
+  falta para ver antes el resultado (`--simular`, o `--nucleo` sobre una copia
+  local). Sin nada pendiente no copia ni valida el núcleo, y una conciliación
+  que contradiga una separación se rechaza. Solo principales sin sesiones,
+  resultados ni políticas afectados; documentos y observaciones intactos. Los otros IDs de una cita
   renumerada (según sus ausencias) solo se admiten en la identidad conservada;
   citar el primero, que es el estable. La entidad absorbida se
   conserva sin referencias con `conciliada_en` (el almacén no retira
