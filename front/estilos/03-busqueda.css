@@ -62,7 +62,8 @@
 }
 #btn-filtros, #btn-buscar, #btn-pase, #btn-lectura, #filtros-cerrar{ min-height:44px; opacity:1; font-size:.78em; }
 #btn-pase, #btn-lectura{ min-width:44px; justify-content:center; }
-#btn-buscar{ display:none; }
+/* La lupa (móvil) como sus vecinos de la barra: sin relleno, borde suave. */
+#btn-buscar{ display:none; background:transparent; border-color:var(--border); color:var(--muted); border-radius:9px; }
 #btn-buscar .ico-volver{ display:none; }
 @media (max-width: 640px){
   .filtros-row{ grid-template-columns:minmax(0,1fr) auto auto auto; gap:6px; }

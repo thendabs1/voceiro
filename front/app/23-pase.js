@@ -149,10 +149,7 @@ function pintarPase(){
   if (n) link.href = n.enlace;
   else link.removeAttribute('href');
   p.root.querySelector('[data-pase-guardar]').hidden = fin;
-  if (n){
-    const item = PENDIENTES_MAP.get(normalizeUrlForMatch(n.enlace));
-    p.root.querySelector('[data-pase-guardar]').textContent = t(!item ? 'saveLabelSave' : item.read ? 'saveLabelRead' : 'saveLabelPending');
-  }
+  if (n) p.root.querySelector('[data-pase-guardar]').textContent = t(GUARDAR_ESTADOS[estadoGuardar(n.enlace)].titulo);
 }
 
 function programarPase(){

@@ -389,20 +389,35 @@ function initUserScriptBridge(){
   }, 900);
 }
 
+// El marcador de la tarjeta y del pase. Pendiente → se quita, con deshacer.
+// Si no, se guarda sin leer: nuevo en la lista, o de vuelta desde lo leído.
 function guardarParaLeerDespues(n){
   const url = n.enlace;
-  const item = PENDIENTES_MAP.get(normalizeUrlForMatch(url));
-
-  // No está → se añade
-  if (!item){
-    addPendiente({ url, title: n.titular, description: n.grupo || '' });
-    toast(t('savedToReader'), 1800);
+  const guardar = () => {
+    desmarcarLeidaLocal(url);
+    if (!addPendiente({ url, title: n.titular, description: n.grupo || '' })) setPendienteRead(url, false);
+    pintarLeidasEnLista();
+  };
+  if (estadoGuardar(url) === 'pendiente'){
+    removePendiente(url);
+    toast(t('saveQuitado'), 4000, { texto: t('ajDeshacer'), fn: guardar });
     return;
   }
-
-  // Ya está → alterna leída / no leída
-  const nuevaLeida = !item.read;
-  if (nuevaLeida) marcarLeidaLocal(url);
-  else            desmarcarLeidaLocal(url);
-  setPendienteRead(url, nuevaLeida);
+  guardar();
+  toast(t('savedToReader'), 1800);
+}
+// Leída ↔ no leída, desde el ⋯ de la tarjeta. Marcarla es lo mismo que abrir
+// el titular; desmarcar lo que está en la lista lo devuelve a pendientes,
+// como hacía el antiguo botón «Leída».
+function alternarLeida(n){
+  const url = n.enlace, key = normalizeUrlForMatch(url);
+  const item = PENDIENTES_MAP.get(key);
+  if ((item && item.read) || LEIDAS_LOCAL.has(key)){
+    desmarcarLeidaLocal(url);
+    if (item) setPendienteRead(url, false);
+  } else {
+    marcarLeidaLocal(url);
+    registrarLeido(n);
+  }
+  pintarLeidasEnLista();
 }

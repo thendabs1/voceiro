@@ -45,6 +45,7 @@ function preparar(visible = 0, { tapa = 0, alto = 100 } = {}) {
       setItem: (k, v) => almacen.set(k, v),
     },
     PENDIENTES_MAP: new Map(), normalizeUrlForMatch: s => s,
+    GUARDAR_ESTADOS: { guardar: { titulo: 'saveForLaterTitle' } }, estadoGuardar: () => 'guardar',
     $: () => elemento(), cerrarMenuMas() {},
     marcarVistaLocal: url => vistas.push(url), persistirVistas() {},
     marcarLeidaLocal: url => leidas.push(url), registrarLeido() {}, pintarLeidasEnLista() {},

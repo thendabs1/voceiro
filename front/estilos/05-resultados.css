@@ -105,17 +105,36 @@
      gris no llegaba ni a 2:1) */
   .noticia.leida a.titular{color:var(--muted); font-weight:500}
   .noticia.leida a.titular::before{content:"✓ "; content:"✓ " / ""}
+  /* Cabecera de la tarjeta: datos a la izquierda (medio · hora · grupo),
+     acciones a la derecha (marcador y ⋯). Los datos se parten en su
+     columna; las acciones no se mueven de sitio entre tarjetas. */
   .noticia .cabecera{
-    display:flex; flex-wrap:wrap; gap:6px; align-items:center;
-    margin-bottom:5px; font-size:.62em; color:var(--muted);
+    display:flex; align-items:flex-start; gap:8px;
+    margin-bottom:4px; font-size:.62em; color:var(--muted);
   }
+  .noticia .cab-meta{
+    flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center;
+    gap:0 6px; min-height:24px;
+  }
+  .noticia .cab-medio{ display:inline-flex; align-items:center; gap:2px; min-width:0; }
+  .noticia .cab-meta > .fecha::before,
+  .noticia .cab-meta > .grupo::before{ content:"·"; margin-right:6px; color:var(--muted); }
+  .noticia .fecha, .noticia .grupo{ white-space:nowrap; }
+  .noticia .grupo.del-modo{ color:var(--preset); }
+  .noticia .fecha.futuro{ color:#b45309; font-weight:600; }
+  [data-theme="sepia"] .noticia .fecha.futuro{ color:#8f4a0a; }
+  [data-theme="dark"] .noticia .fecha.futuro{ color:#ffcc66; }
+  [data-theme="contrast"] .noticia .fecha.futuro{ color:#ff0; }
+  /* Por encima del titular: con el dedo, el área de 44 px lo roza. */
+  .noticia .cab-acciones{ display:flex; flex:none; gap:2px; margin:-4px -6px -4px 0; position:relative; z-index:1; }
   .noticia .medio{
     font-weight:bold; color:var(--fg); font-size:1.1em;
     text-transform:uppercase; letter-spacing:.3px;
+    overflow-wrap:anywhere;
   }
   /* Nombre del medio como enlace: filtra la lista por ese medio */
   .noticia button.medio{
-    background:none; border:0; padding:0; margin:0;
+    background:none; border:0; padding:0; margin:0; min-height:24px;
     font-family:inherit; line-height:inherit; cursor:pointer; text-align:left;
   }
   .noticia button.medio:hover,
@@ -124,51 +143,12 @@
     background:var(--quote-bg); border:1px solid var(--border);
     padding:1px 8px; border-radius:10px; color:var(--muted);
   }
-  .badge.preset{
-    background:var(--preset-bg);
-    border-color:var(--preset);
-    color:var(--preset);
-  }
   /* Tema que casó (vista Temas): mismo color que el resaltado del titular */
   .badge.tema{
     display:inline-flex; max-width:16em; min-width:0;
     background:var(--mark); border-color:var(--mark); color:var(--mark-fg);
   }
   .badge.tema .tema-txt{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .badge.futuro{
-    background:#fff3e0; border-color:#ffb74d; color:#b45309;
-  }
-  [data-theme="dark"] .badge.futuro,
-  [data-theme="sepia"] .badge.futuro{
-    background:#3d2f14; border-color:#b58600; color:#ffcc66;
-  }
-  [data-theme="contrast"] .badge.futuro{background:#000; border-color:#ff0; color:#ff0}
-
-  .badge.recolectado{
-    background:#fef3c7; border-color:#fbbf24; color:#92400e;
-  }
-  [data-theme="dark"] .badge.recolectado{
-    background:#3d2f14; border-color:#b58600; color:#ffcc66;
-  }
-  [data-theme="sepia"] .badge.recolectado{
-    background:#f5e6c3; border-color:#c9a227; color:#5c4a1c;
-  }
-  [data-theme="contrast"] .badge.recolectado{
-    background:#000; border-color:#ff0; color:#ff0;
-  }
-
-  .badge.estimada{
-    background:#e8f0fe; border-color:#a0c4f8; color:#0d47a1;
-  }
-  [data-theme="dark"] .badge.estimada{
-    background:#1a2d47; border-color:#4a7ab5; color:#a0c4f8;
-  }
-  [data-theme="sepia"] .badge.estimada{
-    background:#dae4ef; border-color:#8fa9c4; color:#2e5a8b;
-  }
-  [data-theme="contrast"] .badge.estimada{
-    background:#003; border-color:#0ff; color:#0ff;
-  }
   /* ⓘ: lo que trajo la prensa casó en el cuerpo, no en el titular. */
   .btn-info-coincide{ color:var(--muted); }
   .noticia a.titular{

@@ -31,6 +31,12 @@
     .panel-inner{max-width:none}
   }
   @media (max-width:560px){
+    /* Márgenes más estrechos: a 360 px el titular ganaba 24 px de ancho. */
+    body{ padding:0 12px 16px; }
+    .noticia{ padding:10px 12px; }
+    /* El grupo, en su línea: si bajaba solo, la empezaba un «·». */
+    .noticia .cab-meta > .grupo{ flex-basis:100%; }
+    .noticia .cab-meta > .grupo::before{ content:none; }
     .filtros{ grid-template-columns: 1fr; }
     .panel-header{padding:14px 16px 10px}
     .panel-body{padding:12px 16px 16px}

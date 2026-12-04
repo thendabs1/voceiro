@@ -238,11 +238,13 @@
     font-size: .78em;
   }
 
+  /* Como sus vecinos de la barra (pase, ojo, Filtros); con algo pendiente,
+     el marcador en azul y la cifra. El borde doble azul parecía pulsado. */
   .btn-pendientes{
-    border:2px solid var(--save); background:transparent; color:var(--save);
-    font-weight:600;
+    border:1px solid var(--border); background:transparent; color:var(--muted);
+    border-radius:9px; font-weight:600;
   }
-  .btn-pendientes:hover{background:var(--save-bg)}
+  .btn-pendientes:hover{background:var(--quote-bg); color:var(--fg)}
   .btn-pendientes{
     position: relative;
   }
@@ -264,7 +266,7 @@
   }
   .pend-count[data-count="0"]{ display: none; }
   .btn-pendientes.has-pendientes{
-    background: var(--save-bg);
+    color: var(--save);
   }
 
   select.lang-select{
