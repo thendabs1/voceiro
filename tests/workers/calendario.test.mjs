@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, mkdtempSync, writeFileSync, rmSync, openSync, closeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { prepararLectura } from '../../shared/calendario/proyeccion.js';
 import { atenderCalendario, normalizarConsulta, consultaEventos, consultaResumen, consultaChips, consultaBarras, consultaDisponibilidad, consultaDisponibilidadPrecalculada } from '../../workers/comun/calendario.js';
@@ -1026,4 +1026,20 @@ test('el medidor carga chips y mide semana, mes con muestras y barras, y dos pá
   for (const nombre of ['semana-7', 'mes-42', 'mes-42-barras', 'chips-dia-1', 'chips-dia-2'])
     assert.ok(medida.consultas.some(c => c.nombre === nombre), nombre);
   assert.ok(medida.consultas.find(c => c.nombre === 'chips-dia-2').filas > 0);
+});
+
+test('preparar-lectura no parte un carácter UTF-8 entre dos bloques de stdin', async () => {
+  const datos = { version: 1, nucleo_version: 2, revision: false, generado: '2026-12-05T00:00:00Z',
+    catalogo: { nota: '16:00–18:30' }, territorios_catalogo: {}, fuentes: {}, entidades: {}, eventos: [] };
+  const bytes = Buffer.from(JSON.stringify(datos));
+  const corte = bytes.indexOf(Buffer.from('–')) + 1;  // dentro de los tres bytes de «–»
+  const hijo = spawn(process.execPath, ['scripts/preparar-lectura-calendario.mjs']);
+  let salida = '', errores = '';
+  hijo.stdout.setEncoding('utf8').on('data', t => { salida += t; });
+  hijo.stderr.setEncoding('utf8').on('data', t => { errores += t; });
+  hijo.stdin.write(bytes.subarray(0, corte));
+  await new Promise(r => setTimeout(r, 200));  // que el script lo lea como dos bloques
+  hijo.stdin.end(bytes.subarray(corte));
+  assert.equal(await new Promise(r => hijo.on('close', r)), 0, errores);
+  assert.equal(JSON.parse(salida).catalogo.nota, '16:00–18:30');
 });
