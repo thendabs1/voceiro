@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=a726c23f1f';
+} from './parser.js?v=e171d1bbbc';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=a726c23f1f';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=a726c23f1f';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=a726c23f1f';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=a726c23f1f';
-import { comparador } from './busqueda/orden.js?v=a726c23f1f';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=e171d1bbbc';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=e171d1bbbc';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=e171d1bbbc';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=e171d1bbbc';
+import { comparador } from './busqueda/orden.js?v=e171d1bbbc';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=a726c23f1f';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=a726c23f1f';
+} from './sync/fusion.js?v=e171d1bbbc';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=e171d1bbbc';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=a726c23f1f';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=a726c23f1f';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=e171d1bbbc';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=e171d1bbbc';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=a726c23f1f';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=e171d1bbbc';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=a726c23f1f';
+} from './tiempo/avisos.js?v=e171d1bbbc';
 
-import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=a726c23f1f';
+import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=e171d1bbbc';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=a726c23f1f';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=a726c23f1f';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=a726c23f1f';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=a726c23f1f';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=e171d1bbbc';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=e171d1bbbc';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=e171d1bbbc';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=e171d1bbbc';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=a726c23f1f';
+import { ADMINISTRACION } from './territorios/administracion.js?v=e171d1bbbc';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1994,7 +1994,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=a726c23f1f');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=e171d1bbbc');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -2741,17 +2741,34 @@ let MEDIOS_STRICT   = new Map();
 let DOMINIOS_STRICT = new Map();
 let _manifest = null;   // guardamos el manifest para la fase 2
 
+// La hora es el botón de recargar: de hoy basta la hora; de otro día lleva
+// también la fecha, para que una edición atrasada no parezca reciente.
+let cambioDiaCabecera;
 function pintarFechaCabecera(iso){
+  clearTimeout(cambioDiaCabecera);
   const el = document.getElementById('fecha');
   if (!el) return;
-  if (!iso) { el.textContent = ''; return; }
-  const ts = parseFecha(iso);
-  if (isNaN(ts)) { el.textContent = ''; return; }
-  try {
-    el.textContent = getAbsFmt().format(ts);
-  } catch(e){
-    el.textContent = new Date(ts).toLocaleString();
+  const ts = iso ? parseFecha(iso) : NaN;
+  let corta = '', completa = '';
+  if (!isNaN(ts)){
+    try {
+      completa = getAbsFmt().format(ts);
+      const edicion = new Date(ts), ahora = new Date();
+      corta = completa;
+      if (edicion.toDateString() === ahora.toDateString()){
+        corta = edicion.toLocaleTimeString(ACCES.lang, { hour: '2-digit', minute: '2-digit' });
+        const medianoche = new Date(ahora).setHours(24, 0, 0, 0);
+        cambioDiaCabecera = setTimeout(() => pintarFechaCabecera(iso), medianoche - ahora);
+      }
+    } catch(e){
+      corta = completa = new Date(ts).toLocaleString();
+    }
   }
+  el.textContent = corta;
+  const titulo = (completa ? `${t('metaPrefix')} ${completa} · ` : '') + `${t('estActualizar')} (F5)`;
+  const btn = document.getElementById('btn-fecha');
+  btn.title = titulo;
+  btn.setAttribute('aria-label', titulo);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -7244,7 +7261,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=a726c23f1f')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=e171d1bbbc')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
@@ -11413,7 +11430,7 @@ function etiquetaCampoFiltro(clave){
 function aplicarTextos(){
   document.title = t('pageTitle');
   $('#cab-menu-label').textContent = t('masAcciones');
-  $('#meta-prefix').textContent = t('metaPrefix');
+  pintarFechaCabecera(BASE.generado);
 
   actualizarBotonPreset();
   // Cabecera: icono y palabra (en móvil y en la fila ancha la palabra se oculta, ver .cab-txt).
@@ -11896,9 +11913,12 @@ function wireStaticEvents(){
   const btnP = $('#btn-preset');
   actualizarBotonPreset();
   wireDiasSelector();
-  const hTitle = document.getElementById('btn-recargar');
-  if (hTitle){
-    hTitle.addEventListener('click', () => {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) pintarFechaCabecera(BASE.generado);
+  });
+  // La marca y la hora de la edición recargan.
+  for (const id of ['btn-recargar', 'btn-fecha']){
+    document.getElementById(id)?.addEventListener('click', () => {
       if ('scrollRestoration' in history){
         history.scrollRestoration = 'manual';
       }

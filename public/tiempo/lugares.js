@@ -4,8 +4,8 @@
 // carga solo al escribir eltiempo:). El cliente busca; el worker resuelve el
 // INE a coordenadas y zona.
 
-import { normalize } from '../parser.js?v=a726c23f1f';
-import { PROVINCIAS } from '../territorios/administracion.js?v=a726c23f1f';
+import { normalize } from '../parser.js?v=e171d1bbbc';
+import { PROVINCIAS } from '../territorios/administracion.js?v=e171d1bbbc';
 
 export { PROVINCIAS };
 
