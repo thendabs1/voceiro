@@ -7,6 +7,26 @@ const fuente = readFileSync(new URL('../../front/app/09-pendientes-cabecera.js',
 const inicio = fuente.indexOf('function wireMenuCabecera(');
 const codigo = fuente.slice(inicio, fuente.indexOf('\nfunction wireCabecera(', inicio));
 
+test('la edición de hoy muestra su fecha al pasar la medianoche con la pestaña abierta', t => {
+  const ahora = new Date(2026, 11, 5, 23, 59, 59);
+  const iso = ahora.toISOString();
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: ahora.getTime() });
+  const fecha = {}, boton = { setAttribute(nombre, valor){ this[nombre] = valor; } };
+  const codigoFecha = ['03-utilidades-fechas.js', '11-datos.js'].map(nombre =>
+    readFileSync(new URL(`../../front/app/${nombre}`, import.meta.url), 'utf8')).join('\n');
+  runInNewContext(codigoFecha + '\npintarFechaCabecera(iso);', {
+    Date, setTimeout, clearTimeout, iso, ACCES: { lang: 'es' }, traducir: (_, clave) => clave,
+    document: { getElementById: id => id === 'fecha' ? fecha : boton },
+  });
+  assert.equal(fecha.textContent, '23:59');
+  t.mock.timers.tick(1000);
+  const completa = new Intl.DateTimeFormat('es', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).format(ahora);
+  assert.equal(fecha.textContent, completa);
+  assert.ok(boton['aria-label'].includes(completa));
+});
+
 function escenario(){
   let document;
   class Elemento {
