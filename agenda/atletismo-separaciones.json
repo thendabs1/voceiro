@@ -61,6 +61,20 @@
           "https://atletismo.gal/competicions/campionato-de-espana-de-short-track-por-clubs-copa-joma-copa-iberdrola-2027/"
         ]
       }
+    },
+    {
+      "id": "catalunya-combinadas-1500-3000-st-2027-rfea",
+      "referencia": {"fuente": "rfea", "id": "69800"},
+      "contiene": [["fca", "87391"], ["fca", "87392"]],
+      "revision": {
+        "fecha": "2026-12-05",
+        "criterio": "RFEA 69800 (Sabadell, 16-17/01/2027) reúne el Campionat de Catalunya de proves combinades absolut, sub-23 y sub-20 con el 1500 y 3000 sub-23: lo dice su título, «(+1500 i 3000 S23)». FCA lo publica en dos fichas: combinadas (87391, 16-17/01) y 1500 y 3000 sub-23 (87392, 16/01). Las dos FCA son partes de la cita RFEA, no la misma cita. El Excel de pruebas de RFEA solo trae las pruebas de las combinadas. Las identidades nunca se unieron: solo se registra la relación.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campionat-de-catalunya-de-proves-combinades-abs-s23-s20-pc-1500-i-3000-s23",
+          "https://fcatletisme.cat/event/campionat-de-catalunya-de-proves-combinades-sub20-sub23-absolut-st/",
+          "https://fcatletisme.cat/event/campionat-de-catalunya-de-1500m-i-3000-sub-23-st/"
+        ]
+      }
     }
   ]
 }

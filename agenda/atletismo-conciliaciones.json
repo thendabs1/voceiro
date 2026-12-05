@@ -498,6 +498,55 @@
           "https://worldathletics.org/competition/calendar-results"
         ]
       }
+    },
+    {
+      "id": "galicia-sub23-pista-curta-2027",
+      "referencias": {
+        "fga": "128736",
+        "rfea": "69940"
+      },
+      "conservar": "fga",
+      "revision": {
+        "fecha": "2026-12-05",
+        "criterio": "Mismo XXXI Campionato Xunta de Galicia de Atletismo Sub23 en Pista Curta, Ourense, 24/01/2027. «Pista Curta» (FGA) y «ST» (RFEA) nombran la pista cubierta, y RFEA lo sitúa en «Ourense (i)». FGA no publica otro campeonato sub-23 en pista curta ese día. La edición (XXXI) y «Atletismo» solo los escribe FGA. La ficha FGA declara organización FGA. Se conserva FGA, organizadora.",
+        "evidencias": [
+          "https://atletismo.gal/competicions/xxxi-campionato-xunta-de-galicia-de-atletismo-sub23-en-pista-curta/",
+          "https://atletismorfea.es/calendario/campeonato/campionato-de-galicia-sub-23-st"
+        ]
+      }
+    },
+    {
+      "id": "galicia-absoluto-pista-curta-2027",
+      "referencias": {
+        "fga": "128744",
+        "rfea": "69939"
+      },
+      "conservar": "fga",
+      "revision": {
+        "fecha": "2026-12-05",
+        "criterio": "Mismo XLII Campionato Xunta de Galicia de Atletismo Absoluto en Pista Curta, Ourense, 31/01/2027. «Pista Curta» (FGA) y «ST» (RFEA) nombran la pista cubierta, y RFEA lo sitúa en «Ourense (i)». FGA no publica otro campeonato absoluto en pista curta ese día. La edición (XLII) y «Atletismo» solo los escribe FGA. La ficha FGA declara organización FGA. Se conserva FGA, organizadora.",
+        "evidencias": [
+          "https://atletismo.gal/competicions/xlii-campionato-xunta-de-galicia-de-atletismo-absoluto-en-pista-curta/",
+          "https://atletismorfea.es/calendario/campeonato/campionato-xunta-de-galicia-absoluto-st"
+        ]
+      }
+    },
+    {
+      "id": "catalunya-sub23-st-2027",
+      "referencias": {
+        "fca": "87400",
+        "rfea": "69801"
+      },
+      "conservar": "fca",
+      "revision": {
+        "fecha": "2026-12-05",
+        "criterio": "Mismo Campionat de Catalunya sub-23 en pista coberta, Sabadell, 23/01/2027. RFEA lo titula «excepte 1500 i 3000» y FCA no lo dice, pero las dos fuentes publican aparte el 1500 y 3000 sub-23 del 16/01: FCA en 87392 y RFEA dentro de 69800 (atletismo-separaciones.json). Así, el campeonato del 23/01 es el mismo resto de pruebas sub-23 en ambas. La ficha FCA declara organización FCA. Se conserva FCA, organizadora.",
+        "evidencias": [
+          "https://fcatletisme.cat/event/campionat-de-catalunya-sub23-st-2/",
+          "https://atletismorfea.es/calendario/campeonato/campionat-de-catalunya-sub23-pc-excepte-1500-i-3000",
+          "https://fcatletisme.cat/event/campionat-de-catalunya-de-1500m-i-3000-sub-23-st/"
+        ]
+      }
     }
   ]
 }
