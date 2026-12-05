@@ -109,6 +109,16 @@
   header .meta .meta-text > span{
     margin-right: 4px;
   }
+  /* La hora de la edición recarga, como la marca. Gana a «header
+     .header-actions button», que la alcanza en el menú ⋯. */
+  header .meta .meta-fecha{
+    display: inline-block;   /* en flex, la línea base la daría el icono */
+    margin-right: 4px; padding: 4px 0; min-height: 0;
+    border: 0; background: transparent;
+    color: inherit; font-size: inherit; font-weight: inherit;
+  }
+  .meta-fecha .ico{ margin-right: 4px; }
+  .meta-fecha:hover{ filter: none; text-decoration: underline; }
   #total-r2{ font-weight: bold; }
   /* Siempre visible: lleva el pase y el ojo (y, en estrecho, más). */
   .cab-menu{ position:relative; }
