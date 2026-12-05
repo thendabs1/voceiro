@@ -132,9 +132,15 @@ def importar_agenda(anterior, muestra, observado):
         if not str(p['id']).isdigit():
             raise ValueError('ID de partido FEB inválido')
         inicio = datetime.strptime(p['fecha_hora'], '%d/%m/%Y - %H:%M') if p.get('fecha_hora') else None
-        cuando = {'inicio': tiempos.extremo(inicio.date().isoformat(), inicio.time().isoformat())
-                            if inicio else tiempos.extremo(),
-                  'fin': tiempos.extremo(), 'fin_exclusivo': None, 'horario_textual': None}
+        cuando = {'inicio': tiempos.extremo(), 'fin': tiempos.extremo(), 'fin_exclusivo': None,
+                  'horario_textual': None}
+        if inicio:
+            # FEB da la hora peninsular también en sedes canarias. Una hora
+            # inexistente o repetida por el cambio de hora deja el día y el texto.
+            dia = inicio.date().isoformat()
+            cuando['inicio'] = tiempos.hora_local(dia, inicio.time().isoformat(), 'Europe/Madrid')
+            if not cuando['inicio']:
+                cuando['inicio'], cuando['horario_textual'] = tiempos.extremo(dia), p['fecha_hora']
         lados = [p.get(lado) or {} for lado in ('local', 'visitante')]
         nombres = [deporte.literal(e.get('nombre'), 'equipo FEB') for e in lados]
         equipos = [{'papel': lado, 'nombre': nombre, 'id': equipo.get('id')}
