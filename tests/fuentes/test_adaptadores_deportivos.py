@@ -314,8 +314,26 @@ class Adaptadores(unittest.TestCase):
         self.assertLess(set(a['observaciones']), set(b['observaciones']))
         p = publicacion.proyectar(b)['eventos']
         self.assertTrue(all(e['programacion']['valor']['cuando']['inicio']['fecha'] for e in p))
-        self.assertTrue(all(e['programacion']['valor']['cuando']['inicio']['instante'] is None for e in p))
+        # La hora conservada mantiene la zona y el instante de la observación original.
+        self.assertEqual({e['programacion']['valor']['cuando']['inicio']['instante'] for e in p},
+                         {'2026-10-24T17:00:00+02:00', '2026-10-25T18:30:00+01:00'})
         self.assertTrue(all(e['programacion']['valor']['fecha_conservada']['comprobado'] == OBSERVADO for e in p))
+
+    def test_feb_hora_peninsular_con_instante_y_cambio_de_hora_solo_dia(self):
+        # FEB da la hora peninsular también en sedes canarias: 13:00 son las 12:00 allí.
+        datos = muestra('feb-endesa')
+        datos['partidos'] = [{**deepcopy(datos['partidos'][0]), 'id': str(i), 'fecha_hora': fecha_hora}
+                             for i, fecha_hora in enumerate(('22/11/2026 - 13:00', '24/10/2026 - 17:00',
+                                                              '28/03/2027 - 02:30', '31/10/2027 - 02:30'), 1)]
+        p = publicacion.proyectar(importar('feb-endesa', datos))['eventos']
+        inicios = {(c['inicio']['fecha'], c['inicio']['hora_local'], c['inicio']['zona'], c['inicio']['instante'],
+                    c['horario_textual']) for c in (e['programacion']['valor']['cuando'] for e in p)}
+        self.assertEqual(inicios, {
+            ('2026-11-22', '13:00:00', 'Europe/Madrid', '2026-11-22T13:00:00+01:00', None),
+            ('2026-10-24', '17:00:00', 'Europe/Madrid', '2026-10-24T17:00:00+02:00', None),
+            # Hora inexistente o repetida por el cambio de hora: el día y el texto original.
+            ('2027-03-28', None, None, None, '28/03/2027 - 02:30'),
+            ('2027-10-31', None, None, None, '31/10/2027 - 02:30')})
 
     def test_fuente_de_agenda_no_publica_resultados_de_investigacion_previa(self):
         vieja = json.loads((MUESTRAS.parent / 'espn-wta.json').read_text())
