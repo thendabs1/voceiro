@@ -1027,3 +1027,20 @@ test('el medidor carga chips y mide semana, mes con muestras y barras, y dos pá
     assert.ok(medida.consultas.some(c => c.nombre === nombre), nombre);
   assert.ok(medida.consultas.find(c => c.nombre === 'chips-dia-2').filas > 0);
 });
+
+test('preparar-lectura no parte un carácter UTF-8 entre dos bloques de stdin', () => {
+  const datos = { version: 1, nucleo_version: 2, revision: false, generado: '2026-12-05T00:00:00Z',
+    catalogo: { nota: '16:00–18:30' }, territorios_catalogo: {}, fuentes: {}, entidades: {}, eventos: [] };
+  const programa = `
+    import { Readable } from 'node:stream';
+    const bytes = Buffer.from(process.argv[1]);
+    const corte = bytes.indexOf(Buffer.from('–')) + 1;
+    const bloques = Readable.from([bytes.subarray(0, corte), bytes.subarray(corte)]);
+    Object.defineProperty(process, 'stdin', { value: bloques });
+    await import('./scripts/preparar-lectura-calendario.mjs');
+  `;
+  const hijo = spawnSync(process.execPath, ['--input-type=module', '-e', programa, JSON.stringify(datos)],
+    { encoding: 'utf8' });
+  assert.equal(hijo.status, 0, hijo.stderr);
+  assert.equal(JSON.parse(hijo.stdout).catalogo.nota, '16:00–18:30');
+});
