@@ -7,9 +7,12 @@ function wireStaticEvents(){
   const btnP = $('#btn-preset');
   actualizarBotonPreset();
   wireDiasSelector();
-  const hTitle = document.getElementById('btn-recargar');
-  if (hTitle){
-    hTitle.addEventListener('click', () => {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) pintarFechaCabecera(BASE.generado);
+  });
+  // La marca y la hora de la edición recargan.
+  for (const id of ['btn-recargar', 'btn-fecha']){
+    document.getElementById(id)?.addEventListener('click', () => {
       if ('scrollRestoration' in history){
         history.scrollRestoration = 'manual';
       }

@@ -10,17 +10,34 @@ let MEDIOS_STRICT   = new Map();
 let DOMINIOS_STRICT = new Map();
 let _manifest = null;   // guardamos el manifest para la fase 2
 
+// La hora es el botón de recargar: de hoy basta la hora; de otro día lleva
+// también la fecha, para que una edición atrasada no parezca reciente.
+let cambioDiaCabecera;
 function pintarFechaCabecera(iso){
+  clearTimeout(cambioDiaCabecera);
   const el = document.getElementById('fecha');
   if (!el) return;
-  if (!iso) { el.textContent = ''; return; }
-  const ts = parseFecha(iso);
-  if (isNaN(ts)) { el.textContent = ''; return; }
-  try {
-    el.textContent = getAbsFmt().format(ts);
-  } catch(e){
-    el.textContent = new Date(ts).toLocaleString();
+  const ts = iso ? parseFecha(iso) : NaN;
+  let corta = '', completa = '';
+  if (!isNaN(ts)){
+    try {
+      completa = getAbsFmt().format(ts);
+      const edicion = new Date(ts), ahora = new Date();
+      corta = completa;
+      if (edicion.toDateString() === ahora.toDateString()){
+        corta = edicion.toLocaleTimeString(ACCES.lang, { hour: '2-digit', minute: '2-digit' });
+        const medianoche = new Date(ahora).setHours(24, 0, 0, 0);
+        cambioDiaCabecera = setTimeout(() => pintarFechaCabecera(iso), medianoche - ahora);
+      }
+    } catch(e){
+      corta = completa = new Date(ts).toLocaleString();
+    }
   }
+  el.textContent = corta;
+  const titulo = (completa ? `${t('metaPrefix')} ${completa} · ` : '') + `${t('estActualizar')} (F5)`;
+  const btn = document.getElementById('btn-fecha');
+  btn.title = titulo;
+  btn.setAttribute('aria-label', titulo);
 }
 
 /* ═══════════════════════════════════════════════════════════════

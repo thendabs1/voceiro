@@ -61,7 +61,8 @@ control de temporadas y trabajo pendiente.
 
 El [contrato de modos](ASISTENTE-MODOS.md) describe las reglas y la prueba
 del asistente. El feed usa una franja superior con marca, actualización,
-contador, tiempo y estadísticas. La marca recarga; el nombre de la vista y
+contador, tiempo y estadísticas. La marca y la hora de la edición (↻, con
+fecha solo si no es de hoy) recargan; el nombre de la vista y
 su flecha son un solo botón que abre los modos. Guardadas está a la
 izquierda del buscador. El menú ⋯ lleva siempre el pase y el ojo; por debajo
 de 900 px de columna reúne también información y controles secundarios,

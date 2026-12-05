@@ -34,7 +34,7 @@ function etiquetaCampoFiltro(clave){
 function aplicarTextos(){
   document.title = t('pageTitle');
   $('#cab-menu-label').textContent = t('masAcciones');
-  $('#meta-prefix').textContent = t('metaPrefix');
+  pintarFechaCabecera(BASE.generado);
 
   actualizarBotonPreset();
   // Cabecera: icono y palabra (en móvil y en la fila ancha la palabra se oculta, ver .cab-txt).
