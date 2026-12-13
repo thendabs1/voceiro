@@ -547,6 +547,23 @@
           "https://fcatletisme.cat/event/campionat-de-catalunya-de-1500m-i-3000-sub-23-st/"
         ]
       }
+    },
+    {
+      "id": "memorial-belarmino-cross-2026",
+      "referencias": {
+        "fga": "117438",
+        "rfea": "69145"
+      },
+      "conservar": "fga",
+      "revision": {
+        "fecha": "2026-12-06",
+        "criterio": "Mismo XLVII Memorial Belarmino Alonso de Campo a Través, Vigo, 6/12/2026. El nombre coincide salvo la tilde; la ficha FGA no publica sede, pero su regulamento sitúa la prueba en Vigo (San Andrés de Comesaña, «Molinos», junto al campo de A Xunqueira) e inscribe por el sistema en línea de la RFEA, que la publica en «vigo». Organiza el Comesaña Sporting Club con el visto bueno de la FGA. Se conserva FGA, federación del territorio.",
+        "evidencias": [
+          "https://atletismo.gal/competicions/xlvii-memorial-belarmino-alonso-de-campo-a-traves/",
+          "https://atletismo.gal/wp-content/uploads/2026/02/2026-12-06-vigo-MBACT-regulamento.pdf",
+          "https://atletismorfea.es/calendario/campeonato/xlvii-memorial-belarmino-alonso-de-campo-traves"
+        ]
+      }
     }
   ]
 }
