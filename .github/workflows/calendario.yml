@@ -175,7 +175,8 @@ jobs:
             # Primero las fichas territoriales: dan referencias a Nivel II.
             # Cada fuente conserva su última lectura válida si falla otra.
             federaciones="$FEDERACION"
-            if [ "$federaciones" = todas ]; then federaciones="fga fca rfea wa"; fi
+            # WA en pausa hasta adaptar el lector a su API nueva (#459); a mano sigue con federacion=wa.
+            if [ "$federaciones" = todas ]; then federaciones="fga fca rfea"; fi
             for a in $federaciones; do
               pasos+=(--paso-reloj "atletismo-$a::atletismo-recogida --turso --fuente $a$fechas")
             done
