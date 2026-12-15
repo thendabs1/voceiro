@@ -1,6 +1,8 @@
 # World Athletics
 
 Fuente `wa`, capa `atletismo-wa`; recogida de datos sin publicación ni interfaz.
+**En pausa desde el 15/12/2026:** WA migró a una API JSON (`/en/api/competitions`) y el
+cron no recoge `wa` hasta adaptar el lector (#459); se conserva la última lectura.
 La selección versionada está en [atletismo-wa-seleccion.json](atletismo-wa-seleccion.json):
 Diamond League (627, 3520), Continental Tour (3773), Indoor Tour (3677),
 Cross Country Tour (3664), Race Walking Tour (3692), Combined Events Tour
