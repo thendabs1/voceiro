@@ -21,6 +21,7 @@ COLECCIONES = {
     'supercopa': 'calendario', 'copa-de-la-reina': 'calendario', 'europa-league': 'calendario',
     'conference-league': 'calendario', 'champions-femenina': 'calendario',
     'nations-league': 'calendario', 'mundial-femenino': 'calendario', 'europeo-sub21': 'calendario',
+    'mundial-balonmano': 'calendario',
     'nba': 'calendario', 'wnba': 'calendario',
     'feb-endesa': 'calendario', 'feb-primera': 'calendario', 'feb-challenge': 'calendario',
     'f1': 'gran-premio', 'f2': 'gran-premio', 'f3': 'gran-premio',

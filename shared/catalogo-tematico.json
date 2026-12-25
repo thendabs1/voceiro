@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "conceptos": {
     "deportes": {"nombres": {"es": "Deportes"}, "padres": []},
     "economia": {"nombres": {"es": "Economía"}, "padres": []},
@@ -10,6 +10,7 @@
     "gastronomia": {"nombres": {"es": "Gastronomía"}, "padres": []},
     "tenis": {"nombres": {"es": "Tenis"}, "padres": ["deportes"]},
     "baloncesto": {"nombres": {"es": "Baloncesto"}, "padres": ["deportes"]},
+    "balonmano": {"nombres": {"es": "Balonmano", "ca": "Handbol", "eu": "Eskubaloia"}, "padres": ["deportes"]},
     "automovilismo": {"nombres": {"es": "Automovilismo"}, "padres": ["deportes"]},
     "motociclismo": {"nombres": {"es": "Motociclismo"}, "padres": ["deportes"]},
     "futbol": {"nombres": {"es": "Fútbol"}, "padres": ["deportes"]},

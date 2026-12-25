@@ -346,6 +346,8 @@ def descubrir(repo, coleccion, ahora, *, proveedor=None, year=None, fecha=None, 
             registradas = {t['referencia'] for t in conocidas}
             anunciadas = [str(t['siguiente_temporada']) for t in conocidas if t.get('siguiente_temporada')]
             candidatas = sorted(set([str(hoy.year), str(hoy.year + 1), *anunciadas]))
+            altas = proveedores.ediciones(proveedor)  # Un Mundial no se busca cada año.
+            candidatas = [y for y in candidatas if altas is None or y in altas]
             year = next((y for y in candidatas if y.isdigit() and hoy.year <= int(y) <= hoy.year + 1
                          and y not in registradas), None)
             if year is None:

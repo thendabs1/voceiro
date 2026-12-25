@@ -10,7 +10,7 @@ PRINCIPALES = {'f1': 'formula1', 'wta': 'wta',
                'primera': 'laliga-primera', 'segunda': 'laliga-segunda'}
 OFICIALES = {'formula1': 'oficial_f1', 'wta': 'oficial_wta',
              'laliga-primera': 'oficial_laliga', 'laliga-segunda': 'oficial_laliga',
-             'formula2': 'oficial_fia', 'formula3': 'oficial_fia'}
+             'formula2': 'oficial_fia', 'formula3': 'oficial_fia', 'ihf': 'oficial_ihf'}
 
 
 def principal(coleccion):
@@ -71,6 +71,11 @@ def recoger(proveedor, *, temporada=None, fecha=None, inicio=None, fin=None, jor
             return modulo.recoger(temporada, inicio=inicio, fin=fin)
         return modulo.recoger(temporada, **_extra(proveedor))
     return deportes.recoger(proveedor, temporada=temporada, fecha=fecha)
+
+
+def ediciones(proveedor):
+    """Años dados de alta a mano, o None si el proveedor los descubre solo."""
+    return set(_oficial(proveedor).EDICIONES) if proveedor == 'ihf' else None
 
 
 def limitado_a_ventana(proveedor, recurso):

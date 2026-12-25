@@ -24,6 +24,7 @@ CATALOGO = {
     'nations-league': ('Nations League', 'espn-nations-league', 'fecha'),
     'mundial-femenino': ('Mundial femenino', 'espn-mundial-femenino', 'fecha'),
     'europeo-sub21': ('Europeo sub-21', 'espn-europeo-sub21', 'fecha'),
+    'mundial-balonmano': ('Mundial de balonmano', 'ihf', 'temporada'),
     'nba': ('NBA', 'espn-nba', 'fecha'),
     'wnba': ('WNBA', 'espn-wnba', 'fecha'),
     'feb-endesa': ('LF Endesa', 'feb-endesa', 'temporada'),
@@ -193,8 +194,10 @@ def exitosa(t, ahora, alcance, incidencias=(), citas=()):
         anunciada = bool(r['inicio'] and hoy < date.fromisoformat(r['inicio']))
         horas = (r['politica']['revision_anunciada_horas'] if anunciada else
                  cadencias.horas_temporada(r['coleccion'], hoy, citas, incidencias) - cadencias.MARGEN_HORAS)
-        r.update(estado='anunciada' if anunciada else 'activa', en_cierre_desde=None,
-                 proxima_revision=despues(ahora, hours=horas))
+        proxima = despues(ahora, hours=horas)
+        if anunciada:  # La espera larga no se salta el estreno.
+            proxima = min(proxima, marca(r['inicio'] + 'T00:00:00+00:00'))
+        r.update(estado='anunciada' if anunciada else 'activa', en_cierre_desde=None, proxima_revision=proxima)
     return validar(r)
 
 

@@ -19,7 +19,7 @@ const CAL_PREF_KEY = 'voceiro-calendario-preferencias-v1';
 const CAL_PASOS = ['sitio', 'intereses', 'competiciones', 'resumen'];
 // Deportes por deporte y sus competiciones (SofaScore): dos toques hasta una liga.
 const CAL_DEPORTES = { futbol: ['primera', 'segunda', 'liga-f', 'champions', 'copa-del-rey', 'europa-league', 'conference-league', 'champions-femenina', 'copa-de-la-reina', 'supercopa'],
-  selecciones: ['nations-league', 'mundial-femenino', 'europeo-sub21'], baloncesto: ['nba', 'wnba', 'feb-endesa', 'feb-primera', 'feb-challenge'],
+  selecciones: ['nations-league', 'mundial-femenino', 'europeo-sub21', 'mundial-balonmano'], baloncesto: ['nba', 'wnba', 'feb-endesa', 'feb-primera', 'feb-challenge'],
   motor: ['f1', 'f2', 'f3', 'motogp', 'moto2', 'moto3', 'wrc'], tenis: ['atp', 'wta'], atletismo: ['atletismo-rfea', 'atletismo-fga', 'atletismo-fca'] };
 const CAL_NOMBRES_DEPORTE = { futbol: 'calFutbol', selecciones: 'calSelecciones', baloncesto: 'calBaloncesto', motor: 'calMotor', tenis: 'calTenis', atletismo: 'calAtletismo' };
 const CAL_COMPETICIONES = Object.values(CAL_DEPORTES).flat();
@@ -30,7 +30,7 @@ const calColor = e => calDeporte(e) ? 'cal-dep cal-dep-' + calDeporte(e) : 'cal-
 // Marcas del mes por competición, en orden de prioridad; la WTA está casi
 // todos los días y va al final para no tapar al resto.
 const CAL_MARCAS = { f1: 'F1', f2: 'F2', f3: 'F3', motogp: 'MGP', moto2: 'M2', moto3: 'M3', wrc: 'WRC', primera: '1ª', segunda: '2ª', 'liga-f': 'LF', champions: 'UCL', 'copa-del-rey': 'Copa',
-  'nations-league': 'NL', 'mundial-femenino': 'MunF', 'europeo-sub21': 'S21', 'europa-league': 'UEL', 'conference-league': 'UECL', 'champions-femenina': 'UCLF', 'copa-de-la-reina': 'CR', supercopa: 'SC', nba: 'NBA', atp: 'ATP',
+  'nations-league': 'NL', 'mundial-femenino': 'MunF', 'europeo-sub21': 'S21', 'mundial-balonmano': 'MBM', 'europa-league': 'UEL', 'conference-league': 'UECL', 'champions-femenina': 'UCLF', 'copa-de-la-reina': 'CR', supercopa: 'SC', nba: 'NBA', atp: 'ATP',
   'feb-endesa': 'LFE', 'feb-primera': 'FEB', 'feb-challenge': 'LFC', wnba: 'WNBA', wta: 'WTA',
   'atletismo-rfea': 'RFEA', 'atletismo-fga': 'FGA', 'atletismo-fca': 'FCA' };
 // Atletismo no tiene temporadas: cada federación se recoge hasta el fin de su ventana.

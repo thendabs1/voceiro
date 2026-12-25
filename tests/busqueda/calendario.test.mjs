@@ -87,6 +87,7 @@ test('los nombres visibles de las competiciones no cambian al retirar sus térmi
     supercopa: 'Supercopa de España', 'copa-de-la-reina': 'Copa de la Reina', 'europa-league': 'Europa League',
     'conference-league': 'Conference League', 'champions-femenina': 'Champions femenina',
     'nations-league': 'Nations League', 'mundial-femenino': 'Mundial femenino', 'europeo-sub21': 'Europeo sub-21',
+    'mundial-balonmano': 'Mundial de balonmano',
     nba: 'NBA', wnba: 'WNBA', 'feb-endesa': 'Liga Femenina Endesa', 'feb-primera': 'Primera FEB', 'feb-challenge': 'Liga Femenina Challenge',
     'atletismo-rfea': 'RFEA', 'atletismo-fga': 'Galicia · FGA', 'atletismo-fca': 'Cataluña · FCA',
   });

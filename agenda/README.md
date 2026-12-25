@@ -124,6 +124,7 @@ competición, edición, actividad, equipo o persona.
 | Supercopa, Copa de la Reina, Europa League, Conference League, Champions femenina | `espn-*` (`espn.TORNEOS`) | — | partido, con su ronda |
 | Nations League, Mundial femenino, Europeo sub-21 | `espn-*` (`espn.SELECCIONES`) | — | partido, con su ronda; países en español (`lang=es` y `espn.PAISES`) |
 | Liga F | `espn-liga-f` | — | partido |
+| Mundial de balonmano | oficial IHF (`ihf`) | — | partido, con su fase; cruces sin decidir como «1.º A — 3.º B» o «Por determinar» |
 | NBA, WNBA | `espn-nba`, `espn-wnba` | — | partido |
 | LF Endesa, Primera FEB, LF Challenge | `feb-*` (competiciones 4, 1, 67) | — | partido |
 | Fórmula 1 | oficial F1 | `espn-f1` | GP con sesiones |
@@ -175,6 +176,9 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   van de hoy a fin de mes o de temporada, aunque solo venza uno, y lo ya jugado no
   se importa. El día de ESPN es el de Nueva York (`espn.dia`). NBA, por peso,
   tenis y F1 siguen por días. ESPN rechaza los rangos de fechas con un 400.
+- **IHF** (`oficial_ihf.py`): los grupos en una página y después una por día, con 1 s de
+  pausa (14 peticiones). Rotula como GMT la hora local de la sede, y 00:00 es «sin
+  hora». Cada edición se da de alta en `EDICIONES`; las demás no se buscan.
 - **Límites que mienten:** ESPN da por acabada la Supercopa antes de jugarse y abre
   tarde el Mundial femenino. `espn.MARGEN_LIMITES` los amplía solo en esas dos.
 - **Plazas sin decidir:** `TBD`, `TBD Home` y `TBD Away` llegan como equipos con ID; se
