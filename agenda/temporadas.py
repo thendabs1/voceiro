@@ -190,6 +190,35 @@ def horizonte(t):
     return HORIZONTES.get(t['coleccion'], t['politica']['horizonte_dias'])
 
 
+def _dias(primero, ultimo):
+    return [(primero + timedelta(days=i)).isoformat() for i in range(max(0, (ultimo - primero).days + 1))]
+
+
+def _fin_conocido(t):
+    """Último día con citas posibles, o None si nadie lo declara."""
+    limite = (t.get('limites_proveedor') or {}).get('endDate')
+    if t['fin'] and t['fin_confirmado']:
+        return date.fromisoformat(t['fin'])
+    # ESPN cierra a medianoche de EE. UU.: el día UTC de endDate ya es el siguiente.
+    return date.fromisoformat(limite[:10]) - timedelta(days=1) if limite else None
+
+
+def _primer_dia(t, hoy):
+    inicio = t['inicio'] or (t.get('limites_proveedor') or {}).get('startDate')
+    return max(hoy, date.fromisoformat(inicio[:10])) if inicio else hoy
+
+
+def dias_del_mes(t, ahora, pendientes):
+    """Lo que acredita leer entero el mes de esos días: de hoy a fin de mes o de temporada.
+
+    Incluye los días aún vigentes: un partido movido dentro del mes no parece ausente.
+    """
+    a, b = date.fromisoformat(min(pendientes)), date.fromisoformat(max(pendientes))
+    fin_mes = (a.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    primero = min(a, max(a.replace(day=1), _primer_dia(t, momento(ahora).date())))
+    return _dias(primero, max(b, min(fin_mes, _fin_conocido(t) or fin_mes)))
+
+
 def plan_fechas(t, ahora, cobertura, *, limite=None):
     """Huecos primero; después días caducados. Conserva cada día como unidad."""
     validar(t)
@@ -198,17 +227,12 @@ def plan_fechas(t, ahora, cobertura, *, limite=None):
     if t['estado'] in ('cerrada', 'pausada') or t['bloqueada']:
         return []
     hoy = momento(ahora).date()
-    inicio = t['inicio'] or (t.get('limites_proveedor') or {}).get('startDate')
-    primero = max(hoy, date.fromisoformat(inicio[:10])) if inicio else hoy
+    primero = _primer_dia(t, hoy)
     ultimo = hoy + timedelta(days=horizonte(t) - 1)
     limite_fin = (t.get('limites_proveedor') or {}).get('endDate')
     perfil = cadencias.perfil(t['coleccion'])
     horas, horas_lejos = perfil['cerca'] - cadencias.MARGEN_HORAS, perfil['base'] - cadencias.MARGEN_HORAS
-    if t['fin'] and t['fin_confirmado']:
-        ultimo = min(ultimo, date.fromisoformat(t['fin']))
-    elif limite_fin:
-        # ESPN cierra a medianoche de EE. UU.: el día UTC de endDate ya es el siguiente.
-        ultimo = min(ultimo, date.fromisoformat(limite_fin[:10]) - timedelta(days=1))
+    ultimo = min(ultimo, _fin_conocido(t) or ultimo)
     # Tras el fin se revalida el último día declarado para el cierre, no hoy.
     if ultimo < primero and t['fin_confirmado'] and date.fromisoformat(t['fin']) < hoy:
         primero = ultimo = date.fromisoformat(t['fin'])
@@ -216,7 +240,7 @@ def plan_fechas(t, ahora, cobertura, *, limite=None):
         # Sin fin acreditado no se cierra: una sonda semanal del último día deja ver si el proveedor amplía.
         primero, horas = ultimo, cadencias.SONDA_HORAS - cadencias.MARGEN_HORAS
         horas_lejos = horas
-    dias = [(primero + timedelta(days=i)).isoformat() for i in range(max(0, (ultimo - primero).days + 1))]
+    dias = _dias(primero, ultimo)
     comprobadas = {}
     for c in cobertura:
         if c['proveedor'] == t['principal'] and c.get('completa'):

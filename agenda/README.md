@@ -167,6 +167,11 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   del último día deja ver si el proveedor amplía los límites, sin cerrar nada.
   Una cita aplazada mantiene su incidencia y bloquea el cierre, pero el día
   queda leído: no se relee toda la ventana en cada tick.
+- **ESPN por meses** (`espn.POR_MESES`: fútbol y WNBA): una petición y una
+  importación por mes. La cobertura sigue siendo por días: se acreditan los que
+  van de hoy a fin de mes o de temporada, aunque solo venza uno, y lo ya jugado no
+  se importa. El día de ESPN es el de Nueva York (`espn.dia`). NBA, por peso,
+  tenis y F1 siguen por días. ESPN rechaza los rangos de fechas con un 400.
 - **Partido que deja su fecha:** leer un día solo acredita ese día. En las
   colecciones por fecha, una cita que falta de su día queda marcada
   (`ausente_de_su_fecha`) con su fecha anterior publicada, no tumba la pasada y
@@ -179,7 +184,7 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   pasada lo anota (`sesiones_sustituidas`). Cualquier otra ausencia sigue
   rechazando la respuesta, también si vuelve sola la carrera retirada. `RAC2`
   cuenta como la carrera del programa completo.
-- **Cupo diario:** las colecciones por fecha planifican solo los días que caben
+- **Cupo diario:** las colecciones por fecha planifican solo los días o meses que caben
   en lo que queda del cupo de su proveedor; sin cupo, esperan sin contar error.
 - La publicación (`--fuentes-control`) añade los principales validados y su
   cobertura por colección.
