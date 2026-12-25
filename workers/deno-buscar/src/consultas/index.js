@@ -1,8 +1,9 @@
-import { CONSULTAS, ESPN, TORNEOS_ESPN, SELECCIONES_ESPN, admiteConsultaESPN, admiteConsultaMotor } from '../shared/consultas/registro.js';
+import { CONSULTAS, ESPN, TORNEOS_ESPN, SELECCIONES_ESPN, admiteConsultaESPN, admiteConsultaMotor, admiteConsultaBaloncesto, leerIdBaloncesto } from '../shared/consultas/registro.js';
 import * as normalizar from './normalizar.js';
 import { normalizarPartido } from './partido.js';
 import { crearTenis, leerIdTenis } from './tenis.js';
-import { FUENTE_EUROLIGA, urlJuegoEuroliga, partidoEuroliga, crearEuroliga } from './euroliga.js';
+import { FUENTE_EUROLIGA, FUENTE_EUROCUP, urlJuegoEuroliga, partidoEuroliga, crearEuroliga } from './euroliga.js';
+import { FUENTE_ACB, crearACB } from './acb.js';
 import { crearMotor } from './motor.js';
 import { leerIdMotor, FUENTES_MOTOR } from './motor-normalizar.js';
 import { crearPresupuestoMotor } from './presupuesto-motor.js';
@@ -52,6 +53,8 @@ const FUENTES = {
   contexto: ['Wikipedia + Wikidata', 'https://www.wikipedia.org', 'CC BY-SA', 'https://creativecommons.org/licenses/by-sa/4.0/'],
 };
 
+const FUENTES_BALONCESTO = { euroliga: FUENTE_EUROLIGA, eurocup: FUENTE_EUROCUP, acb: FUENTE_ACB };
+
 // Dependencias inyectables: los tests no acceden a red ni esperan al reloj real.
 export function crearConsultas({ fetch: descargar = (...args) => fetch(...args), ahora = Date.now,
   abrirCache = () => caches.open('voceiro-consultas-v1'),
@@ -82,7 +85,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
     const configurado = Number(entorno('ESPN_MAX_PETICIONES_DIA') ?? 1000);
     const max = Number.isInteger(configurado) && configurado >= 0 ? configurado : 1000;
     return presupuesto(proveedor, async () => {
-      const r = await descargar(url, { headers, signal: AbortSignal.timeout(proveedor === 'euroliga' ? 15000 : 8000) });
+      const r = await descargar(url, { headers, signal: AbortSignal.timeout(['euroliga', 'acb'].includes(proveedor) ? 15000 : 8000) });
       // OpenF1 responde 404 «No results found» a una consulta vacía (un año sin calendario).
       if (r.status === 404 && proveedor === 'openf1' && ['/v1/session_result', '/v1/sessions'].includes(new URL(url).pathname)) return [];
       if (!r.ok) throw fallo(`${proveedor}: respuesta ${r.status}`);
@@ -99,7 +102,8 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
   }
 
   const tenis = crearTenis({ pedir, abrirCache, ahora });
-  const euroliga = crearEuroliga({ pedir, abrirCache, ahora });
+  const euroliga = crearEuroliga({ pedir, abrirCache, ahora, hastaSaque });
+  const acb = crearACB({ pedir, abrirCache, ahora, hastaSaque });
 
   // Índice diario de ESPN (calendarType=day): `leagues[0].calendar` son los días con
   // partidos de la temporada de la fecha pedida. Champions y Copa traen fases, no días.
@@ -215,9 +219,9 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
     if (['resultados', 'partido'].includes(tipo) && ['atp', 'wta'].includes(texto)) return tenis({ tipo, id, circuito: texto, fecha });
     const wp = `https://${idioma}.wikipedia.org`;
     if (!id) {
-      if (tipo === 'resultados' && texto === 'euroliga') {
-        return { candidatos: [{ id: 'euroliga:resultados', titulo: 'EuroLeague', detalle: tipo,
-          anio: null, imagen: null, enlace: FUENTE_EUROLIGA.url }] };
+      if (admiteConsultaBaloncesto(tipo, texto)) {
+        return { candidatos: [{ id: `${texto}:resultados`, titulo: texto, detalle: tipo,
+          anio: null, imagen: null, enlace: FUENTES_BALONCESTO[texto].url }] };
       }
       if (tipo === 'partido') {
         const circuito = ESPN[texto].join('/');
@@ -247,11 +251,12 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       return { candidatos: normalizar.paginas(await pedir('wikipedia', url(`${wp}/w/rest.php/v1/search/page`, { q: texto, limit: '10' })), idioma) };
     }
     const valor = id.slice(id.indexOf(':') + 1);
-    if (id === 'euroliga:resultados') return euroliga(fecha);
-    if (id.startsWith('euroliga:partido/')) {
-      const [temporada, codigo] = id.slice('euroliga:partido/'.length).split('/');
-      const ficha = partidoEuroliga(await pedir('euroliga', urlJuegoEuroliga(temporada, codigo)), temporada, codigo, ahora());
-      return { ficha, ttl: ficha.estado === 'final' ? 3600 : 900 };
+    const cancha = leerIdBaloncesto(id);
+    if (cancha?.lista) return cancha.codigo === 'acb' ? acb(fecha) : euroliga(cancha.codigo, fecha);
+    if (cancha) {
+      const { temporada, partido } = cancha;
+      const ficha = partidoEuroliga(await pedir('euroliga', urlJuegoEuroliga(temporada, partido)), temporada, partido, ahora());
+      return { ficha, ttl: ficha.estado === 'final' ? 3600 : hastaSaque([ficha], 900) };
     }
     if (tipo === 'partido') {
       const [, codigo, evento] = valor.split('/');
@@ -328,8 +333,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
         if (motor) { tipo = motor.lista ? 'resultados' : 'partido'; texto = motor.competicion; }
         else if (/^openlibrary:OL\d+[WA]$/.test(id || '')) tipo = id.endsWith('W') ? 'libro' : 'autor';
         else if (/^tmdb:(movie|tv)\/[1-9]\d*$/.test(id || '')) tipo = id.startsWith('tmdb:movie/') ? 'pelicula' : 'serie';
-        else if (id === 'euroliga:resultados') { tipo = 'resultados'; texto = 'euroliga'; }
-        else if (/^euroliga:partido\/E\d{4}\/[1-9]\d{0,3}$/.test(id || '')) { tipo = 'partido'; texto = 'euroliga'; }
+        else if (leerIdBaloncesto(id)) { const b = leerIdBaloncesto(id); tipo = b.lista ? 'resultados' : 'partido'; texto = b.codigo; }
         else if (/^espn:(clasificacion|resultados)\/[a-z0-9-]+$/.test(id || '')) {
           const partes = id.slice(5).split('/'); tipo = partes[0]; texto = partes[1];
         } else if (/^espn:partido\/[a-z0-9-]+\/[1-9]\d{0,11}$/.test(id || '')) {
@@ -339,10 +343,10 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
         else throw fallo('Identificador no válido', 400);
       } else if (id || !texto || texto.length > 250 || !Object.hasOwn(CONSULTAS, tipo)) throw fallo('Tipo o texto no válido', 400);
       // Con ID manda el ID: `texto` no debe cambiar proveedor ni atribución.
-      const euroliga = id ? id.startsWith('euroliga:') : texto === 'euroliga';
+      const cancha = id ? leerIdBaloncesto(id)?.codigo : Object.hasOwn(FUENTES_BALONCESTO, texto) ? texto : null;
       if ((tipo === 'clasificacion' || tipo === 'resultados' || tipo === 'partido') && !leerIdMotor(id) && !(!id && admiteConsultaMotor(tipo, texto))) {
-        if (euroliga) {
-          if (tipo !== 'resultados' && tipo !== 'partido') throw fallo('Consulta no disponible para esta competición', 400);
+        if (cancha) {
+          if (!id && !admiteConsultaBaloncesto(tipo, texto)) throw fallo('Consulta no disponible para esta competición', 400);
         } else {
           if (!Object.hasOwn(ESPN, texto)) throw fallo('Competición sin equivalencia ESPN', 400);
           if (!admiteConsultaESPN(tipo, texto)) throw fallo('Consulta no disponible para esta competición', 400);
@@ -351,7 +355,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       }
       if (fecha !== null && (tipo !== 'resultados' || url.pathname !== '/consulta/ficha'
           || !normalizar.fechaResultadosValida(fecha))) throw fallo('Fecha de resultados no válida', 400);
-      const propia = euroliga ? FUENTE_EUROLIGA
+      const propia = cancha ? FUENTES_BALONCESTO[cancha]
         : FUENTES_MOTOR[leerIdMotor(id)?.proveedor || (!id && admiteConsultaMotor(tipo, texto) ? texto === 'f1' ? 'openf1' : 'motogp' : '')];
       const [fuente, enlace, nombre, licenciaUrl] = propia
         ? [propia.nombre, propia.url, propia.licencia, propia.licencia_url] : FUENTES[tipo];

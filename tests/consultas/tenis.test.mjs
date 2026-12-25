@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { crearConsultas, crearPresupuesto } from '../../workers/deno-buscar/src/consultas/index.js';
 import { leerIdTenis, normalizarTenis } from '../../workers/deno-buscar/src/consultas/tenis.js';
-import { ESPN, admiteConsultaESPN } from '../../shared/consultas/registro.js';
+import { ESPN, admiteConsultaESPN, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto } from '../../shared/consultas/registro.js';
 import { fechaValida, sumarDiasCalendario } from '../../shared/calendario/fechas.js';
 import { traducir } from '../../front/idiomas/index.js';
 import { codigoDeportes, stubsDeportes } from './deportes-contexto.mjs';
@@ -246,7 +246,7 @@ function panelTenis(idioma = 'es') {
   const peticiones = [];
   const panel = { dataset: {}, html: '', hidden: true, addEventListener() {}, querySelector() { return null; },
     set innerHTML(v) { this.html = v; } };
-  const ctx = { ...stubsDeportes(), ESPN, admiteConsultaESPN, fechaValida, sumarDiasCalendario, ACCES: { lang: idioma },
+  const ctx = { ...stubsDeportes(), ESPN, admiteConsultaESPN, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, fechaValida, sumarDiasCalendario, ACCES: { lang: idioma },
     BACKENDS: { deno: { buscar: 'https://voceiro.test' } },
     t: (k, v) => traducir(idioma, k, v), ico: () => '',
     escapeHtml: v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),

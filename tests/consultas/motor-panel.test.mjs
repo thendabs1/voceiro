@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor } from '../../shared/consultas/registro.js';
+import { ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto } from '../../shared/consultas/registro.js';
 import { parseQuery, normalize } from '../../shared/parser.js';
 import { fechaValida, sumarDiasCalendario } from '../../shared/calendario/fechas.js';
 import { traducir } from '../../front/idiomas/index.js';
@@ -28,7 +28,7 @@ function fichaReal(competicion) {
 function banco(competicion, { idioma = 'es', transformar = f => f } = {}) {
   const ficha = transformar(fichaReal(competicion)), pedidos = [];
   const panel = { dataset: {}, innerHTML: '', addEventListener(tipo, fn) { this[tipo] = fn; }, querySelector() { return null; } };
-  const ctx = { ...stubsDeportes(), ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BACKENDS: { deno: { buscar: 'https://consulta.test' } },
+  const ctx = { ...stubsDeportes(), ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, BACKENDS: { deno: { buscar: 'https://consulta.test' } },
     ACCES: { lang: idioma }, normalize, fechaValida, sumarDiasCalendario, nombresSesion, nombresEvento,
     t: (k, v) => traducir(idioma, k, v), ico: () => '',
     escapeHtml: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),

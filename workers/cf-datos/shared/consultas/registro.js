@@ -76,15 +76,26 @@ export const admiteConsultaESPN = (tipo, codigo) => Object.hasOwn(CAPACIDADES_ES
 export const MOTOR = { f1: 'openf1', motogp: 'motogp', moto2: 'motogp', moto3: 'motogp' };
 export const admiteConsultaMotor = (tipo, codigo) => tipo === 'resultados' && Object.hasOwn(MOTOR, codigo);
 
+// Baloncesto en sus API oficiales, solo resultados. `<código>:resultados` es la lista de
+// un día; `euroliga:partido/<temporada>/<número>`, la ficha: la letra dice cuál de las dos es.
+export const BALONCESTO = new Set(['euroliga', 'eurocup', 'acb']);
+export const admiteConsultaBaloncesto = (tipo, codigo) => tipo === 'resultados' && BALONCESTO.has(codigo);
+export function leerIdBaloncesto(id) {
+  const lista = /^([a-z]+):resultados$/.exec(id || '');
+  if (lista) return BALONCESTO.has(lista[1]) ? { codigo: lista[1], lista: true } : null;
+  const p = /^euroliga:partido\/([EU]\d{4})\/([1-9]\d{0,3})$/.exec(id || '');
+  return p && { codigo: p[1][0] === 'U' ? 'eurocup' : 'euroliga', lista: false, temporada: p[1], partido: p[2] };
+}
+
 // Panel de resultados de una tarjeta: su competición en el día que se mira. Sin
 // partido exacto: fútbol y WTA no traen referencias con las que cruzar la ficha.
 // ESPN agrupa NBA y WNBA por día de EE. UU.; la madrugada de Madrid cae en el anterior.
 const ZONA_RESULTADOS = { nba: 'America/New_York', wnba: 'America/New_York' };
 export function destinoResultados(tarjeta, dia) {
-  const codigo = (tarjeta.competiciones || []).find(c => c === 'euroliga'
+  const codigo = (tarjeta.competiciones || []).find(c => admiteConsultaBaloncesto('resultados', c)
     || admiteConsultaMotor('resultados', c) || admiteConsultaESPN('resultados', c));
   if (!codigo) return null;
-  const id = codigo === 'euroliga' ? 'euroliga:resultados'
+  const id = BALONCESTO.has(codigo) ? `${codigo}:resultados`
     : MOTOR[codigo] ? `${MOTOR[codigo]}:resultados/${codigo}` : `espn:resultados/${codigo}`;
   const instante = tarjeta.programacion?.valor?.cuando?.inicio?.instante, zona = ZONA_RESULTADOS[codigo];
   return { id, codigo, fecha: zona && instante ? new Intl.DateTimeFormat('en-CA',

@@ -19,7 +19,8 @@ la petición manda el ID: `texto` no elige proveedor.
 | --- | --- | --- |
 | ATP | ESPN | UID de torneo |
 | WTA | ESPN | Sin correspondencia con la agenda oficial |
-| Euroliga | `api-live.euroleague.net/v2/.../games` | Sin agenda |
+| Euroliga, Eurocup | `api-live.euroleague.net/v2/.../games` | `identifier` = ID del partido. La temporada se guarda 6 h; un día con partidos por acabar pide solo su jornada (`?roundNumber=N`). No dice si un partido está en juego |
+| ACB | `api2.acb.com/…/season-calendar` | ID del partido. Una respuesta con toda la temporada: dura un minuto con partidos en juego y, si no, hasta el siguiente saque (una hora como mucho). Sin ficha de partido |
 | F1 | OpenF1, uso no comercial | `session_key` = `meeting_session_key` |
 | MotoGP, Moto2, Moto3 | API oficial `/results` | `toad_api_uuid` = ID del GP; sesión por `type+number`; Moto2 y Moto3 llevan la categoría en el ID (`motogp:sesion/moto2/…`) |
 
@@ -36,7 +37,7 @@ En MotoGP, `date` de resultados lleva offset UTC falso y es hora local, y
 Comprobado el 6/11/2026: el sprint de F1 coincide con la fuente oficial. Euroliga
 da Play-In, playoff y final; la ficha no indica la fase.
 
-Fuera por ahora, sin API directa: FEB, ACB, ASOBAL, WRC, ciclismo y pádel.
+Fuera por ahora, sin API directa: FEB, ASOBAL, WRC, ciclismo y pádel.
 
 ## Jornadas oficiales
 

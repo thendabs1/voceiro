@@ -8,7 +8,7 @@ import { runInNewContext } from 'node:vm';
 import { parseQuery, tokenizeQuery, normalize } from '../../shared/parser.js';
 import { interpretarConsulta } from '../../shared/busqueda/consulta.js';
 import { rangosResaltado } from '../../shared/busqueda/texto.js';
-import { ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor } from '../../shared/consultas/registro.js';
+import { ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto } from '../../shared/consultas/registro.js';
 import { fechaValida, sumarDiasCalendario } from '../../shared/calendario/fechas.js';
 import { traducir } from '../../front/idiomas/index.js';
 import { codigoDeportes, stubsDeportes } from './deportes-contexto.mjs';
@@ -37,7 +37,7 @@ function contexto({ buscar = '', responder }) {
   const pedidas = [];
   const ctx = {
     ...stubsDeportes(), cerrarCalendario() {},
-    BACKENDS: { deno: { buscar: BASE } }, ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor, ACCES: { lang: 'es' },
+    BACKENDS: { deno: { buscar: BASE } }, ESPN, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, ACCES: { lang: 'es' },
     t: (k, v) => traducir('es', k, v), ico: n => `<${n}>`,
     escapeHtml: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     normalize, tokenizeQuery, rangosResaltado, fechaValida, sumarDiasCalendario, Intl, Date, URLSearchParams, AbortSignal, Promise, Map, Set, JSON, Object, Error, isNaN,
@@ -93,6 +93,18 @@ test('Euroliga: fecha, marcador y ficha por ID con vuelta al listado', async () 
   pulsar({ accion: 'volver' });
   assert.equal(pedidas.length, 2);
   assert.match(panel.innerHTML, /data-fecha-resultados/);
+});
+
+test('ACB y Eurocup piden su lista; sin ficha propia, el partido de la ACB no es un botón', async () => {
+  const partido = { id: null, inicio: '2026-12-20T11:00:00Z', estado: 'final', local: 'Unicaja', visitante: 'Real Madrid', marcador: { local: '91', visitante: '92' } };
+  const { panel, pedidas, actualizar } = contexto({ responder: () => json(envoltorio('resultados', { ficha: { competicion: 'acb', fecha: '2026-12-20', partidos: [partido] } })) });
+  actualizar('resultados:acb'); await esperar();
+  assert.match(pedidas[0], /id=acb%3Aresultados/);
+  assert.match(panel.innerHTML, /ACB · 1 partido/);
+  assert.match(panel.innerHTML, /<b>91<\/b>/);
+  assert.doesNotMatch(panel.innerHTML, /data-accion="partido"/);
+  actualizar('resultados:eurocup'); await esperar();
+  assert.match(pedidas[1], /id=eurocup%3Aresultados/);
 });
 
 test('un código deportivo pide la ficha directamente, sin candidatos', async () => {
