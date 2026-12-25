@@ -1,0 +1,253 @@
+{
+ "leagues": [
+  {
+   "id": "20296",
+   "uid": "s:600~l:20296",
+   "name": "UEFA Conference League",
+   "abbreviation": "UEFA Conference League",
+   "slug": "uefa.europa.conf",
+   "season": {
+    "year": 2026,
+    "startDate": "2026-07-01T04:00Z",
+    "endDate": "2027-07-01T03:59Z",
+    "displayName": "2026-27 UEFA Conference League",
+    "type": {
+     "id": "2",
+     "type": 14545,
+     "name": "Knockout Round Playoffs",
+     "abbreviation": "Knockout Round Playoffs"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401915737",
+   "uid": "s:600~l:20296~e:401915737",
+   "date": "2026-12-10T15:30Z",
+   "name": "Universitatea Craiova at Kairat Almaty",
+   "shortName": "CRA @ KAI",
+   "season": {
+    "year": 2026,
+    "type": 14546,
+    "slug": "league-phase"
+   },
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+3'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401915737/universitatea-craiova-kairat-almaty",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Almaty Ortalyk Stadium"
+   },
+   "competitions": [
+    {
+     "id": "401915737",
+     "uid": "s:600~l:20296~e:401915737~c:401915737",
+     "date": "2026-12-10T15:30Z",
+     "startDate": "2026-12-10T15:30Z",
+     "timeValid": true,
+     "venue": {
+      "id": "5808",
+      "fullName": "Almaty Ortalyk Stadium",
+      "address": {
+       "city": "Almaty",
+       "country": "Kazakhstan"
+      }
+     },
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+3'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "2528",
+       "uid": "s:600~t:2528",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "2528",
+        "uid": "s:600~t:2528",
+        "name": "Kairat Almaty",
+        "displayName": "Kairat Almaty",
+        "abbreviation": "KAI",
+        "shortDisplayName": "Kairat Almaty",
+        "location": "Kairat Almaty"
+       }
+      },
+      {
+       "id": "8089",
+       "uid": "s:600~t:8089",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "score": "3",
+       "team": {
+        "id": "8089",
+        "uid": "s:600~t:8089",
+        "name": "Universitatea Craiova",
+        "displayName": "Universitatea Craiova",
+        "abbreviation": "CRA",
+        "shortDisplayName": "Craiova",
+        "location": "Universitatea Craiova"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401915613",
+   "uid": "s:600~l:20296~e:401915613",
+   "date": "2026-12-17T20:00Z",
+   "name": "F.C. København at Universitatea Craiova",
+   "shortName": "KBH @ CRA",
+   "season": {
+    "year": 2026,
+    "type": 14546,
+    "slug": "league-phase"
+   },
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+4'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401915613/fc-københavn-universitatea-craiova",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Stadionul Ion Oblemenco"
+   },
+   "competitions": [
+    {
+     "id": "401915613",
+     "uid": "s:600~l:20296~e:401915613~c:401915613",
+     "date": "2026-12-17T20:00Z",
+     "startDate": "2026-12-17T20:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "7677",
+      "fullName": "Stadionul Ion Oblemenco",
+      "address": {
+       "city": "Craiova",
+       "country": "Romania"
+      }
+     },
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+4'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "8089",
+       "uid": "s:600~t:8089",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "8089",
+        "uid": "s:600~t:8089",
+        "name": "Universitatea Craiova",
+        "displayName": "Universitatea Craiova",
+        "abbreviation": "CRA",
+        "shortDisplayName": "Craiova",
+        "location": "Universitatea Craiova"
+       }
+      },
+      {
+       "id": "909",
+       "uid": "s:600~t:909",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "score": "3",
+       "team": {
+        "id": "909",
+        "uid": "s:600~t:909",
+        "name": "F.C. København",
+        "displayName": "F.C. København",
+        "abbreviation": "KBH",
+        "shortDisplayName": "København",
+        "location": "F.C. København"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

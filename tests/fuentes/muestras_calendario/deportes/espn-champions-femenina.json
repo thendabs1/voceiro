@@ -1,0 +1,253 @@
+{
+ "leagues": [
+  {
+   "id": "19483",
+   "uid": "s:600~l:19483",
+   "name": "UEFA Women's Champions League",
+   "abbreviation": "UEFA Women's Champions League",
+   "slug": "uefa.wchampions",
+   "season": {
+    "year": 2026,
+    "startDate": "2026-07-01T04:00Z",
+    "endDate": "2027-07-01T03:59Z",
+    "displayName": "2026-27 UEFA Women's Champions League",
+    "type": {
+     "id": "2",
+     "type": 14550,
+     "name": "Knockout Round Playoffs",
+     "abbreviation": "Knockout Round Playoffs"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401916972",
+   "uid": "s:600~l:19483~e:401916972",
+   "date": "2026-12-16T20:00Z",
+   "name": "Barcelona at Bayern Munich",
+   "shortName": "BAR @ MUN",
+   "season": {
+    "year": 2026,
+    "type": 14551,
+    "slug": "league-phase"
+   },
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+7'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401916972/barcelona-bayern-munich",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Uhlsport Park"
+   },
+   "competitions": [
+    {
+     "id": "401916972",
+     "uid": "s:600~l:19483~e:401916972~c:401916972",
+     "date": "2026-12-16T20:00Z",
+     "startDate": "2026-12-16T20:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "6281",
+      "fullName": "Uhlsport Park",
+      "address": {
+       "city": "Unterhaching",
+       "country": "Germany"
+      }
+     },
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+7'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "20103",
+       "uid": "s:600~t:20103",
+       "homeAway": "home",
+       "order": 0,
+       "winner": true,
+       "score": "4",
+       "team": {
+        "id": "20103",
+        "uid": "s:600~t:20103",
+        "name": "Bayern Munich",
+        "displayName": "Bayern Munich",
+        "abbreviation": "MUN",
+        "shortDisplayName": "Bayern",
+        "location": "Bayern Munich"
+       }
+      },
+      {
+       "id": "20091",
+       "uid": "s:600~t:20091",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "2",
+       "team": {
+        "id": "20091",
+        "uid": "s:600~t:20091",
+        "name": "Barcelona",
+        "displayName": "Barcelona",
+        "abbreviation": "BAR",
+        "shortDisplayName": "Barcelona",
+        "location": "Barcelona"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401916965",
+   "uid": "s:600~l:19483~e:401916965",
+   "date": "2026-12-16T20:00Z",
+   "name": "Paris FC at Servette",
+   "shortName": "PFC @ SER",
+   "season": {
+    "year": 2026,
+    "type": 14551,
+    "slug": "league-phase"
+   },
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+4'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401916965/paris-fc-servette",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Stade de Genève"
+   },
+   "competitions": [
+    {
+     "id": "401916965",
+     "uid": "s:600~l:19483~e:401916965~c:401916965",
+     "date": "2026-12-16T20:00Z",
+     "startDate": "2026-12-16T20:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "10747",
+      "fullName": "Stade de Genève",
+      "address": {
+       "city": "Geneva",
+       "country": "Switzerland"
+      }
+     },
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+4'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "20835",
+       "uid": "s:600~t:20835",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "20835",
+        "uid": "s:600~t:20835",
+        "name": "Servette",
+        "displayName": "Servette",
+        "abbreviation": "SER",
+        "shortDisplayName": "Servette",
+        "location": "Servette"
+       }
+      },
+      {
+       "id": "21640",
+       "uid": "s:600~t:21640",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "score": "1",
+       "team": {
+        "id": "21640",
+        "uid": "s:600~t:21640",
+        "name": "Paris FC",
+        "displayName": "Paris FC",
+        "abbreviation": "PFC",
+        "shortDisplayName": "Paris FC",
+        "location": "Paris FC"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

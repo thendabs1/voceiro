@@ -758,6 +758,7 @@ export default {
   "calMesSiguiente": "Hurrengo hilabetea",
   "calSemanaSiguiente": "Kargatu hurrengo astea",
   "calFutbol": "Futbola",
+  "calSelecciones": "Selekzioak",
   "calBaloncesto": "Saskibaloia",
   "calMotor": "Motorra",
   "calTenis": "Tenisa",

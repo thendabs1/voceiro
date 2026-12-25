@@ -12,6 +12,9 @@ const CONSULTA_MIN_LETRAS = 3;
 const CONSULTA_CACHE_MAX = 30;
 const CONSULTA_IDIOMAS = ['es', 'gl', 'ca', 'eu', 'en'];
 const CONSULTA_DEPORTES = { primera: 'LaLiga', segunda: 'Segunda', 'copa-del-rey': 'Copa del Rey', champions: 'Champions',
+  'europa-league': 'Europa League', 'conference-league': 'Conference', 'champions-femenina': 'Champions fem.',
+  'copa-de-la-reina': 'Copa de la Reina', supercopa: 'Supercopa',
+  'nations-league': 'Nations League', 'mundial-femenino': 'Mundial femenino', 'europeo-sub21': 'Europeo sub-21',
   'liga-f': 'Liga F', nba: 'NBA', wnba: 'WNBA', 'feb-endesa': 'LF Endesa', 'feb-challenge': 'LF Challenge',
   f1: 'F1', atp: 'ATP', wta: 'WTA', motogp: 'MotoGP', moto2: 'Moto2', moto3: 'Moto3' };
 const VISTAS_CONSULTA = {};

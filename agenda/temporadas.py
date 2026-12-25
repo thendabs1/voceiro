@@ -16,6 +16,14 @@ CATALOGO = {
     'liga-f': ('Liga F', 'espn-liga-f', 'fecha'),
     'copa-del-rey': ('Copa del Rey', 'espn-copa-del-rey', 'fecha'),
     'champions': ('Champions', 'espn-champions', 'fecha'),
+    'supercopa': ('Supercopa', 'espn-supercopa', 'fecha'),
+    'copa-de-la-reina': ('Copa de la Reina', 'espn-copa-de-la-reina', 'fecha'),
+    'europa-league': ('Europa League', 'espn-europa-league', 'fecha'),
+    'conference-league': ('Conference League', 'espn-conference-league', 'fecha'),
+    'champions-femenina': ('Champions femenina', 'espn-champions-femenina', 'fecha'),
+    'nations-league': ('Nations League', 'espn-nations-league', 'fecha'),
+    'mundial-femenino': ('Mundial femenino', 'espn-mundial-femenino', 'fecha'),
+    'europeo-sub21': ('Europeo sub-21', 'espn-europeo-sub21', 'fecha'),
     'nba': ('NBA', 'espn-nba', 'fecha'),
     'wnba': ('WNBA', 'espn-wnba', 'fecha'),
     'feb-endesa': ('LF Endesa', 'feb-endesa', 'temporada'),
@@ -35,7 +43,11 @@ POLITICA = {
     'max_peticiones_pasada': 32, 'max_peticiones_dia': 64,
 }
 # Copas: sus partidos caen en semanas sueltas; con 14 días una ronda aparece tarde.
-HORIZONTES = {'copa-del-rey': 28, 'champions': 28}
+# Torneos de pocas citas y fechas conocidas con meses de antelación: 90 días son, a lo
+# sumo, cuatro peticiones de un mes cada 72 h.
+HORIZONTES = {'copa-del-rey': 28, 'champions': 28, **dict.fromkeys((
+    'supercopa', 'copa-de-la-reina', 'europa-league', 'conference-league', 'champions-femenina',
+    'nations-league', 'mundial-femenino', 'europeo-sub21'), 90)}
 
 
 def momento(valor):

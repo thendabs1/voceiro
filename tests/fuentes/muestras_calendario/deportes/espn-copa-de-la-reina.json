@@ -1,0 +1,253 @@
+{
+ "leagues": [
+  {
+   "id": "20381",
+   "uid": "s:600~l:20381",
+   "name": "Spanish Copa de la Reina",
+   "abbreviation": "Copa de la Reina",
+   "slug": "esp.copa_de_la_reina",
+   "season": {
+    "year": 2026,
+    "startDate": "2026-07-01T04:00Z",
+    "endDate": "2027-07-01T03:59Z",
+    "displayName": "2026-27 Spanish Copa de la Reina",
+    "type": {
+     "id": "4",
+     "type": 14511,
+     "name": "Round of 16",
+     "abbreviation": "Round of 16"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401936728",
+   "uid": "s:600~l:20381~e:401936728",
+   "date": "2026-12-18T19:00Z",
+   "name": "Athletic Club at Deportivo",
+   "shortName": "ATH @ DEP",
+   "season": {
+    "year": 2026,
+    "type": 14511,
+    "slug": "round-of-16"
+   },
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+6'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401936728/athletic-club-deportivo",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Dépor Training Center Campo Arsenio Iglesias"
+   },
+   "competitions": [
+    {
+     "id": "401936728",
+     "uid": "s:600~l:20381~e:401936728~c:401936728",
+     "date": "2026-12-18T19:00Z",
+     "startDate": "2026-12-18T19:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "11627",
+      "fullName": "Dépor Training Center Campo Arsenio Iglesias",
+      "address": {
+       "city": "A Coruna",
+       "country": "Spain"
+      }
+     },
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+6'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "21145",
+       "uid": "s:600~t:21145",
+       "homeAway": "home",
+       "order": 0,
+       "winner": true,
+       "score": "2",
+       "team": {
+        "id": "21145",
+        "uid": "s:600~t:21145",
+        "name": "Deportivo",
+        "displayName": "Deportivo",
+        "abbreviation": "DEP",
+        "shortDisplayName": "Deportivo",
+        "location": "Deportivo"
+       }
+      },
+      {
+       "id": "21372",
+       "uid": "s:600~t:21372",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "1",
+       "team": {
+        "id": "21372",
+        "uid": "s:600~t:21372",
+        "name": "Athletic Club",
+        "displayName": "Athletic Club",
+        "abbreviation": "ATH",
+        "shortDisplayName": "Athletic ",
+        "location": "Athletic Club"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401936729",
+   "uid": "s:600~l:20381~e:401936729",
+   "date": "2026-12-20T19:00Z",
+   "name": "Barcelona at Dux Logroño",
+   "shortName": "BAR @ DUX",
+   "season": {
+    "year": 2026,
+    "type": 14511,
+    "slug": "round-of-16"
+   },
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+1'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401936729/barcelona-dux-logrono",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Las Gaunas"
+   },
+   "competitions": [
+    {
+     "id": "401936729",
+     "uid": "s:600~l:20381~e:401936729~c:401936729",
+     "date": "2026-12-20T19:00Z",
+     "startDate": "2026-12-20T19:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "4522",
+      "fullName": "Las Gaunas",
+      "address": {
+       "city": "Logroño",
+       "country": "Spain"
+      }
+     },
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+1'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "21175",
+       "uid": "s:600~t:21175",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "21175",
+        "uid": "s:600~t:21175",
+        "name": "Dux Logroño",
+        "displayName": "Dux Logroño",
+        "abbreviation": "DUX",
+        "shortDisplayName": " Dux Logroño",
+        "location": "Dux Logroño"
+       }
+      },
+      {
+       "id": "20091",
+       "uid": "s:600~t:20091",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "score": "5",
+       "team": {
+        "id": "20091",
+        "uid": "s:600~t:20091",
+        "name": "Barcelona",
+        "displayName": "Barcelona",
+        "abbreviation": "BAR",
+        "shortDisplayName": "Barcelona",
+        "location": "Barcelona"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

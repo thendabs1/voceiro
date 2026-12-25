@@ -1,0 +1,249 @@
+{
+ "leagues": [
+  {
+   "id": "5693",
+   "uid": "s:600~l:5693",
+   "name": "Campeonato Europeo Sub-21",
+   "abbreviation": "EURO Under-21",
+   "slug": "uefa.euro_u21",
+   "season": {
+    "year": 2027,
+    "startDate": "2027-01-01T05:00Z",
+    "endDate": "2027-12-31T04:59Z",
+    "displayName": "2027 Campeonato Europeo Sub-21",
+    "type": {
+     "id": "1",
+     "type": 14690,
+     "name": "Etapa de Grupos",
+     "abbreviation": "Etapa de Grupos"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401936983",
+   "uid": "s:600~l:5693~e:401936983",
+   "date": "2027-06-16T16:00Z",
+   "name": "Finlandia en Italy U21",
+   "shortName": "FIN @ ITA",
+   "season": {
+    "year": 2027,
+    "type": 14690,
+    "slug": "group-stage"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Wed, June 16th at 12:00 PM EDT",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401936983/finlandia-italy-u21",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Elbasan Arena"
+   },
+   "competitions": [
+    {
+     "id": "401936983",
+     "uid": "s:600~l:5693~e:401936983~c:401936983",
+     "date": "2027-06-16T16:00Z",
+     "startDate": "2027-06-16T16:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "6266",
+      "fullName": "Elbasan Arena",
+      "address": {
+       "city": "Elbasan",
+       "country": "Albania"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Wed, June 16th at 12:00 PM EDT",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "10343",
+       "uid": "s:600~t:10343",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "10343",
+        "uid": "s:600~t:10343",
+        "name": "Italy U21",
+        "displayName": "Italy U21",
+        "abbreviation": "ITA",
+        "shortDisplayName": "Italy",
+        "location": "Italy U21"
+       }
+      },
+      {
+       "id": "20933",
+       "uid": "s:600~t:20933",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "20933",
+        "uid": "s:600~t:20933",
+        "name": "Finlandia",
+        "displayName": "Finlandia",
+        "abbreviation": "FIN",
+        "shortDisplayName": "Finland",
+        "location": "Finlandia"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401936975",
+   "uid": "s:600~l:5693~e:401936975",
+   "date": "2027-06-30T18:00Z",
+   "name": "TBD Away en TBD Home",
+   "shortName": "P.A. @ P.A.",
+   "season": {
+    "year": 2027,
+    "type": 14688,
+    "slug": "semifinals"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "TBD",
+     "shortDetail": "TBD"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401936975/tbd-away-tbd-home",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "FK Partizan Stadium"
+   },
+   "competitions": [
+    {
+     "id": "401936975",
+     "uid": "s:600~l:5693~e:401936975~c:401936975",
+     "date": "2027-06-30T18:00Z",
+     "startDate": "2027-06-30T18:00Z",
+     "timeValid": false,
+     "venue": {
+      "id": "1219",
+      "fullName": "FK Partizan Stadium",
+      "address": {
+       "city": "Belgrade",
+       "country": "Serbia"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "TBD",
+       "shortDetail": "TBD"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "131556",
+       "uid": "s:600~t:131556",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "131556",
+        "uid": "s:600~t:131556",
+        "name": "TBD Home",
+        "displayName": "TBD Home",
+        "abbreviation": "TBD",
+        "shortDisplayName": "TBD Home",
+        "location": "TBD Home"
+       }
+      },
+      {
+       "id": "131554",
+       "uid": "s:600~t:131554",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "131554",
+        "uid": "s:600~t:131554",
+        "name": "TBD Away",
+        "displayName": "TBD Away",
+        "abbreviation": "TBD",
+        "shortDisplayName": "TBD Away",
+        "location": "TBD Away"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

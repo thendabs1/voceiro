@@ -1,4 +1,4 @@
-import { CONSULTAS, ESPN, admiteConsultaESPN, admiteConsultaMotor } from '../shared/consultas/registro.js';
+import { CONSULTAS, ESPN, TORNEOS_ESPN, SELECCIONES_ESPN, admiteConsultaESPN, admiteConsultaMotor } from '../shared/consultas/registro.js';
 import * as normalizar from './normalizar.js';
 import { normalizarPartido } from './partido.js';
 import { crearTenis, leerIdTenis } from './tenis.js';
@@ -64,7 +64,15 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
   const hastaSaque = (partidos, tope) => Math.min(tope, ...partidos.filter(p => p.estado === 'programado')
     .map(p => Date.parse(p.inicio)).filter(i => i > ahora() - 3600e3)
     .map(i => Math.max(60, Math.ceil((i - ahora()) / 1000))));
+  // Los países, en español en todo lo que se pide de una selección.
+  const rutasSelecciones = [...SELECCIONES_ESPN].map(c => `/${ESPN[c].join('/')}/`);
+  function enEspanol(href) {
+    const u = new URL(href);
+    if (rutasSelecciones.some(r => u.pathname.includes(r))) for (const k of ['lang', 'region']) u.searchParams.set(k, 'es');
+    return u.href;
+  }
   async function pedir(proveedor, url) {
+    if (proveedor === 'espn') url = enEspanol(url);
     const headers = { 'User-Agent': UA, Accept: 'application/json' };
     if (proveedor === 'tmdb') {
       const token = entorno('TMDB_API_READ_ACCESS_TOKEN');
@@ -146,11 +154,11 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
     return fichaESPN(scoreboard, codigo, dia, { ...dias, ...(desplazada ? { desplazada } : {}) });
   }
 
-  // Champions y Copa (calendarType=list) traen fases, no días: su índice son los días
+  // Champions, Copa y demás torneos (TORNEOS_ESPN, calendarType=list) traen fases, no días: su índice son los días
   // con partidos del marcador del mes (`dates=AAAAMM`), en caché de origen. Hay meses
   // vacíos dentro de la temporada (Copa, noviembre de 2025) y hasta cuatro seguidos en
   // verano, así que cada lado recorre hasta seis meses.
-  const POR_MES = new Set(['champions', 'copa-del-rey']), MESES = 6, mesesEnCurso = new Map();
+  const MESES = 6, mesesEnCurso = new Map();
   const mesDe = dia => dia.slice(0, 7).replace('-', '');
   // Sin Date.UTC, que lee los años 0-99 como 1900-1999. Fuera de 0000-9999, null.
   const sumarMes = (mes, paso) => {
@@ -280,7 +288,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
       const codigo = valor.split('/')[1];
       const circuito = ESPN[codigo].join('/');
       const recurso = `https://site.api.espn.com/apis/site/v2/sports/${circuito}/scoreboard`;
-      if (tipo === 'resultados') return (POR_MES.has(codigo) ? resultadosPorMes : resultadosESPN)(codigo, recurso, fecha);
+      if (tipo === 'resultados') return (TORNEOS_ESPN.has(codigo) ? resultadosPorMes : resultadosESPN)(codigo, recurso, fecha);
       const scoreboard = await pedir('espn', recurso);
       if (!Array.isArray(scoreboard.events)) throw fallo('ESPN: marcador no válido');
       const partidos = normalizar.resultados(scoreboard, codigo);

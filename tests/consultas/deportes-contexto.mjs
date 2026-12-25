@@ -12,7 +12,7 @@ export const codigoDeportes = leer('14-accesos.js') + '\n' + leer('14-deportes.j
 export const CAL_DEPORTES = runInNewContext(calendario.match(/const CAL_DEPORTES = .*?;/s)[0] + '\nCAL_DEPORTES');
 export const stubsDeportes = () => ({
   AMBITOS, CAL_DEPORTES, PREFIJOS_CONSULTAS, MOTOR, admiteConsultaMotor, leerConsultaCalendario, tokenizeQuery, normalize, window: { scrollTo() {} },
-  CAL_NOMBRES_DEPORTE: { futbol: 'calFutbol', baloncesto: 'calBaloncesto', motor: 'calMotor', tenis: 'calTenis', atletismo: 'calAtletismo' },
+  CAL_NOMBRES_DEPORTE: { futbol: 'calFutbol', selecciones: 'calSelecciones', baloncesto: 'calBaloncesto', motor: 'calMotor', tenis: 'calTenis', atletismo: 'calAtletismo' },
   calNombreCompeticion: c => AMBITOS[c]?.nombre || c,
   CALENDARIO: {}, history: { state: null, replaceState(s) { this.state = s; }, pushState(s) { this.state = s; } }, calCabCompeticion: () => '', calModoDeportes: () => false, calHoy: () => '2026-11-06',
   calPreferencias: () => null, calPedir: async () => { throw new Error('sin red'); }, AbortController,

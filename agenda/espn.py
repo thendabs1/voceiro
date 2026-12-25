@@ -1,7 +1,8 @@
 """Site API: colecciones explícitas y transporte compartido, sin recorrer Core."""
 
 import json
-from datetime import date
+import re
+from datetime import date, timedelta
 from urllib.parse import urlencode, urlparse
 from zoneinfo import ZoneInfo
 
@@ -14,6 +15,11 @@ COLECCIONES = {
     'espn-primera': ('soccer', 'esp.1'), 'espn-segunda': ('soccer', 'esp.2'),
     'espn-copa-del-rey': ('soccer', 'esp.copa_del_rey'), 'espn-champions': ('soccer', 'uefa.champions'),
     'espn-liga-f': ('soccer', 'esp.w.1'),
+    'espn-supercopa': ('soccer', 'esp.super_cup'), 'espn-copa-de-la-reina': ('soccer', 'esp.copa_de_la_reina'),
+    'espn-europa-league': ('soccer', 'uefa.europa'), 'espn-conference-league': ('soccer', 'uefa.europa.conf'),
+    'espn-champions-femenina': ('soccer', 'uefa.wchampions'),
+    'espn-nations-league': ('soccer', 'uefa.nations'), 'espn-mundial-femenino': ('soccer', 'fifa.wwc'),
+    'espn-europeo-sub21': ('soccer', 'uefa.euro_u21'),
     'espn-nba': ('basketball', 'nba'), 'espn-wnba': ('basketball', 'wnba'),
     'espn-f1': ('racing', 'f1'),
 }
@@ -24,15 +30,32 @@ POR_MESES = {c for c, (d, _) in COLECCIONES.items() if d == 'soccer'} | {'espn-w
 ZONA_DIA = ZoneInfo('America/New_York')
 # Torneos por rondas: su código público no es el slug de ESPN. Sin previas de
 # Champions: son otra liga (`uefa.champions_qual`) y quedan fuera del alcance.
-TORNEOS = {'esp.copa_del_rey': 'copa-del-rey', 'uefa.champions': 'champions'}
+TORNEOS = {'esp.copa_del_rey': 'copa-del-rey', 'uefa.champions': 'champions',
+           'esp.super_cup': 'supercopa', 'esp.copa_de_la_reina': 'copa-de-la-reina',
+           'uefa.europa': 'europa-league', 'uefa.europa.conf': 'conference-league',
+           'uefa.wchampions': 'champions-femenina', 'uefa.nations': 'nations-league',
+           'fifa.wwc': 'mundial-femenino', 'uefa.euro_u21': 'europeo-sub21'}
 CODIGOS = {**TORNEOS, 'esp.w.1': 'liga-f'}
+# Días que se amplían los límites de temporada que declara ESPN, donde dejan fuera
+# partidos suyos: la Supercopa «acaba» el 31/1/2027 y se juega del 2 al 6 de febrero;
+# el Mundial femenino «empieza» el 1/7/2027 y abre el 24 de junio.
+MARGEN_LIMITES = {'esp.super_cup': 45, 'fifa.wwc': 30}
+# Selecciones: los países, en español. ESPN traduce con lang=es menos estos; el sufijo
+# U21 sobra, lo dice la competición. La misma tabla está en shared/consultas/registro.js.
+SELECCIONES = {'uefa.nations', 'fifa.wwc', 'uefa.euro_u21'}
+PAISES = {'North Macedonia': 'Macedonia del Norte', 'Algeria': 'Argelia', 'Morocco': 'Marruecos',
+          'Malawi': 'Malaui', 'Belgium': 'Bélgica', 'Croatia': 'Croacia', 'Czechia': 'Chequia',
+          'England': 'Inglaterra', 'France': 'Francia', 'Germany': 'Alemania', 'Greece': 'Grecia',
+          'Italy': 'Italia', 'Norway': 'Noruega', 'Poland': 'Polonia', 'Spain': 'España'}
 # Por el slug de la fase, comprobados con las rondas de 2025/26 y 2026/27. Otro
 # slug conserva su código sin nombre: nunca se deduce la ronda de la fecha.
 RONDAS = {'qualifying-round': 'Previa', 'first-round': 'Primera eliminatoria',
-          'second-round': 'Segunda eliminatoria', 'league-phase': 'Fase liga',
+          'second-round': 'Segunda eliminatoria', 'third-round': 'Tercera eliminatoria',
+          'group-stage': 'Fase de grupos', 'league-phase': 'Fase liga',
           'knockout-round-playoffs': 'Eliminatoria de acceso', 'round-of-32': 'Dieciseisavos',
           'round-of-16': 'Octavos', 'quarterfinals': 'Cuartos', 'semifinals': 'Semifinales',
-          'final': 'Final'}
+          'bronze-final': 'Tercer puesto', 'final': 'Final',
+          'promotionrelegation-playoffs': 'Promoción'}
 
 
 def validar(pagina, liga):
@@ -52,6 +75,16 @@ def validar(pagina, liga):
     return ligas[0], eventos
 
 
+def limites(season, liga):
+    """Inicio y fin declarados, con el margen de las competiciones que lo necesitan."""
+    margen = timedelta(days=MARGEN_LIMITES.get(liga, 0))
+    def mover(valor, signo):
+        if not valor or not margen:
+            return valor
+        return (date.fromisoformat(valor[:10]) + signo * margen).isoformat()
+    return {'startDate': mover(season.get('startDate'), -1), 'endDate': mover(season.get('endDate'), 1)}
+
+
 def dia(evento):
     return tiempos.instante(evento.get('date')).astimezone(ZONA_DIA).date().isoformat()
 
@@ -64,7 +97,8 @@ def recoger(coleccion, fecha):
     dias = date.fromisoformat(fecha + '-01' if mes else fecha).strftime('%Y%m' if mes else '%Y%m%d')
     deporte_id, liga = COLECCIONES[coleccion]
     url = BASE + deporte_id + '/' + liga + '/scoreboard?' + urlencode(
-        {'dates': dias, **({'limit': 1000} if mes else {})})
+        {'dates': dias, **({'limit': 1000} if mes else {}),
+         **({'lang': 'es', 'region': 'es'} if liga in SELECCIONES else {})})
     pagina = json.loads(recogida.descargar(url, cabeceras={'User-Agent': recogida.CHROME_UA}))
     validar(pagina, liga)
     return pagina, url
@@ -100,6 +134,17 @@ def comienzo(evento, competicion):
     if valores and len({tiempos.instante(v) for v in valores}) != 1:
         raise ValueError('Fechas ESPN discrepantes')
     return deporte.intervalo(valores[0] if valores and competicion.get('timeValid') is True else None)
+
+
+def equipo(datos, liga):
+    """Nombre e ID de un lado; una plaza sin decidir (TBD, TBD Home) no es un equipo."""
+    nombre = deporte.literal(datos.get('displayName') or datos.get('name'), 'equipo ESPN')
+    if str(datos.get('id', '')).startswith('-') or re.fullmatch('TBD( Home| Away)?', nombre):
+        return ('Por determinar' if nombre.startswith('TBD') else nombre), None
+    if liga in SELECCIONES:
+        nombre = re.sub(r'\s+(U-?21|sub-?21)$', '', nombre, flags=re.I)
+        nombre = PAISES.get(nombre, nombre)
+    return nombre, datos.get('uid')
 
 
 def ronda(temporada, partido):
@@ -141,11 +186,7 @@ def partidos(anterior, pagina, liga, observado, *, deporte_id, tema, remoto=Fals
             raise ValueError('Partido ESPN sin dos lados acreditados')
         equipos = []
         for p in lados:
-            t = p.get('team') or {}
-            nombre = deporte.literal(t.get('displayName') or t.get('name'), 'equipo ESPN')
-            uid = t.get('uid')
-            if str(t.get('id', '')).startswith('-') or nombre == 'TBD':
-                uid = None
+            nombre, uid = equipo(p.get('team') or {}, liga)
             equipos.append({'papel': 'local' if p['homeAway'] == 'home' else 'visitante',
                             'nombre': nombre, 'id': uid})
         url = enlace(e, base)
