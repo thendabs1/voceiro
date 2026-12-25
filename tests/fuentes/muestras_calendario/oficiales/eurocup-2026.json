@@ -1,0 +1,75 @@
+{
+ "data": [
+  {
+   "identifier": "U2026_165",
+   "gameCode": 165,
+   "season": {
+    "code": "U2026",
+    "year": 2026
+   },
+   "phaseType": {
+    "code": "RS",
+    "name": "Regular Season"
+   },
+   "round": 11,
+   "played": true,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-12-23T20:00:00",
+   "utcDate": "2026-12-23T20:00:00Z",
+   "local": {
+    "club": {
+     "code": "TNF",
+     "name": "La Laguna Tenerife",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "FRA",
+     "name": "Skyliners Frankfurt",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "PABELLON SANTIAGO MARTIN"
+   }
+  },
+  {
+   "identifier": "U2026_183",
+   "gameCode": 183,
+   "season": {
+    "code": "U2026",
+    "year": 2026
+   },
+   "phaseType": {
+    "code": "RS",
+    "name": "Regular Season"
+   },
+   "round": 12,
+   "played": false,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-12-29T19:30:00",
+   "utcDate": "2026-12-29T16:30:00Z",
+   "local": {
+    "club": {
+     "code": "TTK",
+     "name": "Turk Telekom Ankara",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "LLI",
+     "name": "London Lions",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "ANKARA SPOR SALONU"
+   }
+  }
+ ],
+ "total": 2
+}

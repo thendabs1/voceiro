@@ -32,13 +32,7 @@ function conservandoFoco(pintar){
   if (orden) document.querySelector(`[data-orden="${orden}"]`)?.focus({ preventScroll: true });
 }
 
-// Euroliga tiene resultados y no calendario: por eso no es una capa de CAL_DEPORTES.
-function competicionesDeporte(k){
-  const cs = CAL_DEPORTES[k] || [];
-  if (k !== 'baloncesto') return cs;
-  const i = cs.indexOf('wnba') + 1;
-  return [...cs.slice(0, i), 'euroliga', ...cs.slice(i)];
-}
+const competicionesDeporte = k => CAL_DEPORTES[k] || [];
 const nombreCompeticionCorto = c => c === 'euroliga' ? t('conEuroliga') : CONSULTA_DEPORTES[c] || calNombreCompeticion(c);
 
 // Solo lo que existe: capacidades de shared/consultas/registro.js y citas publicadas.

@@ -24,6 +24,11 @@
   selección de dos, con un envoltorio de total **sintético** ajustado para las
   pruebas. No acredita por sí solo el inventario anual ni contiene jugadoras,
   ganadoras, cuadros o premios.
+- `euroliga-2026.json`, `eurocup-2026.json`, `euroliga-2025.json` (25/12/2026): partidos
+  sueltos de `api-live.euroleague.net/v2/competitions/{E,U}/seasons/…/games`, uno de cada
+  fase en la de 2025, sin árbitros, marcadores ni imágenes.
+- `acb-2026.json` (25/12/2026): dos partidos de las jornadas 1, 14 y 34 de
+  `api2.acb.com/api/seasondata/Calendar/season-calendar?competitionId=1`.
 
 La clave pública de la web F1 se lee en ejecución desde su configuración; no
 se conserva en estas muestras ni en los documentos de agenda. Los originales

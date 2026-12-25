@@ -535,8 +535,8 @@ test('calendario deportivo: deportes en chips arriba y sus competiciones al eleg
   const c = contexto({ sitios: [{ nombre: 'Vigo', lugar: { ine: '36057' } }] });
   await c.deportes();
   let chips = c.api.calChipsDeportes();
-  // Las 31 capas, sin capa de ciudad; con todas, ningún deporte elegido ni fila de competiciones.
-  assert.deepEqual([c.resumen().get('q').split(',').length, c.resumen().get('territorio'), c.resumen().get('temas')], [31, null, null]);
+  // Las 34 capas, sin capa de ciudad; con todas, ningún deporte elegido ni fila de competiciones.
+  assert.deepEqual([c.resumen().get('q').split(',').length, c.resumen().get('territorio'), c.resumen().get('temas')], [34, null, null]);
   assert.match(chips, /data-cal="capas-todas" data-valor="" class="" aria-pressed="true">Todas/);
   assert.match(chips, /data-cal="deporte" data-valor="futbol" class="cal-dep cal-dep-futbol" aria-pressed="false">Fútbol/);
   assert.doesNotMatch(chips, /cal-subchips|data-cal="capa"/);
@@ -546,10 +546,10 @@ test('calendario deportivo: deportes en chips arriba y sus competiciones al eleg
   assert.doesNotMatch(c.api.calContenido(), /cal-lateral/);
   // Elegir un deporte deja solo el suyo y enseña sus competiciones, con su marca y su nombre (la leyenda).
   await c.click('deporte', 'baloncesto');
-  assert.equal(c.resumen().get('q'), 'deporte:nba,wnba,feb-endesa,feb-primera,feb-challenge');
+  assert.equal(c.resumen().get('q'), 'deporte:nba,wnba,acb,euroliga,eurocup,feb-endesa,feb-primera,feb-challenge');
   chips = c.api.calChipsDeportes();
   assert.match(chips, /data-valor="baloncesto" class="cal-dep cal-dep-baloncesto" aria-pressed="true"/);
-  assert.match(chips, /aria-label="Competiciones · 5 de 5"><button type="button" data-cal="capa" data-valor="nba" class="cal-dep cal-dep-baloncesto" aria-pressed="false">NBA<\/button>/);
+  assert.match(chips, /aria-label="Competiciones · 8 de 8"><button type="button" data-cal="capa" data-valor="nba" class="cal-dep cal-dep-baloncesto" aria-pressed="false">NBA<\/button>/);
   assert.match(chips, /data-valor="feb-endesa"[^>]*>Liga Femenina Endesa</);
   assert.doesNotMatch(chips, /data-valor="primera"/);
   // Con el deporte entero, ninguna marcada; pulsar una la deja sola, la
@@ -559,27 +559,27 @@ test('calendario deportivo: deportes en chips arriba y sus competiciones al eleg
   chips = c.api.calChipsDeportes();
   assert.match(chips, /data-valor="baloncesto" class="cal-dep cal-dep-baloncesto" aria-pressed="mixed"/);
   assert.match(chips, /data-valor="nba" class="cal-dep cal-dep-baloncesto" aria-pressed="true"/);
-  assert.match(chips, /Competiciones · 1 de 5/);
+  assert.match(chips, /Competiciones · 1 de 8/);
   await c.click('capa', 'wnba');
   assert.equal(c.resumen().get('q'), 'deporte:nba,wnba');
   await c.click('capa', 'nba'); await c.click('capa', 'wnba');
-  assert.equal(c.resumen().get('q'), 'deporte:nba,wnba,feb-endesa,feb-primera,feb-challenge');
+  assert.equal(c.resumen().get('q'), 'deporte:nba,wnba,acb,euroliga,eurocup,feb-endesa,feb-primera,feb-challenge');
   // A medias, el deporte vuelve a entero, no a todas.
   await c.click('capa', 'nba');
   await c.click('deporte', 'baloncesto');
-  assert.equal(c.resumen().get('q'), 'deporte:nba,wnba,feb-endesa,feb-primera,feb-challenge');
+  assert.equal(c.resumen().get('q'), 'deporte:nba,wnba,acb,euroliga,eurocup,feb-endesa,feb-primera,feb-challenge');
   // Otro deporte lo sustituye; pulsar el elegido vuelve a todas.
   await c.click('deporte', 'motor');
   assert.equal(c.resumen().get('q'), 'deporte:f1,f2,f3,motogp,moto2,moto3,wrc');
   await c.click('deporte', 'motor');
-  assert.equal(c.resumen().get('q').split(',').length, 31);
+  assert.equal(c.resumen().get('q').split(',').length, 34);
   // Nunca sin capas: con una sola, quitarla vuelve a su deporte entero.
   await c.click('solo', 'f1');
   assert.match(c.api.calChipsDeportes(), /data-valor="motor" class="cal-dep cal-dep-motor" aria-pressed="mixed"/);
   await c.click('capa', 'f1');
   assert.deepEqual([c.resumen().get('q'), c.resumen().get('territorio')], ['deporte:f1,f2,f3,motogp,moto2,moto3,wrc', null]);
   await c.click('capas-todas');
-  assert.deepEqual([c.resumen().get('q').split(',').length, c.resumen().get('territorio')], [31, null]);
+  assert.deepEqual([c.resumen().get('q').split(',').length, c.resumen().get('territorio')], [34, null]);
   // La agenda lleva sus chips de temas y va a su sitio.
   await c.abrir();
   assert.doesNotMatch(c.api.calChips(), /data-cal="deporte"|data-cal="capa"/);
@@ -1296,7 +1296,7 @@ test('la agenda va siempre a su sitio; las competiciones, en Deportes y sin ciud
   // Deportes: todas las competiciones, sin ciudad.
   await c.deportes();
   assert.deepEqual([c.api.s.vista, c.resumen().get('territorio'), c.resumen().get('temas'), c.resumen().get('q').split(',').length],
-    ['deportes', null, null, 31]);
+    ['deportes', null, null, 34]);
   // Un prefijo de competición abre Deportes con solo esa; uno de tema, la agenda.
   c.api.actualizarConsultaCalendario(consulta.leerConsultaCalendario('f1:'));
   await esperar();
@@ -1389,7 +1389,7 @@ test('Deportes abierta desde su botón conserva sus capas cuando el buscador se 
   await esperar();
   c.api.actualizarConsultaCalendario(null);
   await esperar();
-  assert.deepEqual([c.api.s.vista, c.api.s.capas?.size, c.resumen().get('q').split(',').length], ['deportes', 31, 31]);
+  assert.deepEqual([c.api.s.vista, c.api.s.capas?.size, c.resumen().get('q').split(',').length], ['deportes', 34, 34]);
 });
 
 test('al cambiar de vista no se pintan los datos de la otra ni lo que tenía abierto', async () => {

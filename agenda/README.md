@@ -126,6 +126,7 @@ competición, edición, actividad, equipo o persona.
 | Liga F | `espn-liga-f` | — | partido |
 | Mundial de balonmano | oficial IHF (`ihf`) | — | partido, con su fase; cruces sin decidir como «1.º A — 3.º B» o «Por determinar» |
 | NBA, WNBA | `espn-nba`, `espn-wnba` | — | partido |
+| Euroliga, Eurocup, ACB | oficiales (`oficial_baloncesto.py`) | — | partido; eliminatorias con su fase |
 | LF Endesa, Primera FEB, LF Challenge | `feb-*` (competiciones 4, 1, 67) | — | partido |
 | Fórmula 1 | oficial F1 | `espn-f1` | GP con sesiones |
 | Fórmula 2, Fórmula 3 | oficial FIA (`formula2`, `formula3`) | — | GP con sesiones; «TBC», solo con día |
@@ -179,6 +180,11 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
 - **IHF** (`oficial_ihf.py`): los grupos en una página y después una por día, con 1 s de
   pausa (14 peticiones). Rotula como GMT la hora local de la sede, y 00:00 es «sin
   hora». Cada edición se da de alta en `EDICIONES`; las demás no se buscan.
+- **Euroliga, Eurocup y ACB** (`oficial_baloncesto.py`): la temporada entera en una petición.
+  En la Euroliga, sin `confirmedHour` se guarda solo el día y sin `confirmedDate`, nada; en
+  la ACB, `NOT_SCHEDULED` lleva una fecha de relleno. La ACB solo sirve la temporada en
+  curso. Se cierran el 30 de junio con las eliminatorias jugadas. En enero aún se descubre
+  la que empezó en otoño (`proveedores.primer_ano`).
 - **Límites que mienten:** ESPN da por acabada la Supercopa antes de jugarse y abre
   tarde el Mundial femenino. `espn.MARGEN_LIMITES` los amplía solo en esas dos.
 - **Plazas sin decidir:** `TBD`, `TBD Home` y `TBD Away` llegan como equipos con ID; se

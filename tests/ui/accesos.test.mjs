@@ -128,12 +128,6 @@ test('el enlace a noticias de deportes escribe el grupo, conserva el resto y dej
   assert.equal(s.escritas.at(-1), 'medio:as alonso grupo:deportes ');
 });
 
-test('la lista por deporte incluye Euroliga junto a su deporte, sin ser capa del calendario', () => {
-  const s = escenario();
-  assert.deepEqual([...s.run("competicionesDeporte('baloncesto')")], ['nba', 'wnba', 'euroliga']);
-  assert.deepEqual([...CAL_DEPORTES.baloncesto], ['nba', 'wnba']);
-});
-
 test('repintar al llegar los datos conserva el botón con el foco', () => {
   const s = escenario();
   let enfocado = '';

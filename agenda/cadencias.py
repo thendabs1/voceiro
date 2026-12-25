@@ -23,6 +23,7 @@ COLECCIONES = {
     'nations-league': 'calendario', 'mundial-femenino': 'calendario', 'europeo-sub21': 'calendario',
     'mundial-balonmano': 'calendario',
     'nba': 'calendario', 'wnba': 'calendario',
+    'euroliga': 'calendario', 'eurocup': 'calendario', 'acb': 'calendario',
     'feb-endesa': 'calendario', 'feb-primera': 'calendario', 'feb-challenge': 'calendario',
     'f1': 'gran-premio', 'f2': 'gran-premio', 'f3': 'gran-premio',
     'motogp': 'gran-premio', 'moto2': 'gran-premio', 'moto3': 'gran-premio', 'wrc': 'gran-premio',

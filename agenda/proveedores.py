@@ -10,7 +10,8 @@ PRINCIPALES = {'f1': 'formula1', 'wta': 'wta',
                'primera': 'laliga-primera', 'segunda': 'laliga-segunda'}
 OFICIALES = {'formula1': 'oficial_f1', 'wta': 'oficial_wta',
              'laliga-primera': 'oficial_laliga', 'laliga-segunda': 'oficial_laliga',
-             'formula2': 'oficial_fia', 'formula3': 'oficial_fia', 'ihf': 'oficial_ihf'}
+             'formula2': 'oficial_fia', 'formula3': 'oficial_fia', 'ihf': 'oficial_ihf',
+             'euroliga': 'oficial_baloncesto', 'eurocup': 'oficial_baloncesto', 'acb': 'oficial_baloncesto'}
 
 
 def principal(coleccion):
@@ -57,8 +58,8 @@ def _oficial(proveedor):
 def _extra(proveedor):
     if proveedor.startswith('laliga-'):
         return {'competicion': proveedor.removeprefix('laliga-')}
-    # F2 y F3 comparten adaptador: cada una es su propia fuente.
-    return {'proveedor': proveedor} if OFICIALES[proveedor] == 'oficial_fia' else {}
+    # Comparten adaptador (F2 y F3; Euroliga, Eurocup y ACB): cada una es su propia fuente.
+    return {'proveedor': proveedor} if OFICIALES[proveedor] in ('oficial_fia', 'oficial_baloncesto') else {}
 
 
 def recoger(proveedor, *, temporada=None, fecha=None, inicio=None, fin=None, jornadas=()):
@@ -76,6 +77,11 @@ def recoger(proveedor, *, temporada=None, fecha=None, inicio=None, fin=None, jor
 def ediciones(proveedor):
     """Años dados de alta a mano, o None si el proveedor los descubre solo."""
     return set(_oficial(proveedor).EDICIONES) if proveedor == 'ihf' else None
+
+
+def primer_ano(proveedor, hoy):
+    """La temporada más antigua que se busca: una liga de otoño sigue abierta hasta junio."""
+    return hoy.year - (OFICIALES.get(proveedor) == 'oficial_baloncesto' and hoy.month < 7)
 
 
 def limitado_a_ventana(proveedor, recurso):
