@@ -17,6 +17,12 @@ LIGAS = {'dakar': ('Dakar', 'automovilismo'),
          'supercopa-femenina': ('Supercopa de España femenina', 'futbol')}
 PENDIENTE = 'Por determinar'
 ESTADOS = ('programado', 'aplazado', 'cancelado')
+CLAVES = {'id', 'inicio', 'estado', 'recinto', 'municipio', 'pais'}
+
+
+def _texto(valor, campo):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ValueError('Cita a mano sin ' + campo)
 
 
 def cargar():
@@ -27,22 +33,25 @@ def ediciones(proveedor):
     """Las dadas de alta; con el fichero roto, None: el fallo lo cuenta `recoger`, solo aquí."""
     try:
         return set(cargar()[proveedor])
-    except (ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError):
         return None
 
 
 def _comprobar(e):
     """Una errata al editar no llega a publicarse."""
+    sobran = e.keys() - CLAVES - ({'equipos', 'ronda'} if 'equipos' in e else {'nombre'})
+    if sobran:  # Un «estdao» publicaría como programado lo cancelado.
+        raise ValueError(f'Cita a mano con claves desconocidas: {e["id"]}, {sorted(sobran)}')
     if e.get('estado', 'programado') not in ESTADOS or not isinstance(e.get('inicio'), str):
         raise ValueError('Cita a mano con estado o inicio inválido: ' + str(e['id']))
     if 'equipos' in e:
         if not isinstance(e['equipos'], list) or len(e['equipos']) != 2:
             raise ValueError('Partido a mano sin dos equipos: ' + str(e['id']))
         for nombre in (*e['equipos'], e.get('ronda')):
-            deporte.literal(nombre, 'equipo o ronda en ' + str(e['id']))
+            _texto(nombre, 'equipo o ronda: ' + str(e['id']))
         tiempos.instante(e['inicio'])
     else:
-        deporte.literal(e.get('nombre'), 'nombre en ' + str(e['id']))
+        _texto(e.get('nombre'), 'nombre: ' + str(e['id']))
         if len(e['inicio']) != 10:
             raise ValueError('Cita a mano de un día con hora: ' + str(e['id']))
         date.fromisoformat(e['inicio'])
