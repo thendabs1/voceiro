@@ -15,7 +15,7 @@ const CONSULTA_DEPORTES = { primera: 'LaLiga', segunda: 'Segunda', 'copa-del-rey
   'europa-league': 'Europa League', 'conference-league': 'Conference', 'champions-femenina': 'Champions fem.',
   'copa-de-la-reina': 'Copa de la Reina', supercopa: 'Supercopa',
   'nations-league': 'Nations League', 'mundial-femenino': 'Mundial femenino', 'europeo-sub21': 'Europeo sub-21',
-  'liga-f': 'Liga F', nba: 'NBA', wnba: 'WNBA', 'feb-endesa': 'LF Endesa', 'feb-challenge': 'LF Challenge',
+  'liga-f': 'Liga F', nba: 'NBA', wnba: 'WNBA', acb: 'ACB', eurocup: 'Eurocup', 'feb-endesa': 'LF Endesa', 'feb-challenge': 'LF Challenge',
   f1: 'F1', atp: 'ATP', wta: 'WTA', motogp: 'MotoGP', moto2: 'Moto2', moto3: 'Moto3' };
 const VISTAS_CONSULTA = {};
 const nombreDeporteConsulta = codigo => codigo === 'euroliga' ? t('conEuroliga') : CONSULTA_DEPORTES[codigo] || codigo;
@@ -47,10 +47,10 @@ const nombreConsulta = tipo => t('con' + tipo[0].toUpperCase() + tipo.slice(1));
 // Singular y plural: «clave1» para uno. vars, otras variables del texto.
 const tn = (clave, n, vars) => t(n === 1 ? clave + '1' : clave, { ...vars, n });
 const esDeporteConsulta = tipo => ['clasificacion', 'resultados', 'partido', 'deportes'].includes(tipo);
-const codigoDeporte = (tipo, codigo) => tipo === 'resultados' && codigo === 'euroliga' || admiteConsultaESPN(tipo, codigo) || admiteConsultaMotor(tipo, codigo);
-const idResultadosConsulta = id => id === 'euroliga:resultados' || id.startsWith('espn:resultados/') || idResultadosMotorValido(id);
+const codigoDeporte = (tipo, codigo) => admiteConsultaBaloncesto(tipo, codigo) || admiteConsultaESPN(tipo, codigo) || admiteConsultaMotor(tipo, codigo);
+const idResultadosConsulta = id => leerIdBaloncesto(id)?.lista || id.startsWith('espn:resultados/') || idResultadosMotorValido(id);
 const idPartidoConsultaValido = id => {
-  if (/^euroliga:partido\/E\d{4}\/[1-9]\d{0,3}$/.test(id || '')) return true;
+  if (leerIdBaloncesto(id)?.partido) return true;
   const partes = /^espn:partido\/([a-z0-9-]+)\/[1-9]\d{0,11}$/.exec(id || '');
   return (!!partes && !['atp', 'wta'].includes(partes[1]) && codigoDeporte('partido', partes[1]))
     || Object.values(VISTAS_CONSULTA).some(v => v.idValido?.(id));
@@ -104,7 +104,7 @@ function activarConsulta(c){
     }
     if (codigoDeporte(c.tipo, codigo)){
       if (c.tipo === 'partido') cargarCandidatos({ ...c, texto: codigo });
-      else abrirFichaConsulta(codigo === 'euroliga' ? 'euroliga:resultados' : `espn:${c.tipo}/${codigo}`, { fecha });
+      else abrirFichaConsulta(BALONCESTO.has(codigo) ? `${codigo}:resultados` : `espn:${c.tipo}/${codigo}`, { fecha });
       return;
     }
     PUNTUAL.estado = 'ayuda';

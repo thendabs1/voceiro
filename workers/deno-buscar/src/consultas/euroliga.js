@@ -1,17 +1,20 @@
 import { fechaResultadosValida } from './normalizar.js';
 import { diaUTC, vecinosConContiguos, diaPorDefecto } from './dias.js';
 
-export const FUENTE_EUROLIGA = { nombre: 'EuroLeague Basketball', url: 'https://www.euroleaguebasketball.net/euroleague/', licencia: null, licencia_url: null };
-const BASE = 'https://api-live.euroleague.net/v2/competitions/E/seasons';
+// Euroliga y Eurocup, en la misma API: la letra de la temporada (E2026, U2026) dice cuál.
+const fuente = codigo => ({ nombre: 'EuroLeague Basketball', url: `https://www.euroleaguebasketball.net/${codigo === 'eurocup' ? 'eurocup' : 'euroleague'}/`, licencia: null, licencia_url: null });
+export const FUENTE_EUROLIGA = fuente('euroliga'), FUENTE_EUROCUP = fuente('eurocup');
+const competicionDe = temporada => temporada[0] === 'U' ? 'eurocup' : 'euroliga';
+const fuenteDe = temporada => temporada[0] === 'U' ? FUENTE_EUROCUP : FUENTE_EUROLIGA;
 const texto = v => typeof v === 'string' && v.trim() ? v.trim().slice(0, 160) : null;
 const puntos = v => Number.isInteger(v) && v >= 0 ? String(v) : null;
 
-export const temporadaEuroliga = fecha => `E${Number(fecha.slice(0, 4)) - (Number(fecha.slice(5, 7)) < 7 ? 1 : 0)}`;
-export const urlJuegosEuroliga = temporada => `${BASE}/${temporada}/games`;
+export const temporadaEuroliga = (fecha, letra = 'E') => `${letra}${Number(fecha.slice(0, 4)) - (Number(fecha.slice(5, 7)) < 7 ? 1 : 0)}`;
+export const urlJuegosEuroliga = temporada => `https://api-live.euroleague.net/v2/competitions/${temporada[0]}/seasons/${temporada}/games`;
 export const urlJuegoEuroliga = (temporada, codigo) => `${urlJuegosEuroliga(temporada)}/${codigo}`;
 
 const referencia = juego => Number.isInteger(juego?.gameCode) && juego.gameCode > 0
-  && /^E\d{4}$/.test(juego.season?.code || '')
+  && /^[EU]\d{4}$/.test(juego.season?.code || '')
   && juego.identifier === `${juego.season.code}_${juego.gameCode}`
   ? `euroliga:partido/${juego.season.code}/${juego.gameCode}` : null;
 
@@ -55,31 +58,31 @@ export function resultadosEuroliga(datos, fecha, temporada, ahora) {
     validar(juego, temporada);
     return partido(juego, ahora);
   }).sort((a, b) => a.inicio.localeCompare(b.inicio));
-  return { competicion: 'euroliga', temporada: Number(temporada.slice(1)), fecha, fuente: FUENTE_EUROLIGA, partidos };
+  return { competicion: competicionDe(temporada), temporada: Number(temporada.slice(1)), fecha, fuente: fuenteDe(temporada), partidos };
 }
 
 export function partidoEuroliga(juego, temporada, codigo, ahora) {
   validar(juego, temporada);
   if (juego.gameCode !== Number(codigo)) throw new Error('EuroLeague: partido distinto del solicitado');
   return {
-    ...partido(juego, ahora), competicion: 'euroliga', temporada: Number(temporada.slice(1)),
+    ...partido(juego, ahora), competicion: competicionDe(temporada), temporada: Number(temporada.slice(1)),
     reloj: null, lugar: texto(juego.venue?.name), ciudad: null,
     estadisticas: [], incidencias: [], alineaciones: [], parciales: parciales(juego), jugadores: [], destacados: [],
-    fuente: FUENTE_EUROLIGA,
+    fuente: fuenteDe(temporada),
   };
 }
 
-// La lista de un día sale de la temporada entera (unos 750 KB), que antes se
-// descargaba en cada día consultado. Se guarda solo lo que leen la lista y su índice.
+// La temporada entera (unos 750 KB) da el índice de días y lo ya jugado: se guarda seis
+// horas, solo con lo que se lee. Un día con algo por acabar pide además su jornada (23 KB).
 const ladoCompacto = l => l && { score: l.score, club: l.club && { name: l.club.name, isVirtual: l.club.isVirtual } };
 const compacto = j => ({ gameCode: j?.gameCode, identifier: j?.identifier, season: j?.season && { code: j.season.code },
-  utcDate: j?.utcDate, played: j?.played, local: ladoCompacto(j?.local), road: ladoCompacto(j?.road) });
+  round: j?.round, utcDate: j?.utcDate, played: j?.played, local: ladoCompacto(j?.local), road: ladoCompacto(j?.road) });
 const diasEuroliga = datos => [...new Set(datos.data.map(j => j.utcDate?.slice(0, 10)).filter(fechaResultadosValida))].sort();
 
-export function crearEuroliga({ pedir, abrirCache, ahora }) {
+export function crearEuroliga({ pedir, abrirCache, ahora, hastaSaque }) {
   const enCurso = new Map();
   async function juegos(temporada) {
-    const req = new Request(`https://voceiro.invalid/consulta/origen-euroliga/v1/${temporada}`);
+    const req = new Request(`https://voceiro.invalid/consulta/origen-euroliga/v2/${temporada}`);
     const cache = await abrirCache();
     const hit = await cache.match(req);
     if (hit) {
@@ -91,23 +94,38 @@ export function crearEuroliga({ pedir, abrirCache, ahora }) {
       const d = await pedir('euroliga', urlJuegosEuroliga(temporada));
       if (!Array.isArray(d?.data)) throw new Error('EuroLeague: listado no válido');
       const datos = { data: d.data.map(compacto) };
-      await cache.put(req, Response.json({ datos, caduca: ahora() + 600e3 })).catch(() => {});
+      await cache.put(req, Response.json({ datos, caduca: ahora() + 6 * 3600e3 })).catch(() => {});
       return datos;
     })();
     enCurso.set(req.url, tarea);
     try { return await tarea; } finally { enCurso.delete(req.url); }
   }
-  // En julio cambia la temporada: un lado sin días se busca en la contigua.
-  const contigua = dia => async paso => diasEuroliga(await juegos(`E${Number(temporadaEuroliga(dia).slice(1)) + paso}`));
-  return async fecha => {
+  // Los partidos de un día: los guardados, si están todos acabados o aún no toca.
+  async function delDia(datos, temporada, dia) {
+    const suyos = datos.data.filter(j => j.utcDate?.slice(0, 10) === dia);
+    if (dia > diaUTC(ahora()) || suyos.every(j => j.played)) return datos;
+    const jornadas = [...new Set(suyos.map(j => j.round).filter(Number.isInteger))];
+    const nuevos = [];
+    for (const n of jornadas) {
+      const d = await pedir('euroliga', `${urlJuegosEuroliga(temporada)}?roundNumber=${n}`);
+      if (!Array.isArray(d?.data) || !d.data.length) throw new Error('EuroLeague: jornada no válida');
+      nuevos.push(...d.data);
+    }
+    return jornadas.length ? { data: nuevos } : datos;
+  }
+  return async (codigo, fecha) => {
+    const letra = codigo === 'eurocup' ? 'U' : 'E';
+    const de = dia => temporadaEuroliga(dia, letra);
+    // En julio cambia la temporada: un lado sin días se busca en la contigua.
+    const contigua = dia => async paso => diasEuroliga(await juegos(letra + (Number(de(dia).slice(1)) + paso)));
     let dia = fecha || diaUTC(ahora()), desplazada = false;
-    let temporada = temporadaEuroliga(dia), datos = await juegos(temporada);
+    let temporada = de(dia), datos = await juegos(temporada);
     if (!fecha) {
       ({ dia, desplazada } = await diaPorDefecto(diasEuroliga(datos), dia, contigua(dia)));
-      if (temporadaEuroliga(dia) !== temporada) { temporada = temporadaEuroliga(dia); datos = await juegos(temporada); }
+      if (de(dia) !== temporada) { temporada = de(dia); datos = await juegos(temporada); }
     }
     const dias = await vecinosConContiguos(diasEuroliga(datos), dia, contigua(dia));
-    const ficha = { ...resultadosEuroliga(datos, dia, temporada, ahora()), ...dias, ...(desplazada ? { desplazada } : {}) };
-    return { ficha, ttl: 900, vacio: !ficha.partidos.length };
+    const ficha = { ...resultadosEuroliga(await delDia(datos, temporada, dia), dia, temporada, ahora()), ...dias, ...(desplazada ? { desplazada } : {}) };
+    return { ficha, ttl: hastaSaque(ficha.partidos, 900), vacio: !ficha.partidos.length };
   };
 }

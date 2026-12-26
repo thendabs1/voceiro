@@ -86,15 +86,16 @@ test('Euroliga: la temporada se descarga una vez para todos sus días; julio cru
   assert.deepEqual([hoy.ficha.fecha, hoy.ficha.desplazada, hoy.ficha.anterior, hoy.ficha.siguiente], ['2026-11-06', true, '2026-11-04', null]);
   const otro = await pedir({ id: 'euroliga:resultados', fecha: '2026-11-04' });
   assert.equal(otro.ficha.partidos.length > 0, true);
-  // E2027 aún vacía cierra el siguiente; el otro día no repite la temporada.
-  assert.equal(peticiones.length, 2);
+  // E2027 aún vacía cierra el siguiente; el otro día no repite la temporada. El 6 aún
+  // tiene un partido sin acabar: su jornada se pide aparte.
+  assert.equal(peticiones.length, 3);
   // Fuera de temporada: el anterior es la final de la previa y el siguiente, el estreno.
   const julio = await pedir({ id: 'euroliga:resultados', fecha: '2026-07-15' });
   assert.deepEqual([julio.estado, julio.ficha.anterior, julio.ficha.siguiente], ['vacio', '2026-05-24', '2026-09-24']);
-  assert.deepEqual(peticiones.map(u => u.split('/seasons/')[1]), ['E2026/games', 'E2027/games', 'E2025/games']);
+  assert.deepEqual(peticiones.map(u => u.split('/seasons/')[1]), ['E2026/games', 'E2027/games', 'E2026/games?roundNumber=10', 'E2025/games']);
   // La caché de origen guarda solo lo que se lee.
-  const guardada = await cache.get('https://voceiro.invalid/consulta/origen-euroliga/v1/E2026').clone().json();
-  assert.deepEqual(Object.keys(guardada.datos.data[0]).sort(), ['gameCode', 'identifier', 'local', 'played', 'road', 'season', 'utcDate']);
+  const guardada = await cache.get('https://voceiro.invalid/consulta/origen-euroliga/v2/E2026').clone().json();
+  assert.deepEqual(Object.keys(guardada.datos.data[0]).sort(), ['gameCode', 'identifier', 'local', 'played', 'road', 'round', 'season', 'utcDate']);
 });
 
 test('con ID manda el ID: texto no cambia la atribución y espn:partido no llega a Euroliga', async () => {
@@ -109,4 +110,44 @@ test('con ID manda el ID: texto no cambia la atribución y espn:partido no llega
   peticiones.length = 0;
   assert.equal((await pedir({ id: 'espn:partido/euroliga/1' })).status, 400);
   assert.equal(peticiones.length, 0);
+});
+
+test('un día con partidos por acabar pide solo su jornada; lo acabado y lo futuro salen de la temporada guardada', async () => {
+  let tiempo = Date.parse('2026-11-05T11:00:00Z');
+  const peticiones = [], cache = new Map(), consultar = crearConsultas({ ahora: () => tiempo,
+    presupuesto: crearPresupuesto({ ahora: () => tiempo, dormir: async ms => { tiempo += ms; } }),
+    abrirCache: async () => ({ match: async req => cache.get(req.url)?.clone(), put: async (req, r) => cache.set(req.url, r) }),
+    fetch: async url => { peticiones.push(url.split('/seasons/')[1]);
+      if (!url.includes('roundNumber')) return Response.json(url.includes('/E2026/') ? listado() : { data: [], total: 0 });
+      const jugado = listado().data.find(j => j.gameCode === 97);
+      Object.assign(jugado, { played: true }); jugado.local.score = 80; jugado.road.score = 70;
+      return Response.json({ data: [jugado], total: 1 }); } });
+  const pedir = async fecha => (await consultar(new URL(`https://voceiro.test/consulta/ficha?id=euroliga:resultados&fecha=${fecha}`))).json();
+  const futuro = await pedir('2026-11-06');
+  assert.equal(futuro.ficha.partidos[0].estado, 'programado');
+  tiempo = Date.parse('2026-11-06T16:55:00Z');
+  peticiones.length = 0;
+  const hoy = await pedir('2026-11-06');
+  assert.deepEqual(peticiones, ['E2026/games', 'E2027/games', 'E2026/games?roundNumber=10']);
+  assert.deepEqual(hoy.ficha.partidos[0].marcador, { local: '80', visitante: '70' });
+  tiempo += 3600e3; peticiones.length = 0;
+  await pedir('2026-11-06');
+  assert.deepEqual(peticiones, ['E2026/games?roundNumber=10']);
+  await pedir('2026-11-04');
+  assert.equal(peticiones.length, 1);
+});
+
+test('Eurocup: misma API con su letra, su atribución y su ficha', async () => {
+  const juego = { ...muestra('euroliga-juego-E2026-1'), season: { code: 'U2026' }, identifier: 'U2026_1' };
+  const peticiones = [], consultar = crearConsultas({ ahora: () => Date.parse('2026-09-25T11:00:00Z'),
+    presupuesto: crearPresupuesto({ ahora: () => 0, dormir: async () => {} }), abrirCache: async () => ({ match: async () => undefined, put: async () => {} }),
+    fetch: async url => { peticiones.push(url.split('/competitions/')[1]); return Response.json(url.endsWith('/games/1') ? juego : { data: [juego], total: 1 }); } });
+  const pedir = async id => (await consultar(new URL(`https://voceiro.test/consulta/ficha?id=${id}`))).json();
+  const lista = await pedir('eurocup:resultados');
+  assert.deepEqual([lista.ficha.competicion, lista.ficha.partidos[0].id], ['eurocup', 'euroliga:partido/U2026/1']);
+  assert.match(lista.enlace, /\/eurocup\/$/);
+  assert.equal(peticiones[0], 'U/seasons/U2026/games');
+  const partido = await pedir('euroliga:partido/U2026/1');
+  assert.deepEqual([partido.tipo, partido.ficha.competicion], ['partido', 'eurocup']);
+  assert.equal((await consultar(new URL('https://voceiro.test/consulta/ficha?id=euroliga:partido/X2026/1'))).status, 400);
 });

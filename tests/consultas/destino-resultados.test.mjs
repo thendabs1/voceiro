@@ -12,6 +12,10 @@ test('la tarjeta abre el panel de su competición en el día que se mira', () =>
   assert.deepEqual(destinoResultados(tarjeta(['liga-f']), '2026-11-07'), { id: 'espn:resultados/liga-f', codigo: 'liga-f', fecha: '2026-11-07' });
 });
 
+test('baloncesto con API oficial: cada liga abre su propia lista', () => {
+  for (const c of ['euroliga', 'eurocup', 'acb']) assert.deepEqual(destinoResultados(tarjeta([c]), '2026-12-27'), { id: `${c}:resultados`, codigo: c, fecha: '2026-12-27' });
+});
+
 test('motor usa su proveedor de resultados y no el de clasificación', () => {
   assert.equal(destinoResultados(tarjeta(['f1']), '2026-10-30').id, 'openf1:resultados/f1');
   assert.equal(destinoResultados(tarjeta(['motogp']), '2026-10-30').id, 'motogp:resultados/motogp');
