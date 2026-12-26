@@ -1,5 +1,6 @@
 """Recogidas explícitas y acotadas; no programa ni publica datos."""
 
+import gzip
 import json
 import os
 import sys
@@ -42,7 +43,8 @@ def por_relay(url):
     return any(host == h or host.endswith('.' + h) for h in POR_RELAY)
 
 
-def descargar(url, cabeceras=None, *, binario=False, formulario=None):
+def descargar(url, cabeceras=None, *, binario=False, formulario=None, maximo=None):
+    maximo = maximo or MAX_BYTES
     clave = os.environ.get('RELAY_CLAVE') if por_relay(url) else None
     if clave and (cabeceras or formulario):
         raise ValueError('El relay no reenvía cabeceras ni formularios')
@@ -59,7 +61,8 @@ def descargar(url, cabeceras=None, *, binario=False, formulario=None):
         with urlopen(req, timeout=25) as respuesta:
             estado = getattr(respuesta, 'status', 200)
             headers = dict(getattr(respuesta, 'headers', {}) or {})
-            contenido = respuesta.read(MAX_BYTES + 1)
+            comprimida = {k.lower(): v for k, v in headers.items()}.get('content-encoding') == 'gzip'
+            contenido = (gzip.GzipFile(fileobj=respuesta) if comprimida else respuesta).read(maximo + 1)
     except HTTPError as error:
         estado, headers = error.code, dict(error.headers or {})
         if por_relay(url) and error.code in (403, 429):
@@ -76,7 +79,7 @@ def descargar(url, cabeceras=None, *, binario=False, formulario=None):
             seleccion = {k.lower(): v for k, v in headers.items()
                          if k.lower() == 'retry-after' or 'ratelimit' in k.lower()}
             control[1](url, estado, seleccion, len(contenido))
-    if len(contenido) > MAX_BYTES:
+    if len(contenido) > maximo:
         raise ValueError('Respuesta demasiado grande; no se importa truncada')
     return contenido if binario else contenido.decode('utf-8-sig')
 

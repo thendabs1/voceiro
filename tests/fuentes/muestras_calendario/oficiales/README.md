@@ -29,6 +29,8 @@
   fase en la de 2025, sin árbitros, marcadores ni imágenes.
 - `acb-2026.json` (25/12/2026): dos partidos de las jornadas 1, 14 y 34 de
   `api2.acb.com/api/seasondata/Calendar/season-calendar?competitionId=1`.
+- `fotmob-*.html` (25 y 26/12/2026): unos partidos sueltos del `__NEXT_DATA__` de
+  `fotmob.com/es/leagues/{8968,9138}/fixtures`, sin tablas ni estadísticas.
 
 La clave pública de la web F1 se lee en ejecución desde su configuración; no
 se conserva en estas muestras ni en los documentos de agenda. Los originales

@@ -40,6 +40,8 @@ const COMPETICIONES = {
   "wrc": {"nombre": "WRC", "siglas": "WRC", "deporte": "motor", "consultas": {}},
   "primera": {"nombre": "LaLiga", "siglas": "1ª", "deporte": "futbol", "espn": "soccer/esp.1", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "segunda": {"nombre": "Segunda División", "corto": "Segunda", "siglas": "2ª", "deporte": "futbol", "espn": "soccer/esp.2", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "primera-federacion": {"nombre": "Primera Federación", "corto": "1ª Federación", "siglas": "1RF", "deporte": "futbol", "consultas": {}},
+  "segunda-federacion": {"nombre": "Segunda Federación", "corto": "2ª Federación", "siglas": "2RF", "deporte": "futbol", "consultas": {}},
   "liga-f": {"nombre": "Liga F", "siglas": "LF", "deporte": "futbol", "espn": "soccer/esp.w.1", "consultas": {"resultados": "espn", "partido": "espn"}},
   "copa-del-rey": {"nombre": "Copa del Rey", "siglas": "Copa", "deporte": "futbol", "espn": "soccer/esp.copa_del_rey", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn"}},
   "champions": {"nombre": "Champions", "siglas": "UCL", "deporte": "futbol", "espn": "soccer/uefa.champions", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
