@@ -6,8 +6,8 @@
 // La zona de AEMET lleva comunidad, provincia (o isla) y zona: 71 36 01 es
 // Galicia, Pontevedra, Rías Baixas; las costeras acaban en C.
 
-import { normalize } from '../parser.js?v=6e7c764490';
-import { PROVINCIAS } from './lugares.js?v=6e7c764490';
+import { normalize } from '../parser.js?v=29678e4d07';
+import { PROVINCIAS } from './lugares.js?v=29678e4d07';
 
 export const COMUNIDADES = {
   61: 'Andalucía', 62: 'Aragón', 63: 'Asturias', 64: 'Illes Balears', 65: 'Canarias',

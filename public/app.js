@@ -12,39 +12,39 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=6e7c764490';
+} from './parser.js?v=29678e4d07';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=6e7c764490';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=6e7c764490';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=6e7c764490';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=6e7c764490';
-import { comparador } from './busqueda/orden.js?v=6e7c764490';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=29678e4d07';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=29678e4d07';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=29678e4d07';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=29678e4d07';
+import { comparador } from './busqueda/orden.js?v=29678e4d07';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=6e7c764490';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=6e7c764490';
+} from './sync/fusion.js?v=29678e4d07';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=29678e4d07';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=6e7c764490';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=6e7c764490';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=29678e4d07';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=29678e4d07';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=6e7c764490';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=29678e4d07';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=6e7c764490';
+} from './tiempo/avisos.js?v=29678e4d07';
 
-import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=6e7c764490';
+import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=29678e4d07';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, destinoResultados } from './consultas/registro.js?v=6e7c764490';
-import { COMPETICIONES } from './consultas/competiciones.js?v=6e7c764490';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=6e7c764490';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=6e7c764490';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=6e7c764490';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, destinoResultados } from './consultas/registro.js?v=29678e4d07';
+import { COMPETICIONES } from './consultas/competiciones.js?v=29678e4d07';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=29678e4d07';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=29678e4d07';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=29678e4d07';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=6e7c764490';
+import { ADMINISTRACION } from './territorios/administracion.js?v=29678e4d07';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1995,7 +1995,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=6e7c764490');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=29678e4d07');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -5743,8 +5743,8 @@ const idPartidoConsultaValido = id => {
 const ESTADOS_PARTIDO = { en_juego: 'conEnJuego', final: 'conFinal', programado: 'conProgramado',
   aplazado: 'conAplazado', cancelado: 'conCancelado', retrasado: 'conRetrasado', suspendido: 'conSuspendido', desconocido: 'conEstadoDesconocido' };
 const estadoTextoPartido = estado => t(ESTADOS_PARTIDO[estado] || 'conEstadoDesconocido');
-const fechaPartidoConsulta = inicio => isNaN(Date.parse(inicio)) ? ''
-  : new Intl.DateTimeFormat(idiomaConsulta(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(inicio));
+const fechaPartidoConsulta = (inicio, sinHora = false) => isNaN(Date.parse(inicio)) ? ''
+  : new Intl.DateTimeFormat(idiomaConsulta(), { day: 'numeric', month: 'short', ...(sinHora ? {} : { hour: '2-digit', minute: '2-digit' }) }).format(new Date(inicio));
 
 // Desde aplicarFiltros: la consulta activa es la última escrita, salvo que
 // se haya elegido otra entre varias. `texto` (compilado, como el del feed):
@@ -6129,7 +6129,7 @@ function htmlCandidatos(d){
   if (estado) return estado + htmlPieConsulta(d);
   const items = d.candidatos.map((x, i) => {
     const det = (d.tipo === 'partido'
-      ? [fechaPartidoConsulta(x.inicio), estadoTextoPartido(x.estado), x.detalle]
+      ? [fechaPartidoConsulta(x.inicio, x.sin_hora), estadoTextoPartido(x.estado), x.detalle]
       : [x.detalle && x.detalle !== x.titulo ? x.detalle : '', x.anio || '']).filter(Boolean).join(' · ');
     return `<li><button type="button" data-accion="candidato" data-i="${i}"><span class="consulta-cand-tit">${escapeHtml(x.titulo || '')}</span>${
       det ? `<span class="consulta-cand-det">${escapeHtml(det)}</span>` : ''}</button></li>`;
@@ -6306,7 +6306,7 @@ function fichaPartido(f){
   const bloques = [parciales + estadisticas, incidencias + destacados].filter(Boolean).map(b => `<div>${b}</div>`).join('');
   return {
     titulo: `${f.local || t('conEquipoPendiente')} · ${f.visitante || t('conEquipoPendiente')}`,
-    linea: [nombreDeporteConsulta(f.competicion), fechaPartidoConsulta(f.inicio), estadoTextoPartido(f.estado), f.reloj, f.lugar, f.ciudad].filter(Boolean).join(' · '),
+    linea: [nombreDeporteConsulta(f.competicion), fechaPartidoConsulta(f.inicio, f.sin_hora), estadoTextoPartido(f.estado), f.reloj, f.lugar, f.ciudad].filter(Boolean).join(' · '),
     cabecera: linea => `<div class="consulta-partido consulta-foco" tabindex="-1"><p class="consulta-marcador"><span>${equipoConsulta(f.local)}</span><b>${tanteo}</b><span>${equipoConsulta(f.visitante)}</span></p>
       <p class="consulta-datos">${escapeHtml(linea)}</p>${textoEliminatoria(f) ? `<p class="consulta-nota">${escapeHtml(textoEliminatoria(f))}</p>` : ''}</div>`,
     cuerpo: `${bloques ? `<div class="consulta-bloques">${bloques}</div>` : ''}${alineaciones}${jugadores}`,
@@ -6407,7 +6407,7 @@ const FICHAS_CONSULTA = {
       lista.map(p => {
         if (p.vista) return VISTAS_CONSULTA[p.vista]?.fila?.(p) || '';
         const inicio = new Date(p.inicio);
-        const cab = p.estado === 'programado' && !isNaN(inicio) ? hora.format(inicio) : estadoTextoPartido(p.estado);
+        const cab = p.estado === 'programado' && !p.sin_hora && !isNaN(inicio) ? hora.format(inicio) : estadoTextoPartido(p.estado);
         const contenido = `<span class="consulta-estado">${escapeHtml(cab)}</span><span>${equipoConsulta(p.local)}</span><b>${marcador(p.marcador?.local)}</b><span>${equipoConsulta(p.visitante)}</span><b>${marcador(p.marcador?.visitante)}</b>${textoEliminatoria(p) ? `<span class="consulta-estado">${escapeHtml(textoEliminatoria(p))}</span>` : ''}`;
         const abrir = idPartidoConsultaValido(p.id);
         return `<li${claseMarcada(casaEquipo(p.local) || casaEquipo(p.visitante))} data-estado="${escapeHtml(p.estado || '')}">${abrir ? `<button type="button" data-accion="partido" data-id="${escapeHtml(p.id)}" aria-label="${escapeHtml(t('conAbrirPartido', { x: `${p.local || t('conEquipoPendiente')} · ${p.visitante || t('conEquipoPendiente')}` }))}">${contenido}</button>` : contenido}</li>`;
@@ -7261,7 +7261,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=6e7c764490')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=29678e4d07')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
