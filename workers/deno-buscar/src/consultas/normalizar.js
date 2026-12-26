@@ -156,8 +156,9 @@ export function eliminatoria(c, codigo, status) {
 }
 
 // ESPN pone una hora de relleno a lo que aún no la tiene. El scoreboard lo marca con
-// timeValid; el summary, solo en el texto del estado, según el idioma pedido.
-export const sinHora = (c, status) => estadoPartido(status) === 'programado'
+// timeValid; el summary, solo en el texto del estado, según el idioma pedido. Lo jugado
+// sí tiene hora, aunque la marca se quede puesta.
+export const sinHora = (c, status) => !['en_juego', 'final', 'suspendido'].includes(estadoPartido(status))
   && (c?.timeValid === false || /^(?:TBD|Por def\.)$/.test(status?.type?.shortDetail || '')) ? { sin_hora: true } : {};
 
 export function resultados(d, competicion, fecha = null) {

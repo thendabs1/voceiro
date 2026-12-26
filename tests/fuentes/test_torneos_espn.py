@@ -99,6 +99,25 @@ class SinHora(unittest.TestCase):
         self.assertEqual(self.inicio('uefa.w.nations', timeValid=None)['precision'], 'desconocida')
 
 
+class Plan(unittest.TestCase):
+    """Con los límites que declara ESPN, no con una temporada inventada."""
+
+    def dias(self, coleccion, ahora):
+        alcance = proveedores.describir('espn-' + coleccion, muestra('espn-' + coleccion))
+        t = temporadas.nueva(coleccion, alcance['referencia'], ahora, seleccion=alcance['seleccion'])
+        return temporadas.plan_fechas({**t, 'limites_proveedor': alcance['limites_proveedor']}, ahora, [])
+
+    def test_la_nations_femenina_se_planifica_desde_su_primer_dia(self):
+        dias = self.dias('nations-league-femenina', '2026-12-26T12:00:00Z')
+        self.assertEqual((dias[0], dias[-1]), ('2027-02-01', '2027-03-25'))
+
+    def test_la_clasificacion_entra_a_90_dias_y_sigue_en_2028(self):
+        self.assertEqual(self.dias('clasificacion-eurocopa', '2026-12-26T12:00:00Z'), [])
+        self.assertEqual(self.dias('clasificacion-eurocopa', '2026-12-28T12:00:00Z')[0], '2027-03-26')
+        dias = self.dias('clasificacion-eurocopa', '2028-03-01T12:00:00Z')
+        self.assertEqual((dias[0], dias[-1]), ('2028-03-01', '2028-03-28'))
+
+
 class Limites(unittest.TestCase):
     """ESPN declara límites que dejan fuera partidos de su propia lista."""
 

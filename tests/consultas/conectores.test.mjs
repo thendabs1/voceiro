@@ -622,18 +622,21 @@ test('Nations League: la clasificación lleva sus grupos y países en español; 
   assert.ok(b.peticiones.every(p => !p.url.searchParams.has('lang')));
 });
 
-test('Una hora sin confirmar se marca en la lista y en la ficha, solo mientras está programado', async () => {
+test('Una hora sin confirmar se marca en la lista, la ficha y los candidatos, salvo en lo jugado', async () => {
   const estado = (name, state, shortDetail) => ({ type: { name, state, shortDetail } });
   const lados = [{ homeAway: 'home', id: '1', team: { id: '1', displayName: 'España' } }, { homeAway: 'away', id: '2', team: { id: '2', displayName: 'Türkiye' } }];
   const partido = (id, timeValid, status) => ({ id, date: '2027-03-02T20:00Z', competitions: [{ id, date: '2027-03-02T20:00Z', timeValid, status, competitors: lados }] });
-  const previo = estado('STATUS_SCHEDULED', 'pre', 'Por def.'), jugado = estado('STATUS_FINAL', 'post', 'FT');
-  const { partidos } = normalizarResultados({ events: [partido('10', false, previo), partido('11', true, estado('STATUS_SCHEDULED', 'pre', 'Agendado')), partido('12', false, jugado)] }, 'nations-league-femenina');
-  assert.deepEqual(partidos.map(p => p.sin_hora), [true, undefined, undefined]);
+  const previo = estado('STATUS_SCHEDULED', 'pre', 'Agendado'), jugado = { type: { ...estado('STATUS_FINAL', 'post', 'FT').type, completed: true } };
+  const { partidos } = normalizarResultados({ events: [partido('10', false, previo), partido('11', true, previo), partido('12', false, jugado),
+    partido('13', false, estado('STATUS_POSTPONED', 'post', 'Aplazado'))] }, 'nations-league-femenina');
+  assert.deepEqual(partidos.map(p => p.sin_hora), [true, undefined, undefined, true]);
   assert.equal(partidos[0].visitante, 'Turquía');
   for (const [texto, esperado] of [['TBD', true], ['Por def.', true], ['Agendado', undefined]]) {
     const c = { id: '10', date: '2027-03-02T20:00Z', status: estado('STATUS_SCHEDULED', 'pre', texto), competitors: lados };
     assert.equal(normalizarPartido({ header: { id: '10', league: { slug: 'uefa.w.nations' }, competitions: [c] } }, 'nations-league-femenina', 'soccer', 'uefa.w.nations', '10').sin_hora, esperado);
   }
+  const b = banco({ respuestas: [{ events: [partido('10', false, previo), partido('11', true, previo)] }] });
+  assert.deepEqual((await buscar(b, 'partido', 'primera')).d.candidatos.map(p => p.sin_hora), [true, undefined]);
 });
 
 test('Supercopa, Copa de la Reina y Europa Cup femenina no tienen tabla: se rechaza antes de la red', async () => {
