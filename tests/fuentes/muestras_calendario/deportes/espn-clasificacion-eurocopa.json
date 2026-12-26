@@ -1,0 +1,227 @@
+{
+ "leagues": [
+  {
+   "id": "3947",
+   "uid": "s:600~l:3947",
+   "name": "Eliminatorias Eurocopa",
+   "abbreviation": "Elim. Euro",
+   "slug": "uefa.euroq",
+   "season": {
+    "year": 2027,
+    "startDate": "2027-03-26T04:00Z",
+    "endDate": "2028-03-29T03:59Z",
+    "displayName": "2027-28 Eliminatorias Eurocopa",
+    "type": {
+     "id": "1",
+     "type": 14706,
+     "name": "Etapa de Grupos",
+     "abbreviation": "Etapa de Grupos"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401939074",
+   "uid": "s:600~l:3947~e:401939074",
+   "date": "2027-09-23T18:45Z",
+   "name": "North Macedonia en TBD Home",
+   "shortName": "MKD @ P.A.",
+   "season": {
+    "year": 2027,
+    "type": 14706,
+    "slug": "group-stage"
+   },
+   "competitions": [
+    {
+     "id": "401939074",
+     "uid": "s:600~l:3947~e:401939074~c:401939074",
+     "date": "2027-09-23T18:45Z",
+     "startDate": "2027-09-23T18:45Z",
+     "timeValid": true,
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Agendado",
+       "detail": "Jue, Septiembre 23º at 2:45 p. m. EDT",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "131556",
+       "uid": "s:600~t:131556",
+       "order": 0,
+       "homeAway": "home",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "131556",
+        "uid": "s:600~t:131556",
+        "abbreviation": "TBD",
+        "displayName": "TBD Home",
+        "shortDisplayName": "TBD Home",
+        "name": "TBD Home",
+        "location": "TBD Home"
+       }
+      },
+      {
+       "id": "463",
+       "uid": "s:600~t:463",
+       "order": 1,
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "463",
+        "uid": "s:600~t:463",
+        "abbreviation": "MKD",
+        "displayName": "North Macedonia",
+        "shortDisplayName": "North Macedonia",
+        "name": "North Macedonia",
+        "location": "North Macedonia"
+       }
+      }
+     ]
+    }
+   ],
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Agendado",
+     "detail": "Jue, Septiembre 23º at 2:45 p. m. EDT",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401939074/north-macedonia-tbd-home",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ]
+  },
+  {
+   "id": "401939015",
+   "uid": "s:600~l:3947~e:401939015",
+   "date": "2027-09-24T18:45Z",
+   "name": "TBD Away en Chequia",
+   "shortName": "P.A. @ CZE",
+   "season": {
+    "year": 2027,
+    "type": 14706,
+    "slug": "group-stage"
+   },
+   "competitions": [
+    {
+     "id": "401939015",
+     "uid": "s:600~l:3947~e:401939015~c:401939015",
+     "date": "2027-09-24T18:45Z",
+     "startDate": "2027-09-24T18:45Z",
+     "timeValid": true,
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Agendado",
+       "detail": "Vie, Septiembre 24º at 2:45 p. m. EDT",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "450",
+       "uid": "s:600~t:450",
+       "order": 0,
+       "homeAway": "home",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "450",
+        "uid": "s:600~t:450",
+        "abbreviation": "CZE",
+        "displayName": "Chequia",
+        "shortDisplayName": "Chequia",
+        "name": "Chequia",
+        "location": "Chequia"
+       }
+      },
+      {
+       "id": "131554",
+       "uid": "s:600~t:131554",
+       "order": 1,
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "131554",
+        "uid": "s:600~t:131554",
+        "abbreviation": "TBD",
+        "displayName": "TBD Away",
+        "shortDisplayName": "TBD Away",
+        "name": "TBD Away",
+        "location": "TBD Away"
+       }
+      }
+     ]
+    }
+   ],
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Agendado",
+     "detail": "Vie, Septiembre 24º at 2:45 p. m. EDT",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401939015/tbd-away-chequia",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ]
+  }
+ ]
+}

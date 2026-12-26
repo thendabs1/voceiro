@@ -33,7 +33,8 @@ export const SELECCIONES_ESPN = new Set(EN_ESPN.filter(c => COMPETICIONES[c].sel
 const PAISES = { 'North Macedonia': 'Macedonia del Norte', Algeria: 'Argelia', Morocco: 'Marruecos',
   Malawi: 'Malaui', Belgium: 'Bélgica', Croatia: 'Croacia', Czechia: 'Chequia',
   England: 'Inglaterra', France: 'Francia', Germany: 'Alemania', Greece: 'Grecia',
-  Italy: 'Italia', Norway: 'Noruega', Poland: 'Polonia', Spain: 'España' };
+  Italy: 'Italia', Norway: 'Noruega', Poland: 'Polonia', Spain: 'España',
+  'Türkiye': 'Turquía' };
 export function nombreSeleccion(nombre) {
   const pais = nombre.replace(/\s+(?:U-?21|sub-?21)$/i, '');
   return Object.hasOwn(PAISES, pais) ? PAISES[pais] : pais;

@@ -53,8 +53,8 @@ const idPartidoConsultaValido = id => {
 const ESTADOS_PARTIDO = { en_juego: 'conEnJuego', final: 'conFinal', programado: 'conProgramado',
   aplazado: 'conAplazado', cancelado: 'conCancelado', retrasado: 'conRetrasado', suspendido: 'conSuspendido', desconocido: 'conEstadoDesconocido' };
 const estadoTextoPartido = estado => t(ESTADOS_PARTIDO[estado] || 'conEstadoDesconocido');
-const fechaPartidoConsulta = inicio => isNaN(Date.parse(inicio)) ? ''
-  : new Intl.DateTimeFormat(idiomaConsulta(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(inicio));
+const fechaPartidoConsulta = (inicio, sinHora = false) => isNaN(Date.parse(inicio)) ? ''
+  : new Intl.DateTimeFormat(idiomaConsulta(), { day: 'numeric', month: 'short', ...(sinHora ? {} : { hour: '2-digit', minute: '2-digit' }) }).format(new Date(inicio));
 
 // Desde aplicarFiltros: la consulta activa es la última escrita, salvo que
 // se haya elegido otra entre varias. `texto` (compilado, como el del feed):
@@ -439,7 +439,7 @@ function htmlCandidatos(d){
   if (estado) return estado + htmlPieConsulta(d);
   const items = d.candidatos.map((x, i) => {
     const det = (d.tipo === 'partido'
-      ? [fechaPartidoConsulta(x.inicio), estadoTextoPartido(x.estado), x.detalle]
+      ? [fechaPartidoConsulta(x.inicio, x.sin_hora), estadoTextoPartido(x.estado), x.detalle]
       : [x.detalle && x.detalle !== x.titulo ? x.detalle : '', x.anio || '']).filter(Boolean).join(' · ');
     return `<li><button type="button" data-accion="candidato" data-i="${i}"><span class="consulta-cand-tit">${escapeHtml(x.titulo || '')}</span>${
       det ? `<span class="consulta-cand-det">${escapeHtml(det)}</span>` : ''}</button></li>`;
@@ -616,7 +616,7 @@ function fichaPartido(f){
   const bloques = [parciales + estadisticas, incidencias + destacados].filter(Boolean).map(b => `<div>${b}</div>`).join('');
   return {
     titulo: `${f.local || t('conEquipoPendiente')} · ${f.visitante || t('conEquipoPendiente')}`,
-    linea: [nombreDeporteConsulta(f.competicion), fechaPartidoConsulta(f.inicio), estadoTextoPartido(f.estado), f.reloj, f.lugar, f.ciudad].filter(Boolean).join(' · '),
+    linea: [nombreDeporteConsulta(f.competicion), fechaPartidoConsulta(f.inicio, f.sin_hora), estadoTextoPartido(f.estado), f.reloj, f.lugar, f.ciudad].filter(Boolean).join(' · '),
     cabecera: linea => `<div class="consulta-partido consulta-foco" tabindex="-1"><p class="consulta-marcador"><span>${equipoConsulta(f.local)}</span><b>${tanteo}</b><span>${equipoConsulta(f.visitante)}</span></p>
       <p class="consulta-datos">${escapeHtml(linea)}</p>${textoEliminatoria(f) ? `<p class="consulta-nota">${escapeHtml(textoEliminatoria(f))}</p>` : ''}</div>`,
     cuerpo: `${bloques ? `<div class="consulta-bloques">${bloques}</div>` : ''}${alineaciones}${jugadores}`,
@@ -717,7 +717,7 @@ const FICHAS_CONSULTA = {
       lista.map(p => {
         if (p.vista) return VISTAS_CONSULTA[p.vista]?.fila?.(p) || '';
         const inicio = new Date(p.inicio);
-        const cab = p.estado === 'programado' && !isNaN(inicio) ? hora.format(inicio) : estadoTextoPartido(p.estado);
+        const cab = p.estado === 'programado' && !p.sin_hora && !isNaN(inicio) ? hora.format(inicio) : estadoTextoPartido(p.estado);
         const contenido = `<span class="consulta-estado">${escapeHtml(cab)}</span><span>${equipoConsulta(p.local)}</span><b>${marcador(p.marcador?.local)}</b><span>${equipoConsulta(p.visitante)}</span><b>${marcador(p.marcador?.visitante)}</b>${textoEliminatoria(p) ? `<span class="consulta-estado">${escapeHtml(textoEliminatoria(p))}</span>` : ''}`;
         const abrir = idPartidoConsultaValido(p.id);
         return `<li${claseMarcada(casaEquipo(p.local) || casaEquipo(p.visitante))} data-estado="${escapeHtml(p.estado || '')}">${abrir ? `<button type="button" data-accion="partido" data-id="${escapeHtml(p.id)}" aria-label="${escapeHtml(t('conAbrirPartido', { x: `${p.local || t('conEquipoPendiente')} · ${p.visitante || t('conEquipoPendiente')}` }))}">${contenido}</button>` : contenido}</li>`;

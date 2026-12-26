@@ -744,6 +744,16 @@ test('partido sin jugar: sin tanteo ni bloques vacíos; en la lista, la hora sin
   assert.doesNotMatch(panel.innerHTML,/Programado|—/);
 });
 
+test('partido sin hora confirmada: el día sí, la hora de relleno no',async()=>{
+  const ficha={competicion:'nations-league-femenina',estado:'programado',inicio:'2027-03-02T20:00Z',sin_hora:true,local:'España',visitante:'Noruega',marcador:null};
+  const lista={competicion:'nations-league-femenina',partidos:[{...ficha,id:'espn:partido/nations-league-femenina/9'}]};
+  const {panel,actualizar}=contexto({responder:ruta=>json(envoltorio(ruta.includes('resultados')?'resultados':'partido',{ficha:ruta.includes('resultados')?lista:ficha}))});
+  actualizar('partido:nations-league-femenina/123'); await esperar();
+  assert.match(panel.innerHTML,/<p class="consulta-datos">[^<]* · 2 mar · Programado<\/p>/);
+  actualizar('resultados:nations-league-femenina'); await esperar();
+  assert.match(panel.innerHTML,/class="consulta-estado">Programado<\/span>/);
+});
+
 test('volver desde un partido pendiente impide que su respuesta tardía sustituya la parrilla',async()=>{
   const partido=await partidoReal('nba'); let resolver;
   const pendiente=new Promise(resolve=>{resolver=resolve;});

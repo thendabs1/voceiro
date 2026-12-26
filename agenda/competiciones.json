@@ -142,10 +142,28 @@
     "calendario": { "fuente": "espn-champions-femenina", "cadencia": "calendario", "horizonte": 90 },
     "consultas": { "resultados": "espn", "partido": "espn", "clasificacion": "espn" }
   },
+  "europa-cup-femenina": {
+    "nombre": "Europa Cup femenina", "corto": "Europa Cup fem.", "siglas": "ECF", "deporte": "futbol",
+    "espn": "soccer/uefa.w.europa", "torneo": true,
+    "calendario": { "fuente": "espn-europa-cup-femenina", "cadencia": "calendario", "horizonte": 90 },
+    "consultas": { "resultados": "espn", "partido": "espn" }
+  },
   "nations-league": {
     "nombre": "Nations League", "siglas": "NL", "deporte": "futbol",
     "espn": "soccer/uefa.nations", "torneo": true, "selecciones": true,
     "calendario": { "fuente": "espn-nations-league", "cadencia": "calendario", "horizonte": 90 },
+    "consultas": { "resultados": "espn", "partido": "espn", "clasificacion": "espn" }
+  },
+  "nations-league-femenina": {
+    "nombre": "Nations League femenina", "corto": "Nations fem.", "siglas": "NLF", "deporte": "futbol",
+    "espn": "soccer/uefa.w.nations", "torneo": true, "selecciones": true,
+    "calendario": { "fuente": "espn-nations-league-femenina", "cadencia": "calendario", "horizonte": 90 },
+    "consultas": { "resultados": "espn", "partido": "espn", "clasificacion": "espn" }
+  },
+  "clasificacion-eurocopa": {
+    "nombre": "Clasificación para la Eurocopa", "corto": "Clasif. Eurocopa", "siglas": "CEu", "deporte": "futbol",
+    "espn": "soccer/uefa.euroq", "torneo": true, "selecciones": true,
+    "calendario": { "fuente": "espn-clasificacion-eurocopa", "cadencia": "calendario", "horizonte": 90 },
     "consultas": { "resultados": "espn", "partido": "espn", "clasificacion": "espn" }
   },
   "mundial-femenino": {

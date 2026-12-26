@@ -243,18 +243,22 @@ class Repositorio:
     def _cupo(proveedor):
         return 'espn' if proveedor.startswith('espn-') else 'feb' if proveedor.startswith('feb-') else proveedor
 
+    @classmethod
+    def _limite_dia(cls, t, proveedor):
+        return temporadas.CUPOS_DIA.get(cls._cupo(proveedor), t['politica']['max_peticiones_dia'])
+
     def restantes(self, t, proveedor, ahora):
         dia = temporadas.momento(ahora).strftime('%Y-%m-%d')
         filas = self.consultar('SELECT peticiones FROM agenda_control_consumo WHERE proveedor=? AND periodo=?',
                                (self._cupo(proveedor), dia))
-        return max(0, t['politica']['max_peticiones_dia'] - (filas[0][0] if filas else 0))
+        return max(0, self._limite_dia(t, proveedor) - (filas[0][0] if filas else 0))
 
     def reservar(self, t, p, url, ahora):
         if len(p['peticiones']) >= t['politica']['max_peticiones_pasada']:
             raise PresupuestoAgotado('Presupuesto de la pasada agotado')
         proveedor = self._cupo(p['proveedor'])
         dia = temporadas.momento(ahora).strftime('%Y-%m-%d')
-        periodos = [(dia, t['politica']['max_peticiones_dia'])]
+        periodos = [(dia, self._limite_dia(t, proveedor))]
         if proveedor == 'ocblacktop-wrc':
             periodos.append((dia[:7], 120))
         pasos = [self._guardia_pasada(p)]

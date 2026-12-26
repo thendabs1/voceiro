@@ -295,7 +295,10 @@ class ContratoControl:
         self.assertEqual(self.repo.cobertura(t['id']), [])
 
     def test_presupuesto_diario_sobrevive_reapertura_y_se_comparte_entre_temporadas(self):
-        politica = {'max_peticiones_pasada': 1, 'max_peticiones_dia': 1}
+        cupo = patch.dict(temporadas.CUPOS_DIA, espn=1)
+        cupo.start()
+        self.addCleanup(cupo.stop)
+        politica = {'max_peticiones_pasada': 1}
         t, p = self.comenzar(self.nueva(politica=politica))
         self.reservar(t, p)
         self.repo.recibida(p, 503, {}, 10)
@@ -313,6 +316,17 @@ class ContratoControl:
         siguiente, intento = otro.comenzar(otro.obtener(siguiente['id']), nuevo_dia, ['2026-11-02'])
         otro.reservar(siguiente, intento, 'https://calendario.test/nuevo-dia', nuevo_dia)
         self.assertEqual([c['peticiones'] for c in otro.consumo()], [1, 1])
+
+    def test_el_cupo_de_espn_manda_sobre_el_que_guarda_cada_temporada(self):
+        t = self.nueva(politica={'max_peticiones_dia': 64})
+        self.assertEqual(self.repo.restantes(t, 'espn-primera', AHORA), temporadas.CUPOS_DIA['espn'])
+        self.assertEqual(self.repo.restantes(t, 'feb-endesa', AHORA), 64)
+        with patch.dict(temporadas.CUPOS_DIA, espn=65):
+            t, p = self.comenzar(t)
+            self.repo.escribir([("INSERT INTO agenda_control_consumo VALUES ('espn','2026-11-01',64,'{}')", ())])
+            self.repo.reservar(t, p, 'https://calendario.test/65', AHORA)
+            with self.assertRaises(PresupuestoAgotado):
+                self.repo.reservar(t, p, 'https://calendario.test/66', AHORA)
 
     def test_reserva_duplicada_no_sobrescribe_registro_ni_supera_limite_de_pasada(self):
         t, p = self.comenzar(self.nueva(politica={'max_peticiones_pasada': 1}))
