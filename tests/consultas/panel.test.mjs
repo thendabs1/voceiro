@@ -751,7 +751,7 @@ test('vista general: bloques por deporte, solo lo que existe y sin peticiones de
   actualizar('deportes:'); await esperar();
   assert.deepEqual(pedidas, []);
   assert.match(panel.innerHTML, /consulta-tipo">Deportes</);
-  assert.deepEqual([...panel.innerHTML.matchAll(/<summary>([^<]+)/g)].map(m => m[1]), ['Fútbol', 'Tenis', 'Baloncesto', 'Motor', 'Atletismo']);
+  assert.deepEqual([...panel.innerHTML.matchAll(/<summary>([^<]+)/g)].map(m => m[1]), ['Fútbol', 'Selecciones', 'Tenis', 'Baloncesto', 'Motor', 'Atletismo']);
   // Euroliga tiene resultados y no calendario; FEB, al revés.
   assert.match(panel.innerHTML, /data-orden="resultados:euroliga"/);
   assert.doesNotMatch(panel.innerHTML, /data-orden="calendario:euroliga"|data-orden="resultados:feb-endesa"/);

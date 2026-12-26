@@ -86,7 +86,7 @@ export function normalizarPartido(d, codigo, deporte, liga, evento) {
   return {
     id: referenciaPartido(codigo, evento), competicion: codigo, temporada: h.season?.year ?? null,
     inicio: c.date || null, estado, reloj: estado === 'en_juego' ? texto(c.status?.displayClock) : null,
-    local: nombreEquipoPartido(local), visitante: nombreEquipoPartido(visitante),
+    local: nombreEquipoPartido(local, codigo), visitante: nombreEquipoPartido(visitante, codigo),
     marcador: enMarcador ? { local: valor(local.score), visitante: valor(visitante.score) } : null,
     ...eliminatoria(c, codigo, c.status || h.status),
     lugar: texto(d.gameInfo?.venue?.fullName), ciudad: texto(d.gameInfo?.venue?.address?.city),

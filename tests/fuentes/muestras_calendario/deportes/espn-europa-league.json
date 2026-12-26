@@ -1,0 +1,249 @@
+{
+ "leagues": [
+  {
+   "id": "776",
+   "uid": "s:600~l:776",
+   "name": "UEFA Europa League",
+   "abbreviation": "UEFA Europa League",
+   "slug": "uefa.europa",
+   "season": {
+    "year": 2026,
+    "startDate": "2026-07-01T04:00Z",
+    "endDate": "2027-07-01T03:59Z",
+    "displayName": "2026-27 UEFA Europa League",
+    "type": {
+     "id": "1",
+     "type": 14540,
+     "name": "League Phase",
+     "abbreviation": "League Phase"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401915483",
+   "uid": "s:600~l:776~e:401915483",
+   "date": "2027-01-21T17:45Z",
+   "name": "NK Celje at Ararat-Armenia",
+   "shortName": "NKC @ ARA",
+   "season": {
+    "year": 2026,
+    "type": 14540,
+    "slug": "league-phase"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Thu, January 21st at 12:45 PM EST",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401915483/nk-celje-ararat-armenia",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Vazgen Sargsyan Republican Stadium"
+   },
+   "competitions": [
+    {
+     "id": "401915483",
+     "uid": "s:600~l:776~e:401915483~c:401915483",
+     "date": "2027-01-21T17:45Z",
+     "startDate": "2027-01-21T17:45Z",
+     "timeValid": true,
+     "venue": {
+      "id": "4471",
+      "fullName": "Vazgen Sargsyan Republican Stadium",
+      "address": {
+       "city": "Yerevan",
+       "country": "Armenia"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Thu, January 21st at 12:45 PM EST",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "20024",
+       "uid": "s:600~t:20024",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "20024",
+        "uid": "s:600~t:20024",
+        "name": "Ararat-Armenia",
+        "displayName": "Ararat-Armenia",
+        "abbreviation": "ARA",
+        "shortDisplayName": "Ararat-Armenia",
+        "location": "Ararat-Armenia"
+       }
+      },
+      {
+       "id": "3362",
+       "uid": "s:600~t:3362",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "3362",
+        "uid": "s:600~t:3362",
+        "name": "NK Celje",
+        "displayName": "NK Celje",
+        "abbreviation": "NKC",
+        "shortDisplayName": "NK Celje",
+        "location": "NK Celje"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401915457",
+   "uid": "s:600~l:776~e:401915457",
+   "date": "2027-01-28T20:00Z",
+   "name": "Jagiellonia Bialystok at Viktoria Plzen",
+   "shortName": "JAG @ PLZ",
+   "season": {
+    "year": 2026,
+    "type": 14540,
+    "slug": "league-phase"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Thu, January 28th at 3:00 PM EST",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401915457/jagiellonia-bialystok-viktoria-plzen",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Doosan Arena"
+   },
+   "competitions": [
+    {
+     "id": "401915457",
+     "uid": "s:600~l:776~e:401915457~c:401915457",
+     "date": "2027-01-28T20:00Z",
+     "startDate": "2027-01-28T20:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "4593",
+      "fullName": "Doosan Arena",
+      "address": {
+       "city": "Plzen",
+       "country": "Czechia"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Thu, January 28th at 3:00 PM EST",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "11706",
+       "uid": "s:600~t:11706",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "11706",
+        "uid": "s:600~t:11706",
+        "name": "Viktoria Plzen",
+        "displayName": "Viktoria Plzen",
+        "abbreviation": "PLZ",
+        "shortDisplayName": "Viktoria Plzen",
+        "location": "Viktoria Plzen"
+       }
+      },
+      {
+       "id": "11505",
+       "uid": "s:600~t:11505",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "11505",
+        "uid": "s:600~t:11505",
+        "name": "Jagiellonia Bialystok",
+        "displayName": "Jagiellonia Bialystok",
+        "abbreviation": "JAG",
+        "shortDisplayName": "Jagiellonia ",
+        "location": "Jagiellonia Bialystok"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

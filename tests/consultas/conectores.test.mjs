@@ -594,3 +594,34 @@ test('Champions standings conserva dos GET, tabla completa y caducidad actual', 
   assert.equal((await ficha(b, 'espn:clasificacion/champions')).r.headers.get('x-cache'), 'HIT');
   assert.equal(b.peticiones.length, 2);
 });
+
+test('Selecciones: se piden en español, con países y plazas por decidir corregidos', async () => {
+  const lado = (homeAway, id, displayName) => ({ homeAway, id, team: { id, displayName } });
+  const partido = (id, ...lados) => ({ id, date: '2027-06-30T18:00Z', status: { type: { name: 'STATUS_SCHEDULED', state: 'pre' } },
+    competitions: [{ id, date: '2027-06-30T18:00Z', status: { type: { name: 'STATUS_SCHEDULED', state: 'pre' } }, competitors: lados }] });
+  const dia = { events: [partido('401936952', lado('home', '10343', 'Italy U21'), lado('away', '18414', 'Portugal sub21')),
+    partido('401936975', lado('home', '131556', 'TBD Home'), lado('away', '131554', 'TBD Away'))] };
+  const b = banco({ respuestas: [dia, mesESPN(['2027-06-16', '2027-06-30']), ...Array(6).fill(mesESPN([]))] });
+  const { d } = await b.pedir({ id: 'espn:resultados/europeo-sub21', fecha: '2027-06-30' }, true);
+  assert.equal(d.estado, 'ok');
+  assert.deepEqual(d.ficha.partidos.map(p => [p.local, p.visitante]), [['Italia', 'Portugal'], [null, null]]);
+  assert.ok(d.ficha.partidos.every(p => p.eliminatoria));
+  assert.ok(b.peticiones.every(p => p.url.searchParams.get('lang') === 'es' && p.url.pathname.includes('/soccer/uefa.euro_u21/')));
+});
+
+test('Nations League: la clasificación lleva sus grupos y países en español; los clubes no cambian', async () => {
+  const tabla = (name, equipo) => ({ children: [{ name, standings: { entries: [{ team: { displayName: equipo }, stats: [{ name: 'rank', value: 1 }] }] } }] });
+  let b = banco({ respuestas: [{ events: [] }, tabla('Group A1', 'North Macedonia')] });
+  let { d } = await ficha(b, 'espn:clasificacion/nations-league');
+  assert.deepEqual([d.ficha.grupos[0].nombre, d.ficha.grupos[0].filas[0].equipo], ['Grupo A1', 'Macedonia del Norte']);
+  b = banco({ respuestas: [{ events: [] }, tabla('League Phase', 'Celtic')] });
+  ({ d } = await ficha(b, 'espn:clasificacion/europa-league'));
+  assert.deepEqual([d.ficha.grupos[0].nombre, d.ficha.grupos[0].filas[0].equipo], ['League Phase', 'Celtic']);
+  assert.ok(b.peticiones.every(p => !p.url.searchParams.has('lang')));
+});
+
+test('Supercopa y Copa de la Reina no tienen tabla: se rechaza antes de la red', async () => {
+  const b = banco({ respuestas: [] });
+  for (const codigo of ['supercopa', 'copa-de-la-reina']) assert.equal((await buscar(b, 'clasificacion', codigo)).r.status, 400);
+  assert.equal(b.peticiones.length, 0);
+});

@@ -5,7 +5,7 @@
    competición y las sugerencias. Cada enlace escribe su orden en la barra.
    ═══════════════════════════════════════════════════════════════ */
 // El orden de los bloques equilibra las tres columnas de la vista general.
-const DEPORTES_ORDEN = ['futbol', 'tenis', 'baloncesto', 'motor', 'atletismo'];
+const DEPORTES_ORDEN = ['futbol', 'selecciones', 'tenis', 'baloncesto', 'motor', 'atletismo'];
 const DEPORTES_ACCIONES = [['resultados', 'conResultados'], ['calendario', 'calTitulo'], ['clasificacion', 'conClasificacion']];
 const DEPORTES_DISP = { circuitos: null, cargando: false };
 

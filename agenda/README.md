@@ -121,6 +121,8 @@ competición, edición, actividad, equipo o persona.
 | WTA | oficial WTA | `espn-wta` | torneo |
 | Primera, Segunda | oficial LaLiga | `espn-primera`, `espn-segunda` | partido |
 | Copa del Rey, Champions | `espn-copa-del-rey`, `espn-champions` | — | partido, con su ronda e ida/vuelta en `ronda_torneo` |
+| Supercopa, Copa de la Reina, Europa League, Conference League, Champions femenina | `espn-*` (`espn.TORNEOS`) | — | partido, con su ronda |
+| Nations League, Mundial femenino, Europeo sub-21 | `espn-*` (`espn.SELECCIONES`) | — | partido, con su ronda; países en español (`lang=es` y `espn.PAISES`) |
 | Liga F | `espn-liga-f` | — | partido |
 | NBA, WNBA | `espn-nba`, `espn-wnba` | — | partido |
 | LF Endesa, Primera FEB, LF Challenge | `feb-*` (competiciones 4, 1, 67) | — | partido |
@@ -158,7 +160,8 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   `programacion_pendiente` y `programacion_pendiente_conservada` no aceleran.
   Se restan 3 h al programar para absorber retrasos del cron; la cobertura de un
   día caduca a las 21 h, y a las 69 h si faltan más de 7 días, porque ESPN comparte
-  64 peticiones/día. La ventana es de 14 días; Copa y Champions, 28. Anuncio,
+  64 peticiones/día. La ventana es de 14 días; Copa y Champions, 28, y
+  los demás torneos de ESPN, 90 (`temporadas.HORIZONTES`). Anuncio,
   cierre y descubrimiento conservan sus reglas.
   Sin inicio acreditado, el plan respeta `limites_proveedor.startDate`: una
   temporada futura fuera del horizonte no genera consultas por fecha. Sin fin
@@ -172,6 +175,10 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   van de hoy a fin de mes o de temporada, aunque solo venza uno, y lo ya jugado no
   se importa. El día de ESPN es el de Nueva York (`espn.dia`). NBA, por peso,
   tenis y F1 siguen por días. ESPN rechaza los rangos de fechas con un 400.
+- **Límites que mienten:** ESPN da por acabada la Supercopa antes de jugarse y abre
+  tarde el Mundial femenino. `espn.MARGEN_LIMITES` los amplía solo en esas dos.
+- **Plazas sin decidir:** `TBD`, `TBD Home` y `TBD Away` llegan como equipos con ID; se
+  publican como «Por determinar», sin crear participante (`espn.equipo`).
 - **Partido que deja su fecha:** leer un día solo acredita ese día. En las
   colecciones por fecha, una cita que falta de su día queda marcada
   (`ausente_de_su_fecha`) con su fecha anterior publicada, no tumba la pasada y

@@ -39,9 +39,10 @@ def repartir(proveedor, pagina, dias):
 def fuente_nucleo(proveedor):
     if proveedor.startswith('laliga-'):
         return 'laliga'
-    if proveedor in ('espn-primera', 'espn-segunda', 'espn-copa-del-rey', 'espn-champions', 'espn-liga-f'):
+    deporte_espn = espn.COLECCIONES.get(proveedor, (None,))[0]
+    if deporte_espn == 'soccer':
         return 'espn-futbol'
-    if proveedor in ('espn-nba', 'espn-wnba'):
+    if deporte_espn == 'basketball':
         return 'espn-baloncesto'
     if proveedor.startswith('feb-'):
         return 'feb'
@@ -116,7 +117,7 @@ def describir(proveedor, pagina, url=None):
         # de días contenga todas las fases ni que ese día cierre el campeonato.
         base.update(referencia=year, seleccion={'year': year}, etiqueta=season.get('displayName') or year,
             inicio=None, fin=None,
-            limites_proveedor={k: season.get(k) for k in ('startDate', 'endDate')})
+            limites_proveedor=espn.limites(season, liga))
         return base
     if proveedor.startswith('feb-'):
         year = deporte.temporada((pagina.get('edicion') or {}).get('id'))

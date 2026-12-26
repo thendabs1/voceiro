@@ -1,0 +1,249 @@
+{
+ "leagues": [
+  {
+   "id": "8102",
+   "uid": "s:600~l:8102",
+   "name": "Spanish Supercopa",
+   "abbreviation": "Spanish Supercopa",
+   "slug": "esp.super_cup",
+   "season": {
+    "year": 2026,
+    "startDate": "2026-07-01T04:00Z",
+    "endDate": "2027-02-01T04:59Z",
+    "displayName": "2026-27 Spanish Supercopa",
+    "type": {
+     "id": "1",
+     "type": 14403,
+     "name": "Semifinals",
+     "abbreviation": "Semifinals"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401892163",
+   "uid": "s:600~l:8102~e:401892163",
+   "date": "2027-02-02T19:00Z",
+   "name": "Atlético Madrid at Barcelona",
+   "shortName": "ATM @ BAR",
+   "season": {
+    "year": 2026,
+    "type": 14403,
+    "slug": "semifinals"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, February 2nd at 2:00 PM EST",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401892163/atletico-madrid-barcelona",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Şükrü Saracoğlu Stadium"
+   },
+   "competitions": [
+    {
+     "id": "401892163",
+     "uid": "s:600~l:8102~e:401892163~c:401892163",
+     "date": "2027-02-02T19:00Z",
+     "startDate": "2027-02-02T19:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "1810",
+      "fullName": "Şükrü Saracoğlu Stadium",
+      "address": {
+       "city": "Istanbul",
+       "country": "Türkiye"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, February 2nd at 2:00 PM EST",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "83",
+       "uid": "s:600~t:83",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "83",
+        "uid": "s:600~t:83",
+        "name": "Barcelona",
+        "displayName": "Barcelona",
+        "abbreviation": "BAR",
+        "shortDisplayName": "Barcelona",
+        "location": "Barcelona"
+       }
+      },
+      {
+       "id": "1068",
+       "uid": "s:600~t:1068",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "1068",
+        "uid": "s:600~t:1068",
+        "name": "Atlético Madrid",
+        "displayName": "Atlético Madrid",
+        "abbreviation": "ATM",
+        "shortDisplayName": "Atlético",
+        "location": "Atlético Madrid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892164",
+   "uid": "s:600~l:8102~e:401892164",
+   "date": "2027-02-03T19:00Z",
+   "name": "Real Madrid at Real Sociedad",
+   "shortName": "RMA @ RSO",
+   "season": {
+    "year": 2026,
+    "type": 14403,
+    "slug": "semifinals"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Wed, February 3rd at 2:00 PM EST",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "en-US",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.com/soccer/match/_/gameId/401892164/real-madrid-real-sociedad",
+     "text": "Summary",
+     "shortText": "Summary",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Vodafone Park"
+   },
+   "competitions": [
+    {
+     "id": "401892164",
+     "uid": "s:600~l:8102~e:401892164~c:401892164",
+     "date": "2027-02-03T19:00Z",
+     "startDate": "2027-02-03T19:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "10336",
+      "fullName": "Vodafone Park",
+      "address": {
+       "city": "Istanbul",
+       "country": "Türkiye"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Wed, February 3rd at 2:00 PM EST",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "89",
+       "uid": "s:600~t:89",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "89",
+        "uid": "s:600~t:89",
+        "name": "Real Sociedad",
+        "displayName": "Real Sociedad",
+        "abbreviation": "RSO",
+        "shortDisplayName": "Real Sociedad",
+        "location": "Real Sociedad"
+       }
+      },
+      {
+       "id": "86",
+       "uid": "s:600~t:86",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "86",
+        "uid": "s:600~t:86",
+        "name": "Real Madrid",
+        "displayName": "Real Madrid",
+        "abbreviation": "RMA",
+        "shortDisplayName": "Real Madrid",
+        "location": "Real Madrid"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

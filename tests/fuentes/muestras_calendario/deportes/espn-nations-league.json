@@ -1,0 +1,305 @@
+{
+ "leagues": [
+  {
+   "id": "2395",
+   "uid": "s:600~l:2395",
+   "name": "UEFA Nations League",
+   "abbreviation": "UEFA Nations League",
+   "slug": "uefa.nations",
+   "season": {
+    "year": 2026,
+    "startDate": "2026-06-01T04:00Z",
+    "endDate": "2028-04-01T03:59Z",
+    "displayName": "2026 UEFA Nations League",
+    "type": {
+     "id": "2",
+     "type": 14104,
+     "name": "Cuartos de final",
+     "abbreviation": "Cuartos de final"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401936083",
+   "uid": "s:600~l:2395~e:401936083",
+   "date": "2027-03-25T17:00Z",
+   "name": "North Macedonia en Chipre",
+   "shortName": "MKD @ CYP",
+   "season": {
+    "year": 2026,
+    "type": 14103,
+    "slug": "promotionrelegation-playoffs"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Thu, March 25th at 1:00 PM EDT",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401936083/north-macedonia-chipre",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Alphamega Stadium"
+   },
+   "competitions": [
+    {
+     "id": "401936083",
+     "uid": "s:600~l:2395~e:401936083~c:401936083",
+     "date": "2027-03-25T17:00Z",
+     "startDate": "2027-03-25T17:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "9639",
+      "fullName": "Alphamega Stadium",
+      "address": {
+       "city": "Kolossi",
+       "country": "Cyprus"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Thu, March 25th at 1:00 PM EDT",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "leg": {
+      "value": 1,
+      "displayValue": "1st Leg"
+     },
+     "series": {
+      "competitors": [
+       {
+        "id": "445",
+        "uid": "s:600~t:445",
+        "winner": false
+       },
+       {
+        "id": "463",
+        "uid": "s:600~t:463",
+        "winner": false
+       }
+      ],
+      "completed": false,
+      "title": "Promotion/Relegation Playoffs",
+      "totalCompetitions": 2
+     },
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "id": "445",
+       "uid": "s:600~t:445",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "445",
+        "uid": "s:600~t:445",
+        "name": "Chipre",
+        "displayName": "Chipre",
+        "abbreviation": "CYP",
+        "shortDisplayName": "Chipre",
+        "location": "Cyprus"
+       }
+      },
+      {
+       "id": "463",
+       "uid": "s:600~t:463",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "463",
+        "uid": "s:600~t:463",
+        "name": "North Macedonia",
+        "displayName": "North Macedonia",
+        "abbreviation": "MKD",
+        "shortDisplayName": "North Macedonia",
+        "location": "North Macedonia"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401936084",
+   "uid": "s:600~l:2395~e:401936084",
+   "date": "2027-03-30T18:45Z",
+   "name": "Eslovenia en Wales",
+   "shortName": "SVN @ WAL",
+   "season": {
+    "year": 2026,
+    "type": 14103,
+    "slug": "promotionrelegation-playoffs"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, March 30th at 2:45 PM EDT",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401936084/eslovenia-gales",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Cardiff City Stadium"
+   },
+   "competitions": [
+    {
+     "id": "401936084",
+     "uid": "s:600~l:2395~e:401936084~c:401936084",
+     "date": "2027-03-30T18:45Z",
+     "startDate": "2027-03-30T18:45Z",
+     "timeValid": true,
+     "venue": {
+      "id": "3893",
+      "fullName": "Cardiff City Stadium",
+      "address": {
+       "city": "Cardiff",
+       "country": "Wales"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, March 30th at 2:45 PM EDT",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "leg": {
+      "value": 2,
+      "displayValue": "2nd Leg"
+     },
+     "series": {
+      "competitors": [
+       {
+        "id": "578",
+        "uid": "s:600~t:578",
+        "winner": false,
+        "aggregateScore": 0.0
+       },
+       {
+        "id": "472",
+        "uid": "s:600~t:472",
+        "winner": false,
+        "aggregateScore": 0.0
+       }
+      ],
+      "completed": false,
+      "title": "Promotion/Relegation Playoffs",
+      "totalCompetitions": 2
+     },
+     "notes": [
+      {
+       "text": "2nd Leg - Tied on aggregate",
+       "headline": "2nd Leg - Tied on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "id": "578",
+       "uid": "s:600~t:578",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "578",
+        "uid": "s:600~t:578",
+        "name": "Gales",
+        "displayName": "Gales",
+        "abbreviation": "GAL",
+        "shortDisplayName": "Gales",
+        "location": "Gales"
+       }
+      },
+      {
+       "id": "472",
+       "uid": "s:600~t:472",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "472",
+        "uid": "s:600~t:472",
+        "name": "Eslovenia",
+        "displayName": "Eslovenia",
+        "abbreviation": "SVN",
+        "shortDisplayName": "Eslovenia",
+        "location": "Eslovenia"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

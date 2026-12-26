@@ -1,3 +1,4 @@
+import { TORNEOS_ESPN, SELECCIONES_ESPN, nombreSeleccion } from '../shared/consultas/registro.js';
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const olId = key => String(key || '').split('/').pop();
 const portada = id => id > 0 ? `https://covers.openlibrary.org/b/id/${id}-L.jpg` : null;
@@ -73,6 +74,7 @@ export function audiovisual(d, tipo) {
 }
 
 export function clasificacion(d, competicion, deporte) {
+  const seleccion = SELECCIONES_ESPN.has(competicion);
   const grupos = [];
   let temporada = d.season?.displayName || d.season?.year || null;
   function recorrer(nodo) {
@@ -81,9 +83,10 @@ export function clasificacion(d, competicion, deporte) {
       temporada ||= s.seasonDisplayName || s.season || null;
       const filas = (s.entries || []).map(e => {
         const stats = Object.fromEntries((e.stats || []).map(s => [s.name, s.value ?? null]));
+        const equipo = e.team?.displayName || e.athlete?.displayName || e.team?.name || e.athlete?.name;
         return {
           pos: stats.rank ?? stats.playoffSeed ?? null,
-          equipo: e.team?.displayName || e.athlete?.displayName || e.team?.name || e.athlete?.name,
+          equipo: seleccion && equipo ? nombreSeleccion(equipo) : equipo,
           pj: stats.gamesPlayed ?? (stats.wins != null && stats.losses != null ? stats.wins + stats.losses + (stats.ties || 0) : null),
           g: stats.wins ?? null, e: stats.ties ?? null, p: stats.losses ?? null,
           // En baloncesto `points` es la diferencia de puntos: se ordena por victorias.
@@ -91,7 +94,8 @@ export function clasificacion(d, competicion, deporte) {
           ...(deporte === 'soccer' && stats.pointDifferential != null ? { dg: stats.pointDifferential } : {}),
         };
       }).sort((a, b) => (a.pos ?? Infinity) - (b.pos ?? Infinity));
-      if (filas.length) grupos.push({ nombre: nodo.name || s.displayName, filas });
+      const nombre = nodo.name || s.displayName;
+      if (filas.length) grupos.push({ nombre: seleccion ? nombre?.replace(/^Group /, 'Grupo ') : nombre, filas });
     }
     for (const hijo of nodo.children || []) recorrer(hijo);
   }
@@ -116,16 +120,17 @@ export const referenciaPartido = (competicion, id) => /^[1-9]\d{0,11}$/.test(Str
 export const fechaResultadosValida = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
   && !isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
 
-export function nombreEquipoPartido(p) {
+export function nombreEquipoPartido(p, codigo) {
   const nombre = typeof p?.team?.displayName === 'string' ? p.team.displayName.trim().slice(0, 160) : null;
-  return nombre && nombre !== 'TBD' ? nombre : null;
+  if (!nombre || /^TBD(?: Home| Away)?$/.test(nombre)) return null;
+  return SELECCIONES_ESPN.has(codigo) ? nombreSeleccion(nombre) : nombre;
 }
 export const idEquipoPartidoValido = id => /^[1-9]\d*$/.test(String(id ?? ''));
 
 // Mismo contrato en scoreboard y summary (series es objeto en uno y array en otro).
 // Las notas y los títulos del proveedor no se interpretan ni se publican.
 export function eliminatoria(c, codigo, status) {
-  if (!['copa-del-rey', 'champions'].includes(codigo)) return {};
+  if (!TORNEOS_ESPN.has(codigo)) return {};
   const local = c.competitors?.find(p => p.homeAway === 'home');
   const visitante = c.competitors?.find(p => p.homeAway === 'away');
   const numero = v => (typeof v === 'number' || typeof v === 'string') && /^\d+(?:\.0+)?$/.test(String(v)) ? String(Number(v)) : null;
@@ -161,7 +166,7 @@ export function resultados(d, competicion, fecha = null) {
       const estado = estadoPartido(c.status || e.status);
       const score = p => p.score?.displayValue ?? p.score;
       return [{ id: referenciaPartido(competicion, e.id), inicio: c.date || e.date, estado,
-        local: nombreEquipoPartido(local), visitante: nombreEquipoPartido(visitante),
+        local: nombreEquipoPartido(local, competicion), visitante: nombreEquipoPartido(visitante, competicion),
         marcador: ['en_juego', 'final', 'suspendido'].includes(estado) ? { local: score(local) ?? null, visitante: score(visitante) ?? null } : null,
         ...eliminatoria(c, competicion, c.status || e.status) }];
     })) };

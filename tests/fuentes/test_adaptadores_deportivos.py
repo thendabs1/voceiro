@@ -84,8 +84,11 @@ def mover_fechas(dato, zona=None):
 
 class Adaptadores(unittest.TestCase):
     def test_colecciones_con_publicacion_sin_resultados(self):
-        self.assertEqual(len(deportes.COLECCIONES), 17)
-        tarjetas = {'espn-copa-del-rey': 3, 'feb-endesa': 2, 'feb-primera': 3, 'feb-challenge': 3, 'ocblacktop-wrc': 2}
+        self.assertEqual(len(deportes.COLECCIONES), 25)
+        tarjetas = {'espn-copa-del-rey': 3, 'feb-endesa': 2, 'feb-primera': 3, 'feb-challenge': 3, 'ocblacktop-wrc': 2,
+                    **dict.fromkeys(('espn-supercopa', 'espn-copa-de-la-reina', 'espn-europa-league', 'espn-conference-league',
+                                     'espn-champions-femenina', 'espn-nations-league', 'espn-mundial-femenino',
+                                     'espn-europeo-sub21'), 2)}
         for coleccion in deportes.COLECCIONES:
             with self.subTest(coleccion=coleccion):
                 entrada = muestra(coleccion)
@@ -438,7 +441,7 @@ class PersistenciaYTransporte(unittest.TestCase):
             pagina = muestra(c)
             with self.subTest(c=c), patch('agenda.recogida.descargar', return_value=json.dumps(pagina)) as descargar:
                 _, url = deportes.recoger(c, fecha='2026-11-01')
-                self.assertTrue(url.endswith('?dates=20261101'))
+                self.assertTrue('?dates=20261101' in url.split('&')[0])
                 self.assertNotIn('limit=', url)
                 descargar.assert_called_once_with(url, cabeceras={'User-Agent': recogida.CHROME_UA})
         error = HTTPError('https://ejemplo', 403, 'Forbidden', {}, io.BytesIO())

@@ -1,0 +1,249 @@
+{
+ "leagues": [
+  {
+   "id": "795",
+   "uid": "s:600~l:795",
+   "name": "Copa Mundial Femenina de la FIFA",
+   "abbreviation": "FIFA Women's World Cup",
+   "slug": "fifa.wwc",
+   "season": {
+    "year": 2027,
+    "startDate": "2027-07-01T04:00Z",
+    "endDate": "2027-09-01T03:59Z",
+    "displayName": "2027 Copa Mundial Femenina de la FIFA",
+    "type": {
+     "id": "1",
+     "type": 14720,
+     "name": "Etapa de Grupos",
+     "abbreviation": "Etapa de Grupos"
+    }
+   },
+   "calendarType": "list",
+   "calendarIsWhitelist": true
+  }
+ ],
+ "events": [
+  {
+   "id": "401940797",
+   "uid": "s:600~l:795~e:401940797",
+   "date": "2027-06-24T19:00Z",
+   "name": "Nueva Zelanda en Brasil",
+   "shortName": "NZL @ BRA",
+   "season": {
+    "year": 2027,
+    "type": 14720,
+    "slug": "group-stage"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Thu, June 24th at 3:00 PM EDT",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401940797/nueva-zelanda-brasil",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Estadio do Maracana"
+   },
+   "competitions": [
+    {
+     "id": "401940797",
+     "uid": "s:600~l:795~e:401940797~c:401940797",
+     "date": "2027-06-24T19:00Z",
+     "startDate": "2027-06-24T19:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "5120",
+      "fullName": "Estadio do Maracana",
+      "address": {
+       "city": "Rio de Janeiro",
+       "country": "Brazil"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Thu, June 24th at 3:00 PM EDT",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "2752",
+       "uid": "s:600~t:2752",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "2752",
+        "uid": "s:600~t:2752",
+        "name": "Brasil",
+        "displayName": "Brasil",
+        "abbreviation": "BRA",
+        "shortDisplayName": "Brasil",
+        "location": "Brasil"
+       }
+      },
+      {
+       "id": "4153",
+       "uid": "s:600~t:4153",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "4153",
+        "uid": "s:600~t:4153",
+        "name": "Nueva Zelanda",
+        "displayName": "Nueva Zelanda",
+        "abbreviation": "NZL",
+        "shortDisplayName": "Nueva Zelanda",
+        "location": "Nueva Zelanda"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401940798",
+   "uid": "s:600~l:795~e:401940798",
+   "date": "2027-07-01T00:00Z",
+   "name": "Australia en Argentina",
+   "shortName": "AUS @ ARG",
+   "season": {
+    "year": 2027,
+    "type": 14720,
+    "slug": "group-stage"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0'",
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Wed, June 30th at 8:00 PM EDT",
+     "shortDetail": "Scheduled"
+    }
+   },
+   "links": [
+    {
+     "language": "es-ES",
+     "rel": [
+      "summary",
+      "desktop",
+      "event"
+     ],
+     "href": "https://www.espn.es/futbol/partido/_/juegoId/401940798/australia-argentina",
+     "text": "Resumen",
+     "shortText": "Resumen",
+     "isExternal": false,
+     "isPremium": false,
+     "isHidden": false
+    }
+   ],
+   "venue": {
+    "displayName": "Estadio do Maracana"
+   },
+   "competitions": [
+    {
+     "id": "401940798",
+     "uid": "s:600~l:795~e:401940798~c:401940798",
+     "date": "2027-07-01T00:00Z",
+     "startDate": "2027-07-01T00:00Z",
+     "timeValid": true,
+     "venue": {
+      "id": "5120",
+      "fullName": "Estadio do Maracana",
+      "address": {
+       "city": "Rio de Janeiro",
+       "country": "Brazil"
+      }
+     },
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0'",
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Wed, June 30th at 8:00 PM EDT",
+       "shortDetail": "Scheduled"
+      }
+     },
+     "notes": [],
+     "competitors": [
+      {
+       "id": "2750",
+       "uid": "s:600~t:2750",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "2750",
+        "uid": "s:600~t:2750",
+        "name": "Argentina",
+        "displayName": "Argentina",
+        "abbreviation": "ARG",
+        "shortDisplayName": "Argentina",
+        "location": "Argentina"
+       }
+      },
+      {
+       "id": "2751",
+       "uid": "s:600~t:2751",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "score": "0",
+       "team": {
+        "id": "2751",
+        "uid": "s:600~t:2751",
+        "name": "Australia",
+        "displayName": "Australia",
+        "abbreviation": "AUS",
+        "shortDisplayName": "Australia",
+        "location": "Australia"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

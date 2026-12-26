@@ -758,6 +758,7 @@ export default {
   "calMesSiguiente": "Next month",
   "calSemanaSiguiente": "Load next week",
   "calFutbol": "Football",
+  "calSelecciones": "National teams",
   "calBaloncesto": "Basketball",
   "calMotor": "Motorsport",
   "calTenis": "Tennis",

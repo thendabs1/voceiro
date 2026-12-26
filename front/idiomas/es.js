@@ -31,7 +31,7 @@ export default {
   "calManana": "Mañana", "calFinde": "Este finde", "calTodo": "Todo", "calOtras": "Otras",
   "calSemanaAnterior": "Semana anterior", "calSemanaPosterior": "Semana siguiente",
   "calMesAnterior": "Mes anterior", "calMesSiguiente": "Mes siguiente",
-  "calSemanaSiguiente": "Cargar la semana siguiente", "calFutbol": "Fútbol", "calBaloncesto": "Baloncesto", "calMotor": "Motor", "calTenis": "Tenis",
+  "calSemanaSiguiente": "Cargar la semana siguiente", "calFutbol": "Fútbol", "calSelecciones": "Selecciones", "calBaloncesto": "Baloncesto", "calMotor": "Motor", "calTenis": "Tenis",
   "calNPartidos": "{n} partidos", "calNPartidos1": "1 partido", "calParcial": "programación parcial", "calYMas": "y {n} más", "calSinPublicar": "aún sin publicar", "calSinPublicarNota": "Rayado: aún sin publicar. Los partidos se publican unas dos semanas antes.", "calSinPublicarNotaAtletismo": "Rayado: aún sin publicar. El atletismo se recoge a unos dos meses vista.",
   "calEsteMes": "Este mes en deportes · {mes}", "calProximasSemanas": "Próximas semanas en deportes", "calSinDeportes": "Sin competiciones publicadas este mes",
   "calLoMio": "Lo mío", "calCompeticiones": "Competiciones", "calCompeticionesN": "Competiciones · {n} de {total}", "calTodas": "Todas", "calLasQueSigo": "Las que sigo", "calSeguir": "Seguir {x}", "calDejarDeSeguir": "Dejar de seguir {x}", "calSeguirCorto": "Seguir", "calPistaSeguir": "Elige una competición y pulsa ☆ Seguir: «Las que sigo» las junta.",
