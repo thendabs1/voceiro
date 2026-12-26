@@ -54,8 +54,11 @@ def _base(repo, ahora):
     return calendario
 
 
-def _eventos(n, proveedor, observado, unidad, referencias=None):
-    """Solo citas realmente recibidas; conserva la antigüedad de fechas retenidas."""
+def _eventos(n, proveedor, observado, unidad, referencias=None, dias=None):
+    """Solo citas realmente recibidas; conserva la antigüedad de fechas retenidas.
+
+    Con `dias` (ID externo → día), cada cita lleva el suyo: la respuesta traía varios.
+    """
     fuente = proveedores.fuente_nucleo(proveedor)
     activas = nucleo.ultimas(n)
     salida = []
@@ -76,6 +79,8 @@ def _eventos(n, proveedor, observado, unidad, referencias=None):
         c = p.get('cuando') or {}
         a, b = c.get('inicio') or {}, c.get('fin') or {}
         conservada = p.get('fecha_conservada')
+        if dias is not None:
+            unidad = dias[n['referencias'][n['observaciones'][evidencias[0]]['referencia']]['id_externo']]
         salida.append({'evento': e['id'], 'proveedor': proveedor, 'unidad': unidad,
             'recurso': 'programa:' + agenda['principal']['id'] if agenda.get('rol') == 'sesion' else 'calendario',
             'comprobado': observado, 'fecha_comprobada': conservada['comprobado'] if conservada else observado,
@@ -171,13 +176,21 @@ def ejecutar_temporada(repo, t, ahora, *, fechas=None, proveedor=None, contraste
         # día conserva esa lectura; agotarlo a mitad de pasada la perdería.
         restantes = repo.restantes(t, proveedor, ahora)
         limite = min(t['politica']['max_peticiones_pasada'], restantes)
-        unidades = (fechas or temporadas.plan_fechas(t, ahora, cobertura, limite=limite))[:limite]
-        if not unidades and not restantes:
+        if not fechas and proveedores.por_meses(proveedor):
+            meses = {}
+            for d in temporadas.plan_fechas(t, ahora, cobertura):
+                meses.setdefault(d[:7], []).append(d)
+            peticiones = [(mes, temporadas.dias_del_mes(t, ahora, dias)) for mes, dias in meses.items()][:limite]
+        else:
+            peticiones = [(d, [d]) for d in (fechas or temporadas.plan_fechas(t, ahora, cobertura, limite=limite))[:limite]]
+        if not peticiones and not restantes:
             return {'temporada': t['id'], 'estado': 'omitida', 'motivo': 'cupo del día agotado'}
-        for d in unidades:
-            date.fromisoformat(d)
+        for _, dias in peticiones:
+            for d in dias:
+                date.fromisoformat(d)
     else:
-        unidades = [t['referencia']]
+        peticiones = [(t['referencia'], [t['referencia']])]
+    unidades = [u for _, us in peticiones for u in us]
     if not unidades:
         return {'temporada': t['id'], 'estado': 'omitida', 'motivo': 'selección comprobada'}
     t, pasada = repo.comenzar(t, ahora, unidades, proveedor=proveedor, contraste=contraste)
@@ -187,7 +200,7 @@ def ejecutar_temporada(repo, t, ahora, *, fechas=None, proveedor=None, contraste
     try:
         with recogida.controlar(lambda url: repo.reservar(t, pasada, url, ahora),
                 lambda url, http, cabeceras, cantidad: repo.recibida(pasada, http, cabeceras, cantidad)):
-            for unidad in unidades:
+            for unidad, dias in peticiones:
                 inicio = temporadas.momento(ahora).date().isoformat()
                 fin = (date.fromisoformat(inicio) + timedelta(days=temporadas.horizonte(t) - 1)).isoformat()
                 # La comprobación final necesita el programa del último GP.
@@ -202,6 +215,9 @@ def ejecutar_temporada(repo, t, ahora, *, fechas=None, proveedor=None, contraste
                     pagina, url = proveedores.recoger(proveedor, temporada=t['seleccion'].get('year', t['referencia']),
                         fecha=unidad if proveedores.modo(proveedor) == 'fecha' else None, inicio=inicio, fin=fin,
                         jornadas=jornadas)
+                por_dia = None
+                if unidad not in dias:  # Un mes: solo se importan sus días pedidos.
+                    pagina, por_dia = proveedores.repartir(proveedor, pagina, dias)
                 alcance = proveedores.describir(proveedor, pagina, url)
                 proveedores.comprobar_temporada(t, alcance)
                 # Una respuesta puede repetir un torneo en varios días. Su lista
@@ -211,15 +227,16 @@ def ejecutar_temporada(repo, t, ahora, *, fechas=None, proveedor=None, contraste
                     temporada=t['seleccion'].get('year', t['referencia']))
                 n = proveedores.importar(n, proveedor, pagina, ahora, url=url,
                                          temporada=t['seleccion'].get('year', t['referencia']))
-                recibidos = _eventos(n, proveedor, ahora, unidad, respuesta['referencias'])
+                recibidos = _eventos(n, proveedor, ahora, unidad, respuesta['referencias'], por_dia)
                 eventos.extend(recibidos)
-                recursos = {'calendario', *(e['recurso'] for e in recibidos)}
-                for recurso in sorted(recursos):
-                    coberturas.append({'proveedor': proveedor, 'unidad': unidad, 'recurso': recurso,
-                        'comprobado': temporadas.marca(ahora), 'completa': True,
-                        'eventos': sorted({e['evento'] for e in recibidos if e['recurso'] == recurso}),
-                        'inicio': inicio if proveedores.modo(proveedor) == 'temporada' else unidad,
-                        'fin': fin if proveedores.modo(proveedor) == 'temporada' else unidad})
+                for d in dias:
+                    del_dia = [e for e in recibidos if e['unidad'] == d]
+                    for recurso in sorted({'calendario', *(e['recurso'] for e in del_dia)}):
+                        coberturas.append({'proveedor': proveedor, 'unidad': d, 'recurso': recurso,
+                            'comprobado': temporadas.marca(ahora), 'completa': True,
+                            'eventos': sorted({e['evento'] for e in del_dia if e['recurso'] == recurso}),
+                            'inicio': inicio if proveedores.modo(proveedor) == 'temporada' else d,
+                            'fin': fin if proveedores.modo(proveedor) == 'temporada' else d})
                 alcances.append(alcance)
     except (ErrorTurso, ConflictoControl):
         # Una respuesta de escritura perdida no se convierte en fallo de proveedor

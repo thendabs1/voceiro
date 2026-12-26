@@ -3,6 +3,7 @@
 import json
 from datetime import date
 from urllib.parse import urlencode, urlparse
+from zoneinfo import ZoneInfo
 
 from . import deporte, recogida, tiempos
 
@@ -16,6 +17,11 @@ COLECCIONES = {
     'espn-nba': ('basketball', 'nba'), 'espn-wnba': ('basketball', 'wnba'),
     'espn-f1': ('racing', 'f1'),
 }
+# Un mes por petición. La NBA sigue por días: su mes pesa 3,1 MB y recogida.MAX_BYTES
+# son 4. ESPN rechaza los rangos de fechas (400).
+POR_MESES = {c for c, (d, _) in COLECCIONES.items() if d == 'soccer'} | {'espn-wnba'}
+# El día de ESPN es el de Nueva York: así, repartir un mes da lo mismo que pedir cada día.
+ZONA_DIA = ZoneInfo('America/New_York')
 # Torneos por rondas: su código público no es el slug de ESPN. Sin previas de
 # Champions: son otra liga (`uefa.champions_qual`) y quedan fuera del alcance.
 TORNEOS = {'esp.copa_del_rey': 'copa-del-rey', 'uefa.champions': 'champions'}
@@ -46,12 +52,19 @@ def validar(pagina, liga):
     return ligas[0], eventos
 
 
+def dia(evento):
+    return tiempos.instante(evento.get('date')).astimezone(ZONA_DIA).date().isoformat()
+
+
 def recoger(coleccion, fecha):
+    """`fecha` es un día (AAAA-MM-DD) o un mes entero (AAAA-MM)."""
     if coleccion not in COLECCIONES:
         raise ValueError('Colección ESPN desconocida')
-    dia = date.fromisoformat(fecha)
+    mes = len(fecha) == 7
+    dias = date.fromisoformat(fecha + '-01' if mes else fecha).strftime('%Y%m' if mes else '%Y%m%d')
     deporte_id, liga = COLECCIONES[coleccion]
-    url = BASE + deporte_id + '/' + liga + '/scoreboard?' + urlencode({'dates': dia.strftime('%Y%m%d')})
+    url = BASE + deporte_id + '/' + liga + '/scoreboard?' + urlencode(
+        {'dates': dias, **({'limit': 1000} if mes else {})})
     pagina = json.loads(recogida.descargar(url, cabeceras={'User-Agent': recogida.CHROME_UA}))
     validar(pagina, liga)
     return pagina, url

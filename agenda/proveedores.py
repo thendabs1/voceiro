@@ -21,6 +21,21 @@ def modo(proveedor):
     return 'fecha' if proveedor in espn.COLECCIONES else 'temporada'
 
 
+def por_meses(proveedor):
+    """Si una petición trae el mes entero; la cobertura sigue siendo de cada día."""
+    return proveedor in espn.POR_MESES
+
+
+def repartir(proveedor, pagina, dias):
+    """La página con solo las citas de esos días, y el día de cada una por su ID externo.
+
+    Lo que cae fuera (ya jugado o de otra temporada) no se importa.
+    """
+    espn.validar(pagina, espn.COLECCIONES[proveedor][1])
+    por_dia = {e['uid']: espn.dia(e) for e in pagina['events']}
+    return ({**pagina, 'events': [e for e in pagina['events'] if por_dia[e['uid']] in dias]}, por_dia)
+
+
 def fuente_nucleo(proveedor):
     if proveedor.startswith('laliga-'):
         return 'laliga'
