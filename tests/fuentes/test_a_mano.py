@@ -101,7 +101,7 @@ class AMano(unittest.TestCase):
         self.assertIn('fallida', sin)
 
     def test_un_fichero_roto_falla_solo_aqui(self):
-        for roto in (json.JSONDecodeError('coma', '', 0), KeyError('dakar')):
+        for roto in (json.JSONDecodeError('coma', '', 0), KeyError('dakar'), FileNotFoundError('a_mano.json')):
             (estados, _), = self.pasadas(('2026-12-26T12:00:00+00:00', roto))
             self.assertEqual(estados, ['fallida'] * 2)
 
@@ -109,7 +109,8 @@ class AMano(unittest.TestCase):
         for proveedor, cambio in (('supercopa-femenina', {'equipos': 'RM'}), ('supercopa-femenina', {'equipos': ['Barcelona', '']}),
                                   ('supercopa-femenina', {'inicio': '2027-01-19'}), ('supercopa-femenina', {'ronda': None}),
                                   ('dakar', {'inicio': '2027-01-09T10:00:00+01:00'}), ('dakar', {'inicio': '2027-13-09'}),
-                                  ('dakar', {'estado': 'anulado'})):
+                                  ('dakar', {'estado': 'anulado'}), ('dakar', {'estdao': 'cancelado'}),
+                                  ('supercopa-femenina', {'equipos': [1, 2]})):
             with self.subTest(cambio=cambio), self.assertRaises(ValueError):
                 pagina = deepcopy(a_mano.recoger('2027', proveedor)[0])
                 pagina['eventos'][0].update(cambio)
