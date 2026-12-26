@@ -1,0 +1,145 @@
+{
+ "data": [
+  {
+   "identifier": "E2025_379",
+   "gameCode": 379,
+   "season": {
+    "code": "E2025",
+    "year": 2025
+   },
+   "phaseType": {
+    "code": "RS",
+    "name": "Regular Season"
+   },
+   "round": 38,
+   "played": true,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-04-17T20:30:00",
+   "utcDate": "2026-04-17T18:30:00Z",
+   "local": {
+    "club": {
+     "code": "BAR",
+     "name": "FC Barcelona",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "MUN",
+     "name": "FC Bayern Munich",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "PALAU BLAUGRANA"
+   }
+  },
+  {
+   "identifier": "E2025_383",
+   "gameCode": 383,
+   "season": {
+    "code": "E2025",
+    "year": 2025
+   },
+   "phaseType": {
+    "code": "PI",
+    "name": "Play-In"
+   },
+   "round": 40,
+   "played": true,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-04-24T19:30:00",
+   "utcDate": "2026-04-24T17:30:00Z",
+   "local": {
+    "club": {
+     "code": "MCO",
+     "name": "AS Monaco",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "BAR",
+     "name": "FC Barcelona",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "SALLE GASTON MEDECIN"
+   }
+  },
+  {
+   "identifier": "E2025_403",
+   "gameCode": 403,
+   "season": {
+    "code": "E2025",
+    "year": 2025
+   },
+   "phaseType": {
+    "code": "PO",
+    "name": "Playoffs"
+   },
+   "round": 45,
+   "played": true,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-05-13T21:00:00",
+   "utcDate": "2026-05-13T19:00:00Z",
+   "local": {
+    "club": {
+     "code": "PAM",
+     "name": "Valencia Basket",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "PAN",
+     "name": "Panathinaikos AKTOR Athens",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "ROIG ARENA"
+   }
+  },
+  {
+   "identifier": "E2025_406",
+   "gameCode": 406,
+   "season": {
+    "code": "E2025",
+    "year": 2025
+   },
+   "phaseType": {
+    "code": "FF",
+    "name": "Final Four"
+   },
+   "round": 47,
+   "played": true,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-05-24T21:00:00",
+   "utcDate": "2026-05-24T18:00:00Z",
+   "local": {
+    "club": {
+     "code": "OLY",
+     "name": "Olympiacos Piraeus",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "MAD",
+     "name": "Real Madrid",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "TELEKOM CENTER ATHENS"
+   }
+  }
+ ],
+ "total": 4
+}

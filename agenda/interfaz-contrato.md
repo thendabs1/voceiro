@@ -45,7 +45,7 @@ de ahí salen las cuatro entradas, y cada enlace escribe su orden en la barra.
 - Atrás recorre lo elegido: cada vista escribe un paso con la barra y lo abierto desde
   su botón. Lo tecleado solo crea paso al pulsar Intro. Sin URL propia por ahora.
 - Solo se ofrece lo que existe: capacidades de `shared/consultas/registro.js` y
-  citas en `disponibilidad`. Euroliga no es capa de `CAL_DEPORTES`: no tiene calendario.
+  citas en `disponibilidad`.
 
 ## Atajos
 

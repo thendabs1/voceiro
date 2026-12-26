@@ -1,0 +1,110 @@
+{
+ "data": [
+  {
+   "identifier": "E2026_190",
+   "gameCode": 190,
+   "season": {
+    "code": "E2026",
+    "year": 2026
+   },
+   "phaseType": {
+    "code": "RS",
+    "name": "Regular Season"
+   },
+   "round": 19,
+   "played": true,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-12-23T20:30:00",
+   "utcDate": "2026-12-23T19:30:00Z",
+   "local": {
+    "club": {
+     "code": "MIL",
+     "name": "Armani Olimpia Milan",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "PRS",
+     "name": "Paris Basketball",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "UNIPOL FORUM"
+   }
+  },
+  {
+   "identifier": "E2026_193",
+   "gameCode": 193,
+   "season": {
+    "code": "E2026",
+    "year": 2026
+   },
+   "phaseType": {
+    "code": "RS",
+    "name": "Regular Season"
+   },
+   "round": 20,
+   "played": false,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2026-12-29T20:45:00",
+   "utcDate": "2026-12-29T17:45:00Z",
+   "local": {
+    "club": {
+     "code": "ULK",
+     "name": "Fenerbahce Tarfin Istanbul",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "PAN",
+     "name": "Panathinaikos AKTOR Athens",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "ULKER SPORTS AND EVENT HALL"
+   }
+  },
+  {
+   "identifier": "E2026_379",
+   "gameCode": 379,
+   "season": {
+    "code": "E2026",
+    "year": 2026
+   },
+   "phaseType": {
+    "code": "RS",
+    "name": "Regular Season"
+   },
+   "round": 38,
+   "played": false,
+   "confirmedDate": true,
+   "confirmedHour": true,
+   "localDate": "2027-04-16T20:30:00",
+   "utcDate": "2027-04-16T18:30:00Z",
+   "local": {
+    "club": {
+     "code": "BAR",
+     "name": "FC Barcelona",
+     "isVirtual": false
+    }
+   },
+   "road": {
+    "club": {
+     "code": "PAR",
+     "name": "Partizan Mozzart Bet Belgrade",
+     "isVirtual": false
+    }
+   },
+   "venue": {
+    "name": "PALAU BLAUGRANA"
+   }
+  }
+ ],
+ "total": 3
+}
