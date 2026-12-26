@@ -16,9 +16,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC  = resolve(ROOT, 'shared/parser.js');
 const src  = readFileSync(SRC, 'utf-8');
 const registro = readFileSync(resolve(ROOT, 'shared/consultas/registro.js'), 'utf-8');
-for (const rel of ['public/consultas/registro.js', 'workers/deno-buscar/src/shared/consultas/registro.js']) {
-  mkdirSync(dirname(resolve(ROOT, rel)), { recursive: true });
-  writeFileSync(resolve(ROOT, rel), registro, 'utf-8');
+const competiciones = readFileSync(resolve(ROOT, 'shared/consultas/competiciones.js'), 'utf-8');
+for (const carpeta of ['public/consultas', 'workers/deno-buscar/src/shared/consultas']) {
+  mkdirSync(resolve(ROOT, carpeta), { recursive: true });
+  writeFileSync(resolve(ROOT, carpeta, 'registro.js'), registro, 'utf-8');
+  writeFileSync(resolve(ROOT, carpeta, 'competiciones.js'), competiciones, 'utf-8');
 }
 
 // ── 1. public/parser.js ──
@@ -39,7 +41,12 @@ for (const rel of ['public/consultas/registro.js', 'workers/deno-buscar/src/shar
 
 // ── 3 y 4. parser-source.js (string embebido, escapado) ──
 // /parser.js se sirve como un módulo único, sin imports de rutas del worker.
-const escaped = src.replace("import { PREFIJOS_CONSULTAS } from './consultas/registro.js';", registro.replaceAll('export const ', 'const '))
+const incrustar = (codigo, importa, modulo) => {
+  if (!codigo.includes(importa)) throw new Error(`Falta el import que se sustituye: ${importa}`);
+  return codigo.replace(importa, () => modulo.replaceAll('export const ', 'const '));
+};
+const escaped = incrustar(src, "import { PREFIJOS_CONSULTAS } from './consultas/registro.js';",
+  incrustar(registro, "import { COMPETICIONES } from './competiciones.js';", competiciones))
   .replace(/\\/g, '\\\\')
   .replace(/`/g, '\\`')
   .replace(/\$\{/g, '\\${');

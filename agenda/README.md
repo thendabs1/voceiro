@@ -134,9 +134,16 @@ competición, edición, actividad, equipo o persona.
 | WRC | OCBlacktop | — | rally (cita continua) |
 
 El código de circuito (`circuitos=` en la API, `circuito:` y los ámbitos de
-`shared/calendario/consulta.js`) es el nombre de colección de
-`temporadas.CATALOGO`; la identidad de cada competición sigue siendo el ID del
-proveedor.
+`shared/calendario/consulta.js`) es la clave de cada competición en el
+[catálogo](competiciones.json); su identidad sigue siendo el ID del proveedor.
+
+**Catálogo único** ([competiciones.json](competiciones.json)): nombre (y `corto`),
+siglas, deporte, fuente y reserva del calendario, cadencia, horizonte y quién
+responde a cada consulta puntual. De él salen las tablas de `temporadas.py`,
+`cadencias.py`, `proveedores.py`, `espn.py`, `deportes.py` y `feb*.py`, y, con
+`python scripts/generar_competiciones.py`, la copia de `shared/consultas/` que usan
+el front y los workers (después, `sync-workers.mjs` y `sync-parser.mjs`). Lo que
+enseña Voceiro, su bloque y su orden se eligen aparte, en `14-calendario.js`.
 
 Las fuentes oficiales son principales por estabilidad y gratuidad
 (`proveedores.PRINCIPALES`). Cambiar de principal es configuración, nunca una
@@ -421,9 +428,7 @@ Las claves (`OCBLACKTOP_API_KEY`, las de Turso y `AGENDA_R2_*`) viven solo en el
   registro declarativo de fuentes, para ampliar a comunidades y ayuntamientos.
   Todavía no implementados: Vidmar solo cubre su subconjunto ICS y el RSS de
   noticias no interpreta citas.
-- **Consultas puntuales:** unificar sus ámbitos con los del calendario
-  (`shared/consultas/registro.js` y `shared/calendario/consulta.js`) y acreditar
-  [jornadas oficiales](resultados-diseno.md).
+- **Consultas puntuales:** acreditar [jornadas oficiales](resultados-diseno.md).
 - **Atletismo:** circuitos, filtros y World Athletics;
   [pendiente](atletismo.md#pendiente).
 - **Seguir:** guardado y seguimiento por objetivo en un documento cifrado

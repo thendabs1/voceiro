@@ -1,4 +1,7 @@
 // Generado desde shared/consultas/registro.js por scripts/sync-workers.mjs. No editar.
+// La copia que hace scripts/sync-parser.mjs para /parser.js quita este import.
+import { COMPETICIONES } from './competiciones.js';
+
 // Prefijos de consultas puntuales. No seleccionan noticias ni agenda.
 export const CONSULTAS = {
   libro: ['libro', 'llibre', 'liburua', 'book'],
@@ -17,29 +20,17 @@ export const PREFIJOS_CONSULTAS = Object.fromEntries(
 );
 
 // Solo circuitos con equivalencia conocida. El calendario conserva sus ámbitos.
-export const ESPN = {
-  primera: ['soccer', 'esp.1'], segunda: ['soccer', 'esp.2'],
-  'copa-del-rey': ['soccer', 'esp.copa_del_rey'], champions: ['soccer', 'uefa.champions'],
-  'liga-f': ['soccer', 'esp.w.1'],
-  supercopa: ['soccer', 'esp.super_cup'], 'copa-de-la-reina': ['soccer', 'esp.copa_de_la_reina'],
-  'europa-league': ['soccer', 'uefa.europa'], 'conference-league': ['soccer', 'uefa.europa.conf'],
-  'champions-femenina': ['soccer', 'uefa.wchampions'],
-  'nations-league': ['soccer', 'uefa.nations'], 'mundial-femenino': ['soccer', 'fifa.wwc'],
-  'europeo-sub21': ['soccer', 'uefa.euro_u21'],
-  nba: ['basketball', 'nba'], wnba: ['basketball', 'wnba'],
-  f1: ['racing', 'f1'],
-  atp: ['tennis', 'atp'], wta: ['tennis', 'wta'],
-};
+const donde = (lista, valor) => Object.fromEntries(lista.map(c => [c, valor(COMPETICIONES[c])]));
+const EN_ESPN = Object.keys(COMPETICIONES).filter(c => COMPETICIONES[c].espn);
+export const ESPN = donde(EN_ESPN, x => x.espn.split('/'));
 
 // Traen fases y no días (calendarType=list): se navega por meses y sus partidos
 // pueden llevar eliminatoria.
-export const TORNEOS_ESPN = new Set(['copa-del-rey', 'champions', 'supercopa', 'copa-de-la-reina',
-  'europa-league', 'conference-league', 'champions-femenina',
-  'nations-league', 'mundial-femenino', 'europeo-sub21']);
+export const TORNEOS_ESPN = new Set(EN_ESPN.filter(c => COMPETICIONES[c].torneo));
 
 // Selecciones: los países, en español. ESPN traduce con lang=es menos estos; el
-// sufijo U21 sobra, lo dice la competición. La misma tabla está en agenda/espn.py.
-export const SELECCIONES_ESPN = new Set(['nations-league', 'mundial-femenino', 'europeo-sub21']);
+// sufijo U21 sobra, lo dice la competición. PAISES está también en agenda/espn.py.
+export const SELECCIONES_ESPN = new Set(EN_ESPN.filter(c => COMPETICIONES[c].selecciones));
 const PAISES = { 'North Macedonia': 'Macedonia del Norte', Algeria: 'Argelia', Morocco: 'Marruecos',
   Malawi: 'Malaui', Belgium: 'Bélgica', Croatia: 'Croacia', Czechia: 'Chequia',
   England: 'Inglaterra', France: 'Francia', Germany: 'Alemania', Greece: 'Grecia',
@@ -50,35 +41,19 @@ export function nombreSeleccion(nombre) {
 }
 
 // Capacidades acreditadas por competición. Standings es una tabla, nunca un cuadro.
-export const CAPACIDADES_ESPN = {
-  primera: ['resultados', 'partido', 'clasificacion'],
-  segunda: ['resultados', 'partido', 'clasificacion'],
-  'copa-del-rey': ['resultados', 'partido'],
-  champions: ['resultados', 'partido', 'clasificacion'],
-  'liga-f': ['resultados', 'partido'],
-  supercopa: ['resultados', 'partido'], 'copa-de-la-reina': ['resultados', 'partido'],
-  'europa-league': ['resultados', 'partido', 'clasificacion'],
-  'conference-league': ['resultados', 'partido', 'clasificacion'],
-  'champions-femenina': ['resultados', 'partido', 'clasificacion'],
-  'nations-league': ['resultados', 'partido', 'clasificacion'],
-  'mundial-femenino': ['resultados', 'partido', 'clasificacion'],
-  'europeo-sub21': ['resultados', 'partido', 'clasificacion'],
-  nba: ['resultados', 'partido', 'clasificacion'],
-  wnba: ['resultados', 'partido', 'clasificacion'],
-  f1: ['clasificacion'],
-  atp: ['resultados', 'partido'], wta: ['resultados', 'partido'],
-};
+export const CAPACIDADES_ESPN = donde(EN_ESPN, x => Object.keys(x.consultas).filter(tipo => x.consultas[tipo] === 'espn'));
 export const admiteConsultaESPN = (tipo, codigo) => Object.hasOwn(CAPACIDADES_ESPN, codigo)
   && CAPACIDADES_ESPN[codigo].includes(tipo);
 
 // Resultados por sesión; la clasificación F1 sigue en ESPN. Moto2 y Moto3 salen
 // de la misma API que MotoGP.
-export const MOTOR = { f1: 'openf1', motogp: 'motogp', moto2: 'motogp', moto3: 'motogp' };
+const conResultados = fuentes => Object.keys(COMPETICIONES).filter(c => fuentes.includes(COMPETICIONES[c].consultas.resultados));
+export const MOTOR = donde(conResultados(['openf1', 'motogp']), x => x.consultas.resultados);
 export const admiteConsultaMotor = (tipo, codigo) => tipo === 'resultados' && Object.hasOwn(MOTOR, codigo);
 
 // Baloncesto en sus API oficiales, solo resultados. `<código>:resultados` es la lista de
 // un día; `euroliga:partido/<temporada>/<número>`, la ficha: la letra dice cuál de las dos es.
-export const BALONCESTO = new Set(['euroliga', 'eurocup', 'acb']);
+export const BALONCESTO = new Set(conResultados(['euroliga', 'acb']));
 export const admiteConsultaBaloncesto = (tipo, codigo) => tipo === 'resultados' && BALONCESTO.has(codigo);
 export function leerIdBaloncesto(id) {
   const lista = /^([a-z]+):resultados$/.exec(id || '');

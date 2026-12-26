@@ -3,11 +3,11 @@
 from datetime import date
 
 from . import blacktop, deporte, deportes, espn, motogp, temporadas, tiempos
+from .competiciones import TEMPORADAS
 
 
 # Cambiar de principal es una decisión de configuración, no una reacción a errores.
-PRINCIPALES = {'f1': 'formula1', 'wta': 'wta',
-               'primera': 'laliga-primera', 'segunda': 'laliga-segunda'}
+PRINCIPALES = {c: x['fuente'] for c, x in TEMPORADAS.items() if 'reserva' in x}
 OFICIALES = {'formula1': 'oficial_f1', 'wta': 'oficial_wta',
              'laliga-primera': 'oficial_laliga', 'laliga-segunda': 'oficial_laliga',
              'formula2': 'oficial_fia', 'formula3': 'oficial_fia', 'ihf': 'oficial_ihf',

@@ -11,6 +11,7 @@ import { ADMINISTRACION } from '../../shared/territorios/administracion.js';
 import { traducir } from '../../front/idiomas/index.js';
 
 // La capa de datos se prueba encendida también si se apagara el cliente.
+import { COMPETICIONES } from '../../shared/consultas/competiciones.js';
 import { destinoResultados } from '../../shared/consultas/registro.js';
 
 const fuente = readFileSync(new URL('../../front/app/14-calendario.js', import.meta.url), 'utf8');
@@ -87,7 +88,7 @@ function contexto({ intl = Intl, responder = api, sitios = [{ nombre: 'Vigo', lu
     if (opciones.signal?.aborted) throw new DOMException('Cortada', 'AbortError');
     return r instanceof Response ? r : Response.json(r);
   };
-  const c = { ...fechas, ...consulta, ...nombres, destinoResultados, accionesCompeticion: () => [], conPaso: fn => fn(), pintarCabeceraCompeticion(){}, pulsarBotonDeportes(){}, parseQuery, tokenizeQuery, normalize, sugerirMunicipios, provinciaDe, ADMINISTRACION,
+  const c = { ...fechas, ...consulta, ...nombres, COMPETICIONES, destinoResultados, accionesCompeticion: () => [], conPaso: fn => fn(), pintarCabeceraCompeticion(){}, pulsarBotonDeportes(){}, parseQuery, tokenizeQuery, normalize, sugerirMunicipios, provinciaDe, ADMINISTRACION,
     Intl: intl, ACCES: { lang: 'es' }, t: (k, v) => traducir('es', k, v), fetch, URL, URLSearchParams, AbortController, AbortSignal,
     setTimeout: fn => { temporizadores.push(fn); return 0; }, clearTimeout(){}, requestAnimationFrame(){}, cerrarEstadisticas(){}, pintarIconosDeportes(){}, cerrarAjustes(){ c.ajustesCerrados = true; }, window: { scrollY: 0, scrollTo(){} },
     DATA_BASE: BASES.cf.data, BACKENDS: BASES, sitiosTiempo: () => sitios, toast(){},

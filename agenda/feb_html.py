@@ -11,8 +11,11 @@ from urllib.parse import parse_qs, urlparse
 
 from bs4 import BeautifulSoup
 
+from .competiciones import COMPETICIONES as CATALOGO
 
-COMPETICIONES = {'4': 'LF ENDESA', '1': 'PRIMERA FEB', '67': 'LF CHALLENGE'}
+
+# El rótulo que lleva la página de cada una: acredita que se leyó la pedida.
+COMPETICIONES = {x['feb']['id']: x['feb']['rotulo'] for x in CATALOGO.values() if 'feb' in x}
 
 
 def catalogo(html):

@@ -23,6 +23,46 @@ export const PARSER_SOURCE = `// shared/parser.js
 // y \`raw\`), para poder mostrarlo en la UI. La resolución a valor canónico
 // vive en los campos del objeto \`parsed\`, no en el chip.
 
+// La copia que hace scripts/sync-parser.mjs para /parser.js quita este import.
+// Generado desde agenda/competiciones.json por scripts/generar_competiciones.py. No editar.
+const COMPETICIONES = {
+  "atletismo-rfea": {"nombre": "RFEA", "siglas": "RFEA", "deporte": "atletismo", "consultas": {}},
+  "atletismo-fga": {"nombre": "Galicia · FGA", "siglas": "FGA", "deporte": "atletismo", "consultas": {}},
+  "atletismo-fca": {"nombre": "Cataluña · FCA", "siglas": "FCA", "deporte": "atletismo", "consultas": {}},
+  "atp": {"nombre": "ATP", "siglas": "ATP", "deporte": "tenis", "espn": "tennis/atp", "consultas": {"resultados": "espn", "partido": "espn"}},
+  "wta": {"nombre": "WTA", "siglas": "WTA", "deporte": "tenis", "espn": "tennis/wta", "consultas": {"resultados": "espn", "partido": "espn"}},
+  "f1": {"nombre": "F1", "siglas": "F1", "deporte": "motor", "espn": "racing/f1", "consultas": {"resultados": "openf1", "clasificacion": "espn"}},
+  "f2": {"nombre": "F2", "siglas": "F2", "deporte": "motor", "consultas": {}},
+  "f3": {"nombre": "F3", "siglas": "F3", "deporte": "motor", "consultas": {}},
+  "motogp": {"nombre": "MotoGP", "siglas": "MGP", "deporte": "motor", "consultas": {"resultados": "motogp"}},
+  "moto2": {"nombre": "Moto2", "siglas": "M2", "deporte": "motor", "consultas": {"resultados": "motogp"}},
+  "moto3": {"nombre": "Moto3", "siglas": "M3", "deporte": "motor", "consultas": {"resultados": "motogp"}},
+  "wrc": {"nombre": "WRC", "siglas": "WRC", "deporte": "motor", "consultas": {}},
+  "primera": {"nombre": "LaLiga", "siglas": "1ª", "deporte": "futbol", "espn": "soccer/esp.1", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "segunda": {"nombre": "Segunda División", "corto": "Segunda", "siglas": "2ª", "deporte": "futbol", "espn": "soccer/esp.2", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "liga-f": {"nombre": "Liga F", "siglas": "LF", "deporte": "futbol", "espn": "soccer/esp.w.1", "consultas": {"resultados": "espn", "partido": "espn"}},
+  "copa-del-rey": {"nombre": "Copa del Rey", "siglas": "Copa", "deporte": "futbol", "espn": "soccer/esp.copa_del_rey", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn"}},
+  "champions": {"nombre": "Champions", "siglas": "UCL", "deporte": "futbol", "espn": "soccer/uefa.champions", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "supercopa": {"nombre": "Supercopa de España", "corto": "Supercopa", "siglas": "SC", "deporte": "futbol", "espn": "soccer/esp.super_cup", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn"}},
+  "copa-de-la-reina": {"nombre": "Copa de la Reina", "siglas": "CR", "deporte": "futbol", "espn": "soccer/esp.copa_de_la_reina", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn"}},
+  "europa-league": {"nombre": "Europa League", "siglas": "UEL", "deporte": "futbol", "espn": "soccer/uefa.europa", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "conference-league": {"nombre": "Conference League", "corto": "Conference", "siglas": "UECL", "deporte": "futbol", "espn": "soccer/uefa.europa.conf", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "champions-femenina": {"nombre": "Champions femenina", "corto": "Champions fem.", "siglas": "UCLF", "deporte": "futbol", "espn": "soccer/uefa.wchampions", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "nations-league": {"nombre": "Nations League", "siglas": "NL", "deporte": "futbol", "espn": "soccer/uefa.nations", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "mundial-femenino": {"nombre": "Mundial femenino", "siglas": "MunF", "deporte": "futbol", "espn": "soccer/fifa.wwc", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "europeo-sub21": {"nombre": "Europeo sub-21", "siglas": "S21", "deporte": "futbol", "espn": "soccer/uefa.euro_u21", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "mundial-balonmano": {"nombre": "Mundial de balonmano", "siglas": "MBM", "deporte": "balonmano", "consultas": {}},
+  "nba": {"nombre": "NBA", "siglas": "NBA", "deporte": "baloncesto", "espn": "basketball/nba", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "wnba": {"nombre": "WNBA", "siglas": "WNBA", "deporte": "baloncesto", "espn": "basketball/wnba", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "acb": {"nombre": "ACB", "siglas": "ACB", "deporte": "baloncesto", "consultas": {"resultados": "acb"}},
+  "euroliga": {"nombre": "Euroliga", "siglas": "EL", "deporte": "baloncesto", "consultas": {"resultados": "euroliga"}},
+  "eurocup": {"nombre": "Eurocup", "siglas": "EC", "deporte": "baloncesto", "consultas": {"resultados": "euroliga"}},
+  "feb-endesa": {"nombre": "Liga Femenina Endesa", "corto": "LF Endesa", "siglas": "LFE", "deporte": "baloncesto", "consultas": {}},
+  "feb-primera": {"nombre": "Primera FEB", "siglas": "FEB", "deporte": "baloncesto", "consultas": {}},
+  "feb-challenge": {"nombre": "Liga Femenina Challenge", "corto": "LF Challenge", "siglas": "LFC", "deporte": "baloncesto", "consultas": {}},
+};
+
+
 // Prefijos de consultas puntuales. No seleccionan noticias ni agenda.
 const CONSULTAS = {
   libro: ['libro', 'llibre', 'liburua', 'book'],
@@ -41,29 +81,17 @@ const PREFIJOS_CONSULTAS = Object.fromEntries(
 );
 
 // Solo circuitos con equivalencia conocida. El calendario conserva sus ámbitos.
-const ESPN = {
-  primera: ['soccer', 'esp.1'], segunda: ['soccer', 'esp.2'],
-  'copa-del-rey': ['soccer', 'esp.copa_del_rey'], champions: ['soccer', 'uefa.champions'],
-  'liga-f': ['soccer', 'esp.w.1'],
-  supercopa: ['soccer', 'esp.super_cup'], 'copa-de-la-reina': ['soccer', 'esp.copa_de_la_reina'],
-  'europa-league': ['soccer', 'uefa.europa'], 'conference-league': ['soccer', 'uefa.europa.conf'],
-  'champions-femenina': ['soccer', 'uefa.wchampions'],
-  'nations-league': ['soccer', 'uefa.nations'], 'mundial-femenino': ['soccer', 'fifa.wwc'],
-  'europeo-sub21': ['soccer', 'uefa.euro_u21'],
-  nba: ['basketball', 'nba'], wnba: ['basketball', 'wnba'],
-  f1: ['racing', 'f1'],
-  atp: ['tennis', 'atp'], wta: ['tennis', 'wta'],
-};
+const donde = (lista, valor) => Object.fromEntries(lista.map(c => [c, valor(COMPETICIONES[c])]));
+const EN_ESPN = Object.keys(COMPETICIONES).filter(c => COMPETICIONES[c].espn);
+const ESPN = donde(EN_ESPN, x => x.espn.split('/'));
 
 // Traen fases y no días (calendarType=list): se navega por meses y sus partidos
 // pueden llevar eliminatoria.
-const TORNEOS_ESPN = new Set(['copa-del-rey', 'champions', 'supercopa', 'copa-de-la-reina',
-  'europa-league', 'conference-league', 'champions-femenina',
-  'nations-league', 'mundial-femenino', 'europeo-sub21']);
+const TORNEOS_ESPN = new Set(EN_ESPN.filter(c => COMPETICIONES[c].torneo));
 
 // Selecciones: los países, en español. ESPN traduce con lang=es menos estos; el
-// sufijo U21 sobra, lo dice la competición. La misma tabla está en agenda/espn.py.
-const SELECCIONES_ESPN = new Set(['nations-league', 'mundial-femenino', 'europeo-sub21']);
+// sufijo U21 sobra, lo dice la competición. PAISES está también en agenda/espn.py.
+const SELECCIONES_ESPN = new Set(EN_ESPN.filter(c => COMPETICIONES[c].selecciones));
 const PAISES = { 'North Macedonia': 'Macedonia del Norte', Algeria: 'Argelia', Morocco: 'Marruecos',
   Malawi: 'Malaui', Belgium: 'Bélgica', Croatia: 'Croacia', Czechia: 'Chequia',
   England: 'Inglaterra', France: 'Francia', Germany: 'Alemania', Greece: 'Grecia',
@@ -74,35 +102,19 @@ export function nombreSeleccion(nombre) {
 }
 
 // Capacidades acreditadas por competición. Standings es una tabla, nunca un cuadro.
-const CAPACIDADES_ESPN = {
-  primera: ['resultados', 'partido', 'clasificacion'],
-  segunda: ['resultados', 'partido', 'clasificacion'],
-  'copa-del-rey': ['resultados', 'partido'],
-  champions: ['resultados', 'partido', 'clasificacion'],
-  'liga-f': ['resultados', 'partido'],
-  supercopa: ['resultados', 'partido'], 'copa-de-la-reina': ['resultados', 'partido'],
-  'europa-league': ['resultados', 'partido', 'clasificacion'],
-  'conference-league': ['resultados', 'partido', 'clasificacion'],
-  'champions-femenina': ['resultados', 'partido', 'clasificacion'],
-  'nations-league': ['resultados', 'partido', 'clasificacion'],
-  'mundial-femenino': ['resultados', 'partido', 'clasificacion'],
-  'europeo-sub21': ['resultados', 'partido', 'clasificacion'],
-  nba: ['resultados', 'partido', 'clasificacion'],
-  wnba: ['resultados', 'partido', 'clasificacion'],
-  f1: ['clasificacion'],
-  atp: ['resultados', 'partido'], wta: ['resultados', 'partido'],
-};
+const CAPACIDADES_ESPN = donde(EN_ESPN, x => Object.keys(x.consultas).filter(tipo => x.consultas[tipo] === 'espn'));
 const admiteConsultaESPN = (tipo, codigo) => Object.hasOwn(CAPACIDADES_ESPN, codigo)
   && CAPACIDADES_ESPN[codigo].includes(tipo);
 
 // Resultados por sesión; la clasificación F1 sigue en ESPN. Moto2 y Moto3 salen
 // de la misma API que MotoGP.
-const MOTOR = { f1: 'openf1', motogp: 'motogp', moto2: 'motogp', moto3: 'motogp' };
+const conResultados = fuentes => Object.keys(COMPETICIONES).filter(c => fuentes.includes(COMPETICIONES[c].consultas.resultados));
+const MOTOR = donde(conResultados(['openf1', 'motogp']), x => x.consultas.resultados);
 const admiteConsultaMotor = (tipo, codigo) => tipo === 'resultados' && Object.hasOwn(MOTOR, codigo);
 
 // Baloncesto en sus API oficiales, solo resultados. \`<código>:resultados\` es la lista de
 // un día; \`euroliga:partido/<temporada>/<número>\`, la ficha: la letra dice cuál de las dos es.
-const BALONCESTO = new Set(['euroliga', 'eurocup', 'acb']);
+const BALONCESTO = new Set(conResultados(['euroliga', 'acb']));
 const admiteConsultaBaloncesto = (tipo, codigo) => tipo === 'resultados' && BALONCESTO.has(codigo);
 export function leerIdBaloncesto(id) {
   const lista = /^([a-z]+):resultados$/.exec(id || '');

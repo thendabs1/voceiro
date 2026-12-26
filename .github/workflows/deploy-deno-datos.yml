@@ -17,6 +17,7 @@ on:
       - 'workers/comun/limite.js'
       - 'shared/parser.js'
       - 'shared/consultas/registro.js'
+      - 'shared/consultas/competiciones.js'
       - 'shared/busqueda/texto.js'
       - 'shared/calendario/consulta.js'
       - 'shared/calendario/fechas.js'

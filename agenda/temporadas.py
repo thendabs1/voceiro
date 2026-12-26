@@ -5,42 +5,13 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 from . import cadencias, nucleo, tiempos
+from .competiciones import COMPETICIONES, TEMPORADAS
 
 
 ESTADOS = {'anunciada', 'activa', 'en_cierre', 'cerrada', 'pausada'}
-CATALOGO = {
-    'atp': ('ATP', 'espn-atp', 'fecha'),
-    'wta': ('WTA', 'espn-wta', 'fecha'),
-    'primera': ('Primera', 'espn-primera', 'fecha'),
-    'segunda': ('Segunda', 'espn-segunda', 'fecha'),
-    'liga-f': ('Liga F', 'espn-liga-f', 'fecha'),
-    'copa-del-rey': ('Copa del Rey', 'espn-copa-del-rey', 'fecha'),
-    'champions': ('Champions', 'espn-champions', 'fecha'),
-    'supercopa': ('Supercopa', 'espn-supercopa', 'fecha'),
-    'copa-de-la-reina': ('Copa de la Reina', 'espn-copa-de-la-reina', 'fecha'),
-    'europa-league': ('Europa League', 'espn-europa-league', 'fecha'),
-    'conference-league': ('Conference League', 'espn-conference-league', 'fecha'),
-    'champions-femenina': ('Champions femenina', 'espn-champions-femenina', 'fecha'),
-    'nations-league': ('Nations League', 'espn-nations-league', 'fecha'),
-    'mundial-femenino': ('Mundial femenino', 'espn-mundial-femenino', 'fecha'),
-    'europeo-sub21': ('Europeo sub-21', 'espn-europeo-sub21', 'fecha'),
-    'mundial-balonmano': ('Mundial de balonmano', 'ihf', 'temporada'),
-    'nba': ('NBA', 'espn-nba', 'fecha'),
-    'wnba': ('WNBA', 'espn-wnba', 'fecha'),
-    'euroliga': ('Euroliga', 'euroliga', 'temporada'),
-    'eurocup': ('Eurocup', 'eurocup', 'temporada'),
-    'acb': ('ACB', 'acb', 'temporada'),
-    'feb-endesa': ('LF Endesa', 'feb-endesa', 'temporada'),
-    'feb-primera': ('Primera FEB', 'feb-primera', 'temporada'),
-    'feb-challenge': ('LF Challenge', 'feb-challenge', 'temporada'),
-    'f1': ('Fórmula 1', 'espn-f1', 'fecha'),
-    'f2': ('Fórmula 2', 'formula2', 'temporada'),
-    'f3': ('Fórmula 3', 'formula3', 'temporada'),
-    'motogp': ('MotoGP', 'motogp', 'temporada'),
-    'moto2': ('Moto2', 'moto2', 'temporada'),
-    'moto3': ('Moto3', 'moto3', 'temporada'),
-    'wrc': ('WRC', 'ocblacktop-wrc', 'temporada'),
-}
+# Nombre, proveedor base (la reserva, si la hay) y modo. El principal: proveedores.principal.
+CATALOGO = {c: (COMPETICIONES[c]['nombre'], base, 'fecha' if base.startswith('espn-') else 'temporada')
+            for c, x in TEMPORADAS.items() for base in (x.get('reserva', x['fuente']),)}
 POLITICA = {
     'horizonte_dias': 14, 'margen_cierre_dias': 2, 'revision_cierre_horas': 24,
     'revision_anunciada_horas': 168, 'descubrimiento_horas': 168,
@@ -49,9 +20,7 @@ POLITICA = {
 # Copas: sus partidos caen en semanas sueltas; con 14 días una ronda aparece tarde.
 # Torneos de pocas citas y fechas conocidas con meses de antelación: 90 días son, a lo
 # sumo, cuatro peticiones de un mes cada 72 h.
-HORIZONTES = {'copa-del-rey': 28, 'champions': 28, **dict.fromkeys((
-    'supercopa', 'copa-de-la-reina', 'europa-league', 'conference-league', 'champions-femenina',
-    'nations-league', 'mundial-femenino', 'europeo-sub21'), 90)}
+HORIZONTES = {c: x['horizonte'] for c, x in TEMPORADAS.items() if 'horizonte' in x}
 
 
 def momento(valor):

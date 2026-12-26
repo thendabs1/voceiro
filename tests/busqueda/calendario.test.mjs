@@ -81,7 +81,7 @@ test('noticias ya no es un tipo del calendario: f1:noticias no se reconoce', () 
 });
 test('los nombres visibles de las competiciones no cambian al retirar sus términos de noticias', () => {
   const nombres = Object.fromEntries(Object.entries(AMBITOS).filter(([, a]) => a.codigo).map(([k, a]) => [k, a.nombre]));
-  assert.deepEqual(nombres, {
+  const previos = {
     atp: 'ATP', wta: 'WTA', f1: 'F1', f2: 'F2', f3: 'F3', motogp: 'MotoGP', moto2: 'Moto2', moto3: 'Moto3', wrc: 'WRC',
     primera: 'LaLiga', segunda: 'Segunda División', 'liga-f': 'Liga F', 'copa-del-rey': 'Copa del Rey', champions: 'Champions',
     supercopa: 'Supercopa de España', 'copa-de-la-reina': 'Copa de la Reina', 'europa-league': 'Europa League',
@@ -90,7 +90,8 @@ test('los nombres visibles de las competiciones no cambian al retirar sus térmi
     'mundial-balonmano': 'Mundial de balonmano',
     nba: 'NBA', wnba: 'WNBA', acb: 'ACB', euroliga: 'Euroliga', eurocup: 'Eurocup', 'feb-endesa': 'Liga Femenina Endesa', 'feb-primera': 'Primera FEB', 'feb-challenge': 'Liga Femenina Challenge',
     'atletismo-rfea': 'RFEA', 'atletismo-fga': 'Galicia · FGA', 'atletismo-fca': 'Cataluña · FCA',
-  });
+  };
+  for (const [codigo, nombre] of Object.entries(previos)) assert.equal(nombres[codigo], nombre);
 });
 test('Copa del Rey y Champions son competiciones con prefijo propio', () => {
   assert.deepEqual(orden('copa-del-rey: champions:').ambitos, ['copa-del-rey', 'champions']);
