@@ -1846,3 +1846,25 @@ test('‹ › sin citas en el horizonte, con el mes abierto o en la agenda: el p
   await c.click('siguiente'); await esperar();
   assert.deepEqual([c.api.s.fecha, sondeos(c).length - antes], ['2026-10-26', 0]);
 });
+
+test('una competición del catálogo que el cuadro no lleva sale por su prefijo, con su deporte, y se puede seguir', async () => {
+  const responder = u => {
+    const r = api(u);
+    if (u.pathname !== '/calendario/resumen' || !u.searchParams.get('q')?.includes('feb-segunda')) return r;
+    return { ...r, barras: [], dias: r.dias.map(d => ({ ...d, competiciones: { 'feb-segunda': { citas: 4, programas: 0, en_curso: 0 } } })) };
+  };
+  const c = contexto({ responder });
+  await c.deportes();
+  assert.doesNotMatch(c.resumen().get('q'), /feb-segunda/);
+  assert.doesNotMatch(c.api.calChipsDeportes(), /Segunda FEB/);
+  c.buscar.value = 'feb-segunda:';
+  c.api.actualizarConsultaCalendario(consulta.leerConsultaCalendario('feb-segunda:')); await esperar();
+  assert.equal(c.resumen().get('q'), 'deporte:feb-segunda');
+  // Antes de cargar las citas del día, el grupo ya está y dice cuántas hay.
+  const dia = runInContext(`calDiaDeportes({ dia: '2026-10-27', cantidad: 4, citas: 4, programas: 0, en_curso: 0, categorias: {},
+    competiciones: { 'feb-segunda': { citas: 4, programas: 0, en_curso: 0 } } })`, c);
+  assert.match(dia, /cal-dep-baloncesto/);
+  assert.match(dia, /Segunda FEB 4/);
+  await c.click('seguir', 'feb-segunda');
+  assert.deepEqual([...runInContext('calPreferencias().competiciones', c)], ['feb-segunda']);
+});

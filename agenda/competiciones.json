@@ -189,5 +189,17 @@
     "feb": { "id": "67", "rotulo": "LF CHALLENGE" },
     "calendario": { "fuente": "feb-challenge", "cadencia": "calendario" },
     "consultas": {}
+  },
+  "feb-segunda": {
+    "nombre": "Segunda FEB", "siglas": "2FEB", "deporte": "baloncesto",
+    "feb": { "id": "2", "rotulo": "SEGUNDA FEB" },
+    "calendario": { "fuente": "feb-segunda", "cadencia": "calendario" },
+    "consultas": {}
+  },
+  "feb-lf2": {
+    "nombre": "Liga Femenina 2", "corto": "LF2", "siglas": "LF2", "deporte": "baloncesto",
+    "feb": { "id": "9", "rotulo": "L.F.-2" },
+    "calendario": { "fuente": "feb-lf2", "cadencia": "calendario" },
+    "consultas": {}
   }
 }

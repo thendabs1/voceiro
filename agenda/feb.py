@@ -127,9 +127,15 @@ def importar_agenda(anterior, muestra, observado):
     competicion = a.grupo('competicion', g['id'], 'competicion', g.get('nombre'), codigo=CODIGOS[g['id']])
     edicion = a.grupo('temporada', t['id'], 'edicion', t.get('nombre'), contexto={'g': g['id']},
                      padre=competicion, relacion='es_edicion_de')
-    fase = a.grupo('fase', f['id'], 'fase', f.get('nombre'),
-                   contexto={'g': g['id'], 't': t['id']}, padre=edicion)
-    for p in deporte.unicos(deporte.filas(muestra, 'partidos', 1000), 'id'):
+    partidos = []
+    for seccion in (muestra, *muestra.get('otras_fases', ())):
+        f = seccion.get('fase') or {}
+        if not str(f.get('id', '')).isdigit():
+            raise ValueError('Fase FEB sin identidad')
+        fase = a.grupo('fase', f['id'], 'fase', f.get('nombre'),
+                       contexto={'g': g['id'], 't': t['id']}, padre=edicion)
+        partidos += [{**p, 'padre': fase} for p in deporte.filas(seccion, 'partidos', 1000)]
+    for p in deporte.unicos(partidos, 'id'):
         if not str(p['id']).isdigit():
             raise ValueError('ID de partido FEB inválido')
         inicio = datetime.strptime(p['fecha_hora'], '%d/%m/%Y - %H:%M') if p.get('fecha_hora') else None
@@ -147,6 +153,7 @@ def importar_agenda(anterior, muestra, observado):
         equipos = [{'papel': lado, 'nombre': nombre, 'id': equipo.get('id')}
                    for lado, equipo, nombre in zip(('local', 'visitante'), lados, nombres)]
         a.evento('partido', p['id'], 'encuentro', ' — '.join(nombres), cuando,
-            padre=fase, sitio=p.get('pista'), url=f'https://baloncestoenvivo.feb.es/partido/{p["id"]}',
-            conservar_fecha=True, equipos=equipos)
+            padre=p['padre'], sitio=p.get('pista'), url=f'https://baloncestoenvivo.feb.es/partido/{p["id"]}',
+            # Un horario que desaparece se conserva; uno retirado («Por determinar»), no.
+            conservar_fecha=not p.get('por_determinar'), equipos=equipos)
     return a.terminar()

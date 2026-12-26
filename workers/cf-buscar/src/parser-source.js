@@ -60,6 +60,8 @@ const COMPETICIONES = {
   "feb-endesa": {"nombre": "Liga Femenina Endesa", "corto": "LF Endesa", "siglas": "LFE", "deporte": "baloncesto", "consultas": {}},
   "feb-primera": {"nombre": "Primera FEB", "siglas": "FEB", "deporte": "baloncesto", "consultas": {}},
   "feb-challenge": {"nombre": "Liga Femenina Challenge", "corto": "LF Challenge", "siglas": "LFC", "deporte": "baloncesto", "consultas": {}},
+  "feb-segunda": {"nombre": "Segunda FEB", "siglas": "2FEB", "deporte": "baloncesto", "consultas": {}},
+  "feb-lf2": {"nombre": "Liga Femenina 2", "corto": "LF2", "siglas": "LF2", "deporte": "baloncesto", "consultas": {}},
 };
 
 

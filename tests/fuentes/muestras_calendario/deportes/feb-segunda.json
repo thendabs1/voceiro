@@ -1,0 +1,53 @@
+{
+  "version_muestra": 1,
+  "proveedor": "feb",
+  "modo": "agenda_html",
+  "competicion": {
+    "id": "2",
+    "nombre": "SEGUNDA FEB"
+  },
+  "edicion": {
+    "id": "2026",
+    "nombre": "2026/2027"
+  },
+  "fase": {
+    "id": "89999",
+    "nombre": "Liga Regular \"A\""
+  },
+  "partidos": [
+    {
+      "id": "2536199",
+      "fecha_hora": "03/01/2027 - 12:00",
+      "local": {
+        "id": "1009723",
+        "nombre": "C.B. TRES CANTOS"
+      },
+      "visitante": {
+        "id": "1010318",
+        "nombre": "CLUB BALONCESTO TOLEDO BASKET"
+      }
+    }
+  ],
+  "otras_fases": [
+    {
+      "fase": {
+        "id": "90000",
+        "nombre": "Liga Regular \"B\""
+      },
+      "partidos": [
+        {
+          "id": "2536381",
+          "fecha_hora": "03/01/2027 - 12:00",
+          "local": {
+            "id": "1009133",
+            "nombre": "C.B. ZARAGOZA"
+          },
+          "visitante": {
+            "id": "1008706",
+            "nombre": "CLASS BASQUET SANT ANTONI"
+          }
+        }
+      ]
+    }
+  ]
+}

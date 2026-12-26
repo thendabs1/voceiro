@@ -7,11 +7,12 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import date, timedelta
 from urllib.error import HTTPError
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 
 MAX_BYTES = 4_000_000
+MAX_GRUPOS_FEB = 6
 # Fuentes que bloquean la IP de Actions: van por el relay de Deno (la misma
 # URL que cosecha/config.py), que las pide con el agente de Voceiro
 # (workers/deno-relay/src/agenda.json). Sin RELAY_CLAVE, como en local, van directas.
@@ -41,11 +42,12 @@ def por_relay(url):
     return any(host == h or host.endswith('.' + h) for h in POR_RELAY)
 
 
-def descargar(url, cabeceras=None, *, binario=False):
+def descargar(url, cabeceras=None, *, binario=False, formulario=None):
     clave = os.environ.get('RELAY_CLAVE') if por_relay(url) else None
-    if clave and cabeceras:
-        raise ValueError('El relay no reenvía cabeceras')
+    if clave and (cabeceras or formulario):
+        raise ValueError('El relay no reenvía cabeceras ni formularios')
     req = Request(RELAY + quote(url, safe='') if clave else url,
+                  data=urlencode(formulario).encode() if formulario else None,
                   headers={'User-Agent': 'Voceiro/1.0 (+https://voceiro.eu)', **(cabeceras or {})})
     if clave:
         req.add_unredirected_header('X-Voceiro-Relay', clave)  # Nunca a otro host por una redirección.
@@ -90,7 +92,7 @@ def tenis(circuito):
 
 
 def feb(temporada, competicion='4', *, solo_agenda=False):
-    from .feb_html import COMPETICIONES, catalogo, leer
+    from .feb_html import COMPETICIONES, cambiar_grupo, catalogo, grupos, leer
     if not str(temporada).isdigit() or len(str(temporada)) != 4:
         raise ValueError('La temporada FEB necesita su año inicial explícito')
     if competicion not in COMPETICIONES:
@@ -100,8 +102,22 @@ def feb(temporada, competicion='4', *, solo_agenda=False):
     resultados_url = f'{base}/resultados/{competicion}/{temporada}'
     calendario = descargar(calendario_url)
     resultados = descargar(resultados_url)
-    muestra = leer(calendario, resultados, str(temporada), calendario_url, resultados_url, competicion,
-                   solo_agenda=solo_agenda)
+    def lectura(c, r):
+        return leer(c, r, str(temporada), calendario_url, resultados_url, competicion, solo_agenda=solo_agenda)
+    muestra = lectura(calendario, resultados)
+    # Segunda FEB y LF2 van en dos grupos y la página trae uno; los demás se piden como el selector.
+    elegido = muestra['fase']['id']
+    if solo_agenda:
+        otros = [g for g in grupos(calendario) if g != elegido]
+        if len(otros) >= MAX_GRUPOS_FEB:
+            raise ValueError('Más grupos FEB de los contrastados')
+        muestra['otras_fases'] = []
+        for g in otros:
+            fase = lectura(*(descargar(url, formulario=cambiar_grupo(html, g))
+                             for url, html in ((calendario_url, calendario), (resultados_url, resultados))))
+            if fase['fase']['id'] != g:
+                raise ValueError('La FEB devolvió otro grupo')
+            muestra['otras_fases'].append({k: fase[k] for k in ('fase', 'partidos')})
     muestra['catalogo_anunciado'] = catalogo(calendario)
     return muestra
 
