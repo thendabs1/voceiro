@@ -21,7 +21,9 @@ ZONA_DIA = ZoneInfo('America/New_York')
 # Torneos por rondas: su código público no es el slug de ESPN. Sin previas de
 # Champions: son otra liga (`uefa.champions_qual`) y quedan fuera del alcance.
 TORNEOS = {x['espn'].split('/')[1]: c for c, x in EN_ESPN.items() if x.get('torneo')}
-CODIGOS = {**TORNEOS, 'esp.w.1': 'liga-f'}
+# Primera y Segunda (hoy, reserva de LaLiga) conservan su slug como código.
+CODIGOS = {liga: c for c, x in EN_ESPN.items() for liga in [x['espn'].split('/')[1]]
+           if c not in (liga, 'primera', 'segunda')}
 # Días que se amplían los límites de temporada que declara ESPN, donde dejan fuera
 # partidos suyos: la Supercopa «acaba» el 31/1/2027 y se juega del 2 al 6 de febrero;
 # el Mundial femenino «empieza» el 1/7/2027 y abre el 24 de junio.
