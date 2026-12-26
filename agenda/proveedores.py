@@ -106,8 +106,8 @@ def limitado_a_ventana(proveedor, recurso):
 
 
 def sustituye_sesiones(proveedor):
-    """Si su importación deja de publicar las sesiones que un GP ya no trae (motogp.py)."""
-    return proveedor in motogp.CATEGORIAS
+    """Si su importación retira citas: sesiones que un GP ya no trae, terceros partidos de FIBA."""
+    return proveedor in motogp.CATEGORIAS or OFICIALES.get(proveedor) == 'oficial_fiba'
 
 
 def importar(anterior, proveedor, pagina, observado, url=None, temporada=None):

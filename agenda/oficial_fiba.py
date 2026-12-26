@@ -60,6 +60,13 @@ def _partidos(html):
     return max(listas, key=len)
 
 
+def _ganador(j):
+    a, b = j['teamAScore'], j['teamBScore']
+    if type(a) is not int or type(b) is not int or a == b:
+        raise ValueError(f'Partido de FIBA acabado sin ganador: {j["gameId"]}')
+    return (j['teamA'] if a > b else j['teamB'])['organisationId']
+
+
 def _asegurados(partidos):
     """Los que se jugarán seguro: el tercero de una serie, solo si va 1-1.
 
@@ -74,8 +81,7 @@ def _asegurados(partidos):
         necesarias = int(m[1]) // 2 + 1 if m else 1
         if orden >= necesarias and j['statusCode'] != 'VALID':
             previos = [p for p in series[j['round']['roundId'], j['groupPairingCode']] if p['gameNumber'] < j['gameNumber']]
-            ganadores = [(p['teamA'] if p['teamAScore'] > p['teamBScore'] else p['teamB'])['organisationId']
-                         for p in previos if p['statusCode'] == 'VALID']
+            ganadores = [_ganador(p) for p in previos if p['statusCode'] == 'VALID']
             if len(ganadores) < orden or any(ganadores.count(g) >= necesarias for g in ganadores):
                 continue
         yield j
@@ -104,15 +110,18 @@ def leer(html, proveedor):
         if [c['competitionCode'] for c in competiciones.values()] != [LIGAS[proveedor][1]]:
             raise ValueError('FIBA devolvió otra competición')
         c, = competiciones.values()
+        asegurados = list(_asegurados(partidos))
         return {'liga': c['competitionCode'], 'year': str(c['season'] - clubes), 'fin': c['end'][:10],
-            'cerrada': c['status'] == 'Closed', 'partidos': [
+            'cerrada': c['status'] == 'Closed',
+            # Terceros partidos que hoy no hacen falta: si se corrige un 1-1, se retiran.
+            'sobran': sorted({str(j['gameId']) for j in partidos} - {str(j['gameId']) for j in asegurados}), 'partidos': [
             {'id': j['gameId'], 'inicio': _inicio(j), 'zona': j['ianaTimeZone'],
              'jugado': j['statusCode'] == 'VALID', 'aplazado': j['isPostponed'] is True and j['statusCode'] != 'VALID',
              'fase': j['round']['roundName'], 'grupo': j['groupPairingCode'] if j['round']['roundType'] == 'G' else None,
              'sede': {'name': j['venueName'], 'city': j['hostCity'], 'country': PAISES.get(j['hostCountry'], j['hostCountry'])},
              'local': _equipo(j['teamA']), 'visitante': _equipo(j['teamB'])}
             # Sin los dos equipos no hay cita: no consta que el cruce conserve su ID al decidirse.
-            for j in _asegurados(partidos) if j['teamA'] and j['teamB']]}
+            for j in asegurados if j['teamA'] is not None and j['teamB'] is not None]}
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f'Página de FIBA con otro formato: {error!r}') from error
 
@@ -181,4 +190,10 @@ def importar(anterior, pagina, observado, url=None, temporada=None, *, proveedor
         a.evento('partido', p['id'], 'encuentro', ' — '.join(e['nombre'] for e in equipos), _cuando(p),
             padre=edicion, estado='aplazado' if p['aplazado'] else 'programado' if p['inicio'] else 'desconocido',
             sitio=p['sede'], url=web, equipos=equipos, bloques={'ronda_torneo': _fase(p)})
+    # Un tercer partido ya publicado que deja de hacer falta se retira (presencia.py) y vuelve
+    # si vuelve a hacerla. Solo si FIBA lo dice: cualquier otra ausencia sigue siendo un fallo.
+    previas = set(((anterior or {}).get('fuentes', {}).get(proveedor) or {}).get('sesiones_ausentes', []))
+    retiradas = {i for i in previas | set(pagina['sobran']) if a.anterior('partido', i)} - {str(p['id']) for p in partidos}
+    if retiradas:
+        a.c.n['fuentes'][proveedor]['sesiones_ausentes'] = sorted(retiradas)
     return a.terminar()

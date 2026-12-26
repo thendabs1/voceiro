@@ -9,7 +9,7 @@ from pathlib import Path
 import sqlite3
 
 from turso_http import ErrorTurso
-from . import almacen, cadencias, deporte, nucleo, proveedores, recogida, temporadas
+from . import almacen, cadencias, deporte, nucleo, presencia, proveedores, recogida, temporadas
 from .control import Repositorio, ConflictoControl, PresupuestoAgotado
 
 
@@ -108,13 +108,13 @@ def _jornadas_pendientes(filas, inicio, fin):
 
 
 def _sustituidas(n, proveedor):
-    """Citas que la importación retiró por llegar otra en su lugar (motogp.importar)."""
+    """Citas que retiró la importación: las releva otra (motogp) o ya no hacen falta (oficial_fiba)."""
     if not proveedores.sustituye_sesiones(proveedor):
         return set()
     fuente = proveedores.fuente_nucleo(proveedor)
     ids = set((n['fuentes'].get(fuente) or {}).get('sesiones_ausentes', []))
     return {r['destino']['id'] for r in n['referencias'].values()
-            if r['proveedor'] == fuente and r['tipo_externo'] == 'session_id' and r['id_externo'] in ids}
+            if r['proveedor'] == fuente and r['tipo_externo'] in presencia.TIPOS_SESION and r['id_externo'] in ids}
 
 
 def _incidencias(previa, nuevas, eventos, unidades, ahora, *, incompleto=False, guardados=None, ventana=None,
@@ -286,7 +286,12 @@ def ejecutar_temporada(repo, t, ahora, *, fechas=None, proveedor=None, contraste
         for c in coberturas:
             c['completa'] = False
     citas = [(e['inicio'], e['fin']) for e in vigentes.values() if e['inicio']]
-    nuevo = temporadas.exitosa(t, ahora, alcance, incidencias, citas)
+    try:
+        nuevo = temporadas.exitosa(t, ahora, alcance, incidencias, citas)
+    except ValueError as error:  # Límites imposibles de una fuente: no tumban las demás colecciones.
+        repo.fallar(t, pasada, ahora, error)
+        return {'temporada': t['id'], 'coleccion': t['coleccion'], 'referencia': t['referencia'],
+                'estado': 'fallida', 'error': str(error)}
     nuevo['seleccion'] = {**t['seleccion'], **alcance['seleccion']}
     nuevo['etiqueta'] = alcance.get('etiqueta', t.get('etiqueta', t['referencia']))
     nuevo['limites_proveedor'] = alcance.get('limites_proveedor', t.get('limites_proveedor'))

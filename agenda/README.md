@@ -203,7 +203,8 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   se dan de alta en `EDICIONES`. Sin hora, el día es el de `gameDateTime`: en UTC puede ser el
   anterior. No se importan los cruces sin los dos equipos ni el tercer partido de una serie que
   no va 1-1: FIBA lo publica con fecha y lo borra si no hace falta, y una cita guardada que
-  falta tumba la pasada. El marcador solo se lee para eso; no se guarda. El EuroBasket femenino
+  falta tumba la pasada. Si se corrige un 1-1 ya publicado, el tercero se retira. El marcador
+  solo se lee para eso; no se guarda. El EuroBasket femenino
   espera al sorteo (`deporte.SinPublicar`). Cada una es su propia fuente: el ID de FIBA es el de
   la federación, el mismo para la selección masculina y la femenina.
 - **A mano** (`a_mano.py`, `a_mano.json`): citas de una vez al año sin una fuente que podamos

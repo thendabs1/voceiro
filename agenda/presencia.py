@@ -9,8 +9,8 @@ TIPOS = {f: m.TIPO_EXTERNO for f, m in CULTURA.items() if getattr(m, 'INVENTARIO
 # Un catálogo cultural cambia poco de un día a otro; una caída mayor suele ser
 # un fallo del proveedor (respuesta vacía o recortada) y ocultaría la fuente.
 CAIDA_MAXIMA = 0.3
-# Referencias de sesión que `sesiones_ausentes` puede retirar: atletismo y MotoGP.
-TIPOS_SESION = ('sesion', 'session_id')
+# Referencias que `sesiones_ausentes` puede retirar: atletismo, MotoGP y FIBA (terceros partidos).
+TIPOS_SESION = ('sesion', 'session_id', 'partido')
 
 
 class InventarioDesplomado(ValueError):

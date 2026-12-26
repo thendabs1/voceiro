@@ -3,10 +3,11 @@
 from datetime import date
 import json
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from agenda import deporte, oficial_fiba, proveedores, publicacion, recogida
+from agenda import deporte, oficial_fiba, operacion, proveedores, publicacion, recogida
 
 
 MUESTRAS = Path(__file__).with_name('muestras_calendario') / 'oficiales'
@@ -99,6 +100,60 @@ class SinDecidir(unittest.TestCase):
         self.assertEqual(serie((80, 70), (80, 70), (80, 70)), 3)
         # En la temporada acabada, las series 2-0 ya no traen el tercero.
         self.assertEqual(len(oficial_fiba.leer(html(EUROLIGA), EUROLIGA)['partidos']), 6)
+
+
+    def test_un_acabado_sin_ganador_claro_no_se_interpreta(self):
+        for a, b in ((0, 0), ('100', '90')):
+            with self.subTest(a=a), self.assertRaisesRegex(ValueError, 'sin ganador'):
+                con(BCL, lambda j: j.update(statusCode='VALID', teamAScore=a, teamBScore=b) if j['gameNumber'] == 'A' else None)
+
+    def test_equipos_vacios_son_otro_formato_y_no_un_sorteo_pendiente(self):
+        with self.assertRaisesRegex(ValueError, 'otro formato'):
+            con(BCL, lambda j: j.update(teamA={}, teamB={}))
+
+
+class Pasadas(unittest.TestCase):
+    def pasadas(self, *pasos):
+        """Cada paso (hora, página) en la misma base: estados de la pasada y citas publicadas."""
+        salida = []
+        with tempfile.TemporaryDirectory() as d:
+            for ahora, datos in pasos:
+                with patch.object(proveedores, 'recoger', return_value=(datos, 'https://x')), \
+                        operacion.abrir(db=d + '/a.db') as repo:
+                    r = operacion.ejecutar(repo, ahora, colecciones=['bcl'], descubrimiento=not salida)
+                    n = (repo.cargar_calendario() or {}).get('nucleo')
+                    salida.append(([x['estado'] for x in r], len(publicacion.proyectar(n)['eventos']) if n else 0))
+        return salida
+
+    def serie(self, *marcadores, sin_tercero=False):
+        def cambio(j):
+            i = 'ABC'.index(j['gameNumber'])
+            if j['round']['roundName'] == 'Play-ins' and i < len(marcadores):
+                j.update(statusCode='VALID', teamAScore=marcadores[i][0], teamBScore=marcadores[i][1])
+        datos = con(BCL, cambio)
+        if sin_tercero:
+            self.assertTrue(datos['sobran'])
+            datos['sobran'] = []
+        return datos
+
+    def test_corregir_un_empate_a_uno_retira_el_tercero_y_vuelve_si_hace_falta(self):
+        empate, resuelta = ((80, 70), (80, 70)), ((80, 70), (70, 80))
+        pasos = self.pasadas(('2027-01-08T12:00:00+00:00', self.serie(*empate)), ('2027-01-09T12:00:00+00:00', self.serie(*resuelta)),
+            # FIBA acaba borrándolo: sigue retirado y no cuenta como ausente.
+            ('2027-01-12T12:00:00+00:00', self.serie(*resuelta, sin_tercero=True)), ('2027-01-15T12:00:00+00:00', self.serie(*empate)))
+        self.assertEqual([n for _, n in pasos], [3, 2, 2, 3])
+        self.assertNotIn('fallida', sum((e for e, _ in pasos), []))
+
+    def test_otra_ausencia_sigue_siendo_un_fallo(self):
+        empate = self.serie((80, 70), (80, 70))
+        recortada = {**empate, 'partidos': empate['partidos'][:-1]}
+        pasos = self.pasadas(('2027-01-08T12:00:00+00:00', empate), ('2027-01-09T12:00:00+00:00', recortada))
+        self.assertEqual(pasos[1], (['fallida'], 3))
+
+    def test_un_fin_imposible_falla_solo_en_su_competicion(self):
+        datos = oficial_fiba.leer(html(BCL), BCL)
+        datos.update(fin='', cerrada=True, partidos=[{**p, 'jugado': True} for p in datos['partidos']])
+        self.assertEqual(self.pasadas(('2027-01-08T12:00:00+00:00', datos)), [(['fallida'], 0)])
 
 
 class Edicion(unittest.TestCase):
