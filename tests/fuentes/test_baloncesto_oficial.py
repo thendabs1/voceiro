@@ -3,6 +3,7 @@
 from datetime import date
 import json
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -97,9 +98,48 @@ class Acb(unittest.TestCase):
     def test_solo_sirve_la_temporada_en_curso(self):
         texto = json.dumps(muestra('acb-2026'))
         with patch.object(liga.recogida, 'descargar', return_value=texto):
-            self.assertEqual(proveedores.recoger('acb', temporada='2026')[1], liga.ACB)
+            self.assertEqual(proveedores.recoger('acb', temporada='2026')[1], liga.ACB.format(1))
             with self.assertRaisesRegex(ValueError, 'otra temporada'):
                 proveedores.recoger('acb', temporada='2027')
+
+
+class CopaAcb(unittest.TestCase):
+    def copa(self):
+        # La Supercopa real, con el número de la Copa: es la única copa cargada en la API.
+        pagina = muestra('acb-supercopa-2026')
+        pagina['selectedFilters']['competition'] = 2
+        return pagina
+
+    def test_rondas_por_subfase_y_plaza_por_decidir(self):
+        pagina = self.copa()
+        final = pagina['rounds'][-1]['matches'][0]
+        final['homeTeamId'] = None
+        citas = tarjetas(pagina, 'copa-acb')
+        self.assertCountEqual([e['ronda_torneo']['nombre'] for e in citas.values()], ['Semifinales', 'Semifinales', 'Final'])
+        self.assertEqual(sum(n.startswith('Por determinar — ') for n in citas), 1)
+        with self.assertRaisesRegex(ValueError, 'otra competición'):
+            proveedores.describir('copa-acb', muestra('acb-supercopa-2026'))
+
+    def test_vacia_hasta_el_sorteo_espera_una_semana_sin_contar_error(self):
+        vacia = {**self.copa(), 'teams': [], 'rounds': []}
+        with tempfile.TemporaryDirectory() as tmp, operacion.abrir(db=Path(tmp) / 'a.db') as repo:
+            def pasada(pagina, cuando):
+                with patch.object(liga.recogida, 'descargar', return_value=json.dumps(pagina)) as pedir:
+                    r = operacion.ejecutar(repo, cuando, colecciones=['copa-acb'], descubrimiento=True)
+                return r, pedir
+            r, pedir = pasada(vacia, '2026-12-28T12:00:00+00:00')
+            self.assertEqual(pedir.call_args.args[0], 'https://api2.acb.com/api/seasondata/Calendar/season-calendar?competitionId=2')
+            self.assertEqual((r[0]['estado'], r[0]['motivo']), ('omitida', 'aún sin publicar'))
+            self.assertEqual(operacion.pendientes(repo, descubrimiento=True), [])
+            self.assertEqual(pasada(vacia, '2026-12-30T12:00:00+00:00')[0], [])
+            r, _ = pasada(self.copa(), '2027-01-11T12:00:00+00:00')
+            self.assertEqual((r[0]['estado'], r[0]['citas']), ('activa', 3))
+
+    def test_un_formato_roto_si_cuenta_como_fallo(self):
+        with tempfile.TemporaryDirectory() as tmp, operacion.abrir(db=Path(tmp) / 'a.db') as repo:
+            with patch.object(liga.recogida, 'descargar', return_value='{}'):
+                r = operacion.ejecutar(repo, '2026-12-28T12:00:00+00:00', colecciones=['copa-acb'], descubrimiento=True)
+            self.assertEqual(r[0]['estado'], 'fallida')
 
 
 class Descubrimiento(unittest.TestCase):

@@ -12,6 +12,7 @@ OFICIALES = {'formula1': 'oficial_f1', 'wta': 'oficial_wta',
              'laliga-primera': 'oficial_laliga', 'laliga-segunda': 'oficial_laliga',
              'formula2': 'oficial_fia', 'formula3': 'oficial_fia', 'ihf': 'oficial_ihf',
              'euroliga': 'oficial_baloncesto', 'eurocup': 'oficial_baloncesto', 'acb': 'oficial_baloncesto',
+             'copa-acb': 'oficial_baloncesto',
              # No es oficial, pero se recoge igual: una temporada por petición.
              'fotmob-primera-federacion': 'fotmob', 'fotmob-segunda-federacion': 'fotmob'}
 POR_LIGA = ('oficial_fia', 'oficial_baloncesto', 'fotmob')  # Un adaptador, varias ligas.

@@ -1,0 +1,76 @@
+{
+ "selectedFilters": {
+  "competition": 3,
+  "season": 91
+ },
+ "availableFilters": {
+  "seasons": [
+   {
+    "id": 91,
+    "seasonStartYear": 2026
+   }
+  ]
+ },
+ "teams": [
+  {
+   "id": 4482,
+   "clubId": 8,
+   "fullName": "Asisa Joventut"
+  },
+  {
+   "id": 4484,
+   "clubId": 3,
+   "fullName": "Kosner Baskonia"
+  },
+  {
+   "id": 4483,
+   "clubId": 13,
+   "fullName": "Valencia Basket"
+  },
+  {
+   "id": 4481,
+   "clubId": 2,
+   "fullName": "Barça"
+  }
+ ],
+ "rounds": [
+  {
+   "id": 6049,
+   "roundNumber": 1,
+   "subphaseId": 292,
+   "matches": [
+    {
+     "id": 105681,
+     "homeTeamId": 4482,
+     "awayTeamId": 4484,
+     "startDateTime": "2026-09-19T16:00:00Z",
+     "matchStatus": "FINALIZED",
+     "serieData": null
+    },
+    {
+     "id": 105682,
+     "homeTeamId": 4483,
+     "awayTeamId": 4481,
+     "startDateTime": "2026-09-19T19:00:00Z",
+     "matchStatus": "FINALIZED",
+     "serieData": null
+    }
+   ]
+  },
+  {
+   "id": 6050,
+   "roundNumber": 2,
+   "subphaseId": 291,
+   "matches": [
+    {
+     "id": 105683,
+     "homeTeamId": 4482,
+     "awayTeamId": 4481,
+     "startDateTime": "2026-09-20T17:00:00Z",
+     "matchStatus": "FINALIZED",
+     "serieData": null
+    }
+   ]
+  }
+ ]
+}

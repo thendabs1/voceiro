@@ -172,6 +172,11 @@
     "calendario": { "fuente": "acb", "cadencia": "calendario" },
     "consultas": { "resultados": "acb" }
   },
+  "copa-acb": {
+    "nombre": "Copa del Rey de baloncesto", "corto": "Copa ACB", "siglas": "CACB", "deporte": "baloncesto",
+    "calendario": { "fuente": "copa-acb", "cadencia": "calendario" },
+    "consultas": {}
+  },
   "euroliga": {
     "nombre": "Euroliga", "siglas": "EL", "deporte": "baloncesto",
     "calendario": { "fuente": "euroliga", "cadencia": "calendario" },

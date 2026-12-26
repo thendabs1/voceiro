@@ -9,7 +9,7 @@ from pathlib import Path
 import sqlite3
 
 from turso_http import ErrorTurso
-from . import almacen, cadencias, nucleo, proveedores, recogida, temporadas
+from . import almacen, cadencias, deporte, nucleo, proveedores, recogida, temporadas
 from .control import Repositorio, ConflictoControl, PresupuestoAgotado
 
 
@@ -380,11 +380,13 @@ def descubrir(repo, coleccion, ahora, *, proveedor=None, year=None, fecha=None, 
     except Exception as error:
         if isinstance(error, PresupuestoAgotado) and isinstance(error.__cause__, ErrorTurso):
             raise error.__cause__  # Como en ejecutar_temporada: no es una temporada ausente.
-        # Buscar la temporada siguiente antes de que se publique es lo normal, no un fallo.
-        repo.terminar_descubrimiento(pasada, ahora, error=error, siguiente=bool(conocidas))
-        if conocidas:
+        # Buscar la temporada siguiente antes de que se publique es lo normal, no un fallo;
+        # tampoco una copa que se carga al sortearse.
+        normal = bool(conocidas) or isinstance(error, deporte.SinPublicar)
+        repo.terminar_descubrimiento(pasada, ahora, error=error, siguiente=normal)
+        if normal:
             return None, {'coleccion': coleccion, 'estado': 'omitida',
-                          'motivo': 'temporada siguiente no disponible', 'error': str(error)}
+                          'motivo': 'temporada siguiente no disponible' if conocidas else 'aún sin publicar', 'error': str(error)}
         return None, {'coleccion': coleccion, 'estado': 'fallida', 'error': str(error)}
     repo.terminar_descubrimiento(pasada, ahora, referencia=alcance['referencia'])
     existente = next((t for t in conocidas if t['referencia'] == alcance['referencia']), None)
