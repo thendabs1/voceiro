@@ -129,6 +129,7 @@ competición, edición, actividad, equipo o persona.
 | NBA, WNBA | `espn-nba`, `espn-wnba` | — | partido |
 | Euroliga, Eurocup, ACB | oficiales (`oficial_baloncesto.py`) | — | partido; eliminatorias con su fase |
 | Copa del Rey de baloncesto | oficial ACB (`copa-acb`) | — | partido, con su ronda; fuera del cuadro de Deportes, por su prefijo |
+| Basketball Champions League, Euroliga femenina, clasificación del Mundial, EuroBasket femenino | FIBA (`fiba-*`, `oficial_fiba.py`) | — | partido, con su fase; fuera del cuadro de Deportes, por su prefijo |
 | Dakar, Supercopa femenina | revisadas a mano (`a_mano.json`) | — | etapa del Dakar, solo el día; partido; fuera del cuadro de Deportes, por su prefijo |
 | LF Endesa, Primera FEB, LF Challenge | `feb-*` (competiciones 4, 1, 67) | — | partido |
 | Segunda FEB, LF2 | `feb-segunda`, `feb-lf2` (2 y 9), en dos grupos | — | partido; fuera del cuadro de Deportes, por su prefijo |
@@ -197,6 +198,13 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   curso. Se cierran el 30 de junio con las eliminatorias jugadas. En enero aún se descubre
   la que empezó en otoño (`proveedores.primer_ano`). La Copa de la ACB está vacía hasta el
   sorteo: `deporte.SinPublicar` la vuelve a buscar cada semana, sin contar error.
+- **FIBA** (`oficial_fiba.py`): la edición entera en una petición. Los torneos de selecciones
+  se dan de alta en `EDICIONES`. Sin hora, el día es el de `gameDateTime`: en UTC puede ser el
+  anterior. No se importan los cruces sin los dos equipos ni el tercer partido de una serie que
+  no va 1-1: FIBA lo publica con fecha y lo borra si no hace falta, y una cita guardada que
+  falta tumba la pasada. El marcador solo se lee para eso; no se guarda. El EuroBasket femenino
+  espera al sorteo (`deporte.SinPublicar`). Cada una es su propia fuente: el ID de FIBA es el de
+  la federación, el mismo para la selección masculina y la femenina.
 - **A mano** (`a_mano.py`, `a_mano.json`): citas de una vez al año sin una fuente que podamos
   leer, contrastadas al menos en dos sitios. Se corrigen editando el JSON sin cambiar el `id`:
   la pasada siguiente las actualiza. Al decidirse una final hay que poner sus equipos.
