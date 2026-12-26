@@ -1,0 +1,37 @@
+{
+  "dakar": {
+    "2027": {
+      "nombre": "Dakar 2027", "revisado": "2026-12-26",
+      "url": "https://www.dakar.com/en/overall-route",
+      "contraste": ["https://en.wikipedia.org/wiki/2027_Dakar_Rally"],
+      "eventos": [
+        { "id": "prologo", "nombre": "Prólogo: Portimão", "inicio": "2027-01-09", "municipio": "Portimão", "pais": "Portugal" },
+        { "id": "etapa-1", "nombre": "Etapa 1: Portimão", "inicio": "2027-01-10", "municipio": "Portimão", "pais": "Portugal" },
+        { "id": "etapa-2", "nombre": "Etapa 2: Bouârfa", "inicio": "2027-01-12", "municipio": "Bouârfa", "pais": "Marruecos" },
+        { "id": "etapa-3", "nombre": "Etapa 3: Bouârfa", "inicio": "2027-01-13", "municipio": "Bouârfa", "pais": "Marruecos" },
+        { "id": "etapa-4", "nombre": "Etapa 4: Bouârfa – Zagora", "inicio": "2027-01-14", "municipio": "Bouârfa", "pais": "Marruecos" },
+        { "id": "etapa-5", "nombre": "Etapa 5: Zagora", "inicio": "2027-01-15", "municipio": "Zagora", "pais": "Marruecos" },
+        { "id": "etapa-6", "nombre": "Etapa 6: Zagora – Agadir", "inicio": "2027-01-16", "municipio": "Zagora", "pais": "Marruecos" },
+        { "id": "etapa-7", "nombre": "Etapa 7: Agadir – Smara", "inicio": "2027-01-18", "municipio": "Agadir" },
+        { "id": "etapa-8", "nombre": "Etapa 8: Smara – Refuge", "inicio": "2027-01-19", "municipio": "Smara" },
+        { "id": "etapa-9", "nombre": "Etapa 9: Refuge – Smara", "inicio": "2027-01-20" },
+        { "id": "etapa-10", "nombre": "Etapa 10: Smara", "inicio": "2027-01-21", "municipio": "Smara" },
+        { "id": "etapa-11", "nombre": "Etapa 11: Smara – Marrakech", "inicio": "2027-01-22", "municipio": "Smara" },
+        { "id": "etapa-12", "nombre": "Etapa 12: Marrakech", "inicio": "2027-01-23", "municipio": "Marrakech", "pais": "Marruecos" }
+      ]
+    }
+  },
+  "supercopa-femenina": {
+    "2027": {
+      "nombre": "Supercopa de España femenina 2027", "revisado": "2026-12-26",
+      "url": "https://rfef.es/es/noticias/competiciones-femeninas/supercopa-femenina",
+      "contraste": ["https://www.fcbarcelona.es/es/noticias/4623668/definidos-los-horarios-y-sedes-de-la-supercopa",
+                    "https://betbrothers.es/noticias/supercopa-espana-femenina-2027-fechas-horarios/"],
+      "eventos": [
+        { "id": "semifinal-1", "equipos": ["Barcelona", "Real Sociedad"], "inicio": "2027-01-19T19:00:00+01:00", "ronda": "Semifinales", "recinto": "Ciudad del Fútbol de Las Rozas", "municipio": "Las Rozas de Madrid", "pais": "España" },
+        { "id": "semifinal-2", "equipos": ["Real Madrid", "Atlético de Madrid"], "inicio": "2027-01-20T19:00:00+01:00", "ronda": "Semifinales", "recinto": "Ciudad del Fútbol de Las Rozas", "municipio": "Las Rozas de Madrid", "pais": "España" },
+        { "id": "final", "equipos": ["Por determinar", "Por determinar"], "inicio": "2027-01-23T16:00:00+01:00", "ronda": "Final", "recinto": "El Alcoraz", "municipio": "Huesca", "pais": "España" }
+      ]
+    }
+  }
+}

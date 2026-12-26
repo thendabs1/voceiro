@@ -129,6 +129,7 @@ competición, edición, actividad, equipo o persona.
 | NBA, WNBA | `espn-nba`, `espn-wnba` | — | partido |
 | Euroliga, Eurocup, ACB | oficiales (`oficial_baloncesto.py`) | — | partido; eliminatorias con su fase |
 | Copa del Rey de baloncesto | oficial ACB (`copa-acb`) | — | partido, con su ronda; fuera del cuadro de Deportes, por su prefijo |
+| Dakar, Supercopa femenina | revisadas a mano (`a_mano.json`) | — | etapa del Dakar, solo el día; partido; fuera del cuadro de Deportes, por su prefijo |
 | LF Endesa, Primera FEB, LF Challenge | `feb-*` (competiciones 4, 1, 67) | — | partido |
 | Segunda FEB, LF2 | `feb-segunda`, `feb-lf2` (2 y 9), en dos grupos | — | partido; fuera del cuadro de Deportes, por su prefijo |
 | Fórmula 1 | oficial F1 | `espn-f1` | GP con sesiones |
@@ -168,7 +169,8 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   colección sin ninguna temporada reintenta con espera creciente.
 - **Cadencias** (`cadencias.py`, solo calendario): base de 72 h, 24 h si una
   cita empieza en los próximos 7 días o hay una incidencia real. Durante una
-  competición (inicio y fin incluidos), 24 h salvo F1, F2, F3, MotoGP, Moto2, Moto3 y WRC: 6 h.
+  competición (inicio y fin incluidos), 24 h salvo F1, F2, F3, MotoGP, Moto2, Moto3, WRC y lo
+  escrito a mano: 6 h.
   `programacion_pendiente` y `programacion_pendiente_conservada` no aceleran.
   Se restan 3 h al programar para absorber retrasos del cron; la cobertura de un
   día caduca a las 21 h, y a las 69 h si faltan más de 7 días, porque ESPN comparte
@@ -196,6 +198,10 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   curso. Se cierran el 30 de junio con las eliminatorias jugadas. En enero aún se descubre
   la que empezó en otoño (`proveedores.primer_ano`). La Copa de la ACB está vacía hasta el
   sorteo: `deporte.SinPublicar` la vuelve a buscar cada semana, sin contar error.
+- **A mano** (`a_mano.py`, `a_mano.json`): citas de una vez al año sin una fuente que podamos
+  leer, contrastadas al menos en dos sitios. Se corrigen editando el JSON sin cambiar el `id`:
+  se relee cada día, y cada 6 h los días con cita. Al decidirse una final hay que poner sus equipos.
+  Lo anulado no se quita, que tumbaría la lectura: `"estado": "cancelado"` (o `aplazado`).
 - **FotMob** (`fotmob.py`): la temporada entera en una petición; si se pide una que no existe,
   contesta con la actual. En la Segunda Federación los partidos sin horario llevan una hora
   verosímil: la que comparten más de la mitad de los no jugados solo se publica a diez días o
