@@ -129,7 +129,7 @@ def importar(anterior, pagina, observado, url=None, temporada=None, *, proveedor
     year, partidos = validar(pagina, proveedor, temporada)
     _, codigo, nombre, _ = LIGAS[proveedor]
     relleno = _relleno(partidos, proveedor)
-    fiable_hasta = (tiempos.instante(observado).date() + timedelta(days=DIAS_HORARIO)).isoformat()
+    fiable_hasta = (tiempos.instante(observado).astimezone(MADRID).date() + timedelta(days=DIAS_HORARIO)).isoformat()
     a = deporte.Agenda(anterior, 'fotmob', 'FotMob', WEB, 'futbol', observado, bool(url))
     competicion = a.grupo('competicion', codigo, 'competicion', nombre, codigo=codigo)
     edicion = a.grupo('temporada', year, 'edicion', f'{nombre} {_etiqueta(year)}', padre=competicion,
