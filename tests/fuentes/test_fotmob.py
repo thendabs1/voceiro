@@ -49,6 +49,9 @@ class Horas(unittest.TestCase):
         self.assertEqual(inicio(citas['Coruxo FC — CD Basconia']), ('2027-01-04', '17:00:00'))
         cerca = tarjetas(pagina(SEGUNDA), SEGUNDA, '2027-01-30T12:00:00+01:00')
         self.assertEqual(inicio(cerca['Alcoyano — Valencia B']), ('2027-02-06', '17:00:00'))
+        # Los diez días se cuentan en Madrid: a las 00:30 del 27/01, en UTC aún es 26.
+        self.assertEqual(inicio(tarjetas(pagina(SEGUNDA), SEGUNDA, '2027-01-26T23:30:00+00:00')['Alcoyano — Valencia B']), ('2027-02-06', '17:00:00'))
+        self.assertEqual(inicio(tarjetas(pagina(SEGUNDA), SEGUNDA, '2027-01-26T22:30:00+00:00')['Alcoyano — Valencia B']), ('2027-02-06', None))
         # Jugado, la hora ya no es una previsión.
         datos = pagina(SEGUNDA)
         for p in datos['partidos']:
