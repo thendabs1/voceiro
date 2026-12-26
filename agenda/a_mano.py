@@ -2,18 +2,50 @@
 
 Para lo que no tiene una fuente que podamos leer. Corregir una fecha o poner los
 finalistas es editar el JSON sin cambiar el `id`; una edición que no está, no se busca.
+Lo anulado no se quita: lleva `"estado": "cancelado"` (o `aplazado`).
 """
 
+from datetime import date
 import json
 from pathlib import Path
 
-from . import deporte
+from . import deporte, tiempos
 
 
-DATOS = json.loads(Path(__file__).with_name('a_mano.json').read_text(encoding='utf-8'))
+FICHERO = Path(__file__).with_name('a_mano.json')
 LIGAS = {'dakar': ('Dakar', 'automovilismo'),
          'supercopa-femenina': ('Supercopa de España femenina', 'futbol')}
 PENDIENTE = 'Por determinar'
+ESTADOS = ('programado', 'aplazado', 'cancelado')
+
+
+def cargar():
+    return json.loads(FICHERO.read_text(encoding='utf-8'))
+
+
+def ediciones(proveedor):
+    """Las dadas de alta; con el fichero roto, None: el fallo lo cuenta `recoger`, solo aquí."""
+    try:
+        return set(cargar()[proveedor])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _comprobar(e):
+    """Una errata al editar no llega a publicarse."""
+    if e.get('estado', 'programado') not in ESTADOS or not isinstance(e.get('inicio'), str):
+        raise ValueError('Cita a mano con estado o inicio inválido: ' + str(e['id']))
+    if 'equipos' in e:
+        if not isinstance(e['equipos'], list) or len(e['equipos']) != 2:
+            raise ValueError('Partido a mano sin dos equipos: ' + str(e['id']))
+        for nombre in (*e['equipos'], e.get('ronda')):
+            deporte.literal(nombre, 'equipo o ronda en ' + str(e['id']))
+        tiempos.instante(e['inicio'])
+    else:
+        deporte.literal(e.get('nombre'), 'nombre en ' + str(e['id']))
+        if len(e['inicio']) != 10:
+            raise ValueError('Cita a mano de un día con hora: ' + str(e['id']))
+        date.fromisoformat(e['inicio'])
 
 
 def validar(pagina, proveedor, temporada=None):
@@ -21,6 +53,8 @@ def validar(pagina, proveedor, temporada=None):
     if pagina.get('competicion') != proveedor or str(pagina.get('year')) != year:
         raise ValueError('Citas a mano de otra competición o edición')
     eventos = list(deporte.unicos(deporte.filas(pagina, 'eventos', 100), 'id'))
+    for e in eventos:
+        _comprobar(e)
     if not eventos or any(not e['inicio'].startswith(year) for e in eventos):
         raise ValueError('Citas a mano vacías o fuera de su año')
     return year, eventos
@@ -28,9 +62,10 @@ def validar(pagina, proveedor, temporada=None):
 
 def recoger(temporada, proveedor):
     year = deporte.temporada(temporada)
-    if year not in DATOS[proveedor]:
+    altas = cargar()[proveedor]
+    if year not in altas:
         raise ValueError('Edición sin dar de alta en a_mano.json')
-    datos = DATOS[proveedor][year]
+    datos = altas[year]
     pagina = {**datos, 'competicion': proveedor, 'year': year}
     validar(pagina, proveedor, year)
     return pagina, datos['url']
@@ -39,7 +74,7 @@ def recoger(temporada, proveedor):
 def describir(pagina, url=None, *, proveedor):
     year, eventos = validar(pagina, proveedor)
     dias = [e['inicio'][:10] for e in eventos]
-    completo = not any(PENDIENTE in e.get('equipos', ()) for e in eventos)
+    completo = not any(PENDIENTE in e.get('equipos', ()) and e.get('estado') != 'cancelado' for e in eventos)
     return {'referencia': year, 'seleccion': {'year': year}, 'etiqueta': year,
         'inicio': min(dias), 'fin': max(dias),
         'evidencia': {'url': url or pagina['url'], 'campos': ['eventos.id', 'eventos.inicio'], 'revisado': pagina['revisado']},
@@ -55,7 +90,7 @@ def importar(anterior, pagina, observado, url=None, temporada=None, *, proveedor
     for e in eventos:
         sitio = {'name': e.get('recinto'), 'city': e.get('municipio'), 'country': e.get('pais')}
         zona = 'Europe/Madrid' if len(e['inicio']) > 10 else None
-        comun = {'padre': edicion, 'estado': 'programado', 'sitio': sitio, 'url': pagina['url']}
+        comun = {'padre': edicion, 'estado': e.get('estado', 'programado'), 'sitio': sitio, 'url': pagina['url']}
         identidad = year + '/' + e['id']
         if 'equipos' in e:
             equipos = [{'papel': papel, 'nombre': n} for papel, n in zip(('local', 'visitante'), e['equipos'], strict=True)]

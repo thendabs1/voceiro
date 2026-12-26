@@ -85,7 +85,7 @@ def recoger(proveedor, *, temporada=None, fecha=None, inicio=None, fin=None, jor
 def ediciones(proveedor):
     """Años dados de alta a mano, o None si el proveedor los descubre solo."""
     if OFICIALES.get(proveedor) == 'a_mano':
-        return set(_oficial(proveedor).DATOS[proveedor])
+        return _oficial(proveedor).ediciones(proveedor)
     if OFICIALES.get(proveedor) == 'oficial_fiba':
         return set(_oficial(proveedor).EDICIONES[proveedor]) if proveedor in _oficial(proveedor).EDICIONES else None
     return set(_oficial(proveedor).EDICIONES) if proveedor == 'ihf' else None
