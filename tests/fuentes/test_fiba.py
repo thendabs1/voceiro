@@ -58,6 +58,9 @@ class Citas(unittest.TestCase):
             teamA={'organisationId': 138, 'shortName': 'Spain'}, teamB={'organisationId': 22, 'shortName': 'Belgium'}))
         # En UTC son las 21:00 del día anterior.
         self.assertEqual([p['inicio'] for p in datos['partidos']], ['2027-06-16', '2027-06-27'])
+        # También al empezar la edición: las 00:30 en Atenas son la víspera en UTC.
+        datos = con(BCL, lambda j: j.update(ianaTimeZone='Europe/Athens', gameDateTimeUTC='2027-01-05T22:30:00'))
+        self.assertEqual(proveedores.describir(BCL, datos)['inicio'], '2027-01-06')
         datos = con(MUNDIAL, lambda j: j.update(gameDateTime='0001-01-01T00:00:00', statusCode='INIT'))
         e = tarjetas(datos, MUNDIAL)['Portugal — España']['programacion']['valor']
         self.assertEqual((e['cuando']['inicio']['precision'], e['programacion']), ('desconocida', 'desconocido'))

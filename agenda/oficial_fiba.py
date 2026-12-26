@@ -161,7 +161,7 @@ def describir(pagina, url=None, *, proveedor):
     # Las rondas se añaden según se deciden: acaba cuando FIBA cierra el torneo.
     acabada = pagina['cerrada'] and all(p['jugado'] for p in partidos)
     return {'referencia': year, 'seleccion': {'year': year}, 'etiqueta': _etiqueta(proveedor, year),
-        'inicio': min((p['inicio'][:10] for p in partidos if p['inicio']), default=None),
+        'inicio': min((dia for p in partidos if (dia := _cuando(p)['inicio']['fecha'])), default=None),
         'fin': pagina['fin'] if acabada else None,
         'evidencia': {'url': url or _url(proveedor, year), 'campos': ['games.gameId', 'games.gameDateTimeUTC', 'competition.status']},
         'seleccion_valida': True, 'fin_confirmado': acabada, 'cobertura_completa': acabada,
