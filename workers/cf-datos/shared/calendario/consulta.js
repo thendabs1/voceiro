@@ -60,6 +60,7 @@ export const AMBITOS = {
   'nations-league': { codigo: 'nations-league', nombre: 'Nations League' },
   'mundial-femenino': { codigo: 'mundial-femenino', nombre: 'Mundial femenino' },
   'europeo-sub21': { codigo: 'europeo-sub21', nombre: 'Europeo sub-21' },
+  'mundial-balonmano': { codigo: 'mundial-balonmano', nombre: 'Mundial de balonmano' },
   nba: { codigo: 'nba', nombre: 'NBA' },
   wnba: { codigo: 'wnba', nombre: 'WNBA' },
   'feb-endesa': { codigo: 'feb-endesa', nombre: 'Liga Femenina Endesa' },
