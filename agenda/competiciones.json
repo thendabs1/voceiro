@@ -62,6 +62,11 @@
     "calendario": { "fuente": "ocblacktop-wrc", "cadencia": "gran-premio" },
     "consultas": {}
   },
+  "dakar": {
+    "nombre": "Dakar", "siglas": "DAK", "deporte": "motor",
+    "calendario": { "fuente": "dakar", "cadencia": "calendario" },
+    "consultas": {}
+  },
   "primera": {
     "nombre": "LaLiga", "siglas": "1ª", "deporte": "futbol",
     "espn": "soccer/esp.1",
@@ -101,6 +106,11 @@
     "espn": "soccer/uefa.champions", "torneo": true,
     "calendario": { "fuente": "espn-champions", "cadencia": "calendario", "horizonte": 28 },
     "consultas": { "resultados": "espn", "partido": "espn", "clasificacion": "espn" }
+  },
+  "supercopa-femenina": {
+    "nombre": "Supercopa de España femenina", "corto": "Supercopa fem.", "siglas": "SCF", "deporte": "futbol",
+    "calendario": { "fuente": "supercopa-femenina", "cadencia": "calendario" },
+    "consultas": {}
   },
   "supercopa": {
     "nombre": "Supercopa de España", "corto": "Supercopa", "siglas": "SC", "deporte": "futbol",

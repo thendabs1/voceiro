@@ -14,8 +14,9 @@ OFICIALES = {'formula1': 'oficial_f1', 'wta': 'oficial_wta',
              'euroliga': 'oficial_baloncesto', 'eurocup': 'oficial_baloncesto', 'acb': 'oficial_baloncesto',
              'copa-acb': 'oficial_baloncesto',
              # No es oficial, pero se recoge igual: una temporada por petición.
-             'fotmob-primera-federacion': 'fotmob', 'fotmob-segunda-federacion': 'fotmob'}
-POR_LIGA = ('oficial_fia', 'oficial_baloncesto', 'fotmob')  # Un adaptador, varias ligas.
+             'fotmob-primera-federacion': 'fotmob', 'fotmob-segunda-federacion': 'fotmob',
+             'dakar': 'a_mano', 'supercopa-femenina': 'a_mano'}
+POR_LIGA = ('oficial_fia', 'oficial_baloncesto', 'fotmob', 'a_mano')  # Un adaptador, varias ligas.
 
 
 def principal(coleccion):
@@ -81,6 +82,8 @@ def recoger(proveedor, *, temporada=None, fecha=None, inicio=None, fin=None, jor
 
 def ediciones(proveedor):
     """Años dados de alta a mano, o None si el proveedor los descubre solo."""
+    if OFICIALES.get(proveedor) == 'a_mano':
+        return set(_oficial(proveedor).DATOS[proveedor])
     return set(_oficial(proveedor).EDICIONES) if proveedor == 'ihf' else None
 
 
