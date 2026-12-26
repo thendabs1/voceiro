@@ -1,6 +1,6 @@
 // Selección estructurada compartida por el feed, la agenda y sus tres vistas.
-import { tokenizeQuery, normalize } from '../parser.js?v=e171d1bbbc';
-import { compilarTexto, coincide, palabrasDe, textoVacio } from '../busqueda/texto.js?v=e171d1bbbc';
+import { tokenizeQuery, normalize } from '../parser.js?v=434b4061c8';
+import { compilarTexto, coincide, palabrasDe, textoVacio } from '../busqueda/texto.js?v=434b4061c8';
 
 // Modalidad común de atletismo: códigos de shared/calendario/atletismo-modalidades.json
 // (una prueba lo comprueba). Los calcula la publicación; aquí solo se filtra.
@@ -51,8 +51,20 @@ export const AMBITOS = {
   'liga-f': { codigo: 'liga-f', nombre: 'Liga F' },
   'copa-del-rey': { codigo: 'copa-del-rey', nombre: 'Copa del Rey' },
   champions: { codigo: 'champions', nombre: 'Champions' },
+  supercopa: { codigo: 'supercopa', nombre: 'Supercopa de España' },
+  'copa-de-la-reina': { codigo: 'copa-de-la-reina', nombre: 'Copa de la Reina' },
+  'europa-league': { codigo: 'europa-league', nombre: 'Europa League' },
+  'conference-league': { codigo: 'conference-league', nombre: 'Conference League' },
+  'champions-femenina': { codigo: 'champions-femenina', nombre: 'Champions femenina' },
+  'nations-league': { codigo: 'nations-league', nombre: 'Nations League' },
+  'mundial-femenino': { codigo: 'mundial-femenino', nombre: 'Mundial femenino' },
+  'europeo-sub21': { codigo: 'europeo-sub21', nombre: 'Europeo sub-21' },
+  'mundial-balonmano': { codigo: 'mundial-balonmano', nombre: 'Mundial de balonmano' },
   nba: { codigo: 'nba', nombre: 'NBA' },
   wnba: { codigo: 'wnba', nombre: 'WNBA' },
+  acb: { codigo: 'acb', nombre: 'ACB' },
+  euroliga: { codigo: 'euroliga', nombre: 'Euroliga' },
+  eurocup: { codigo: 'eurocup', nombre: 'Eurocup' },
   'feb-endesa': { codigo: 'feb-endesa', nombre: 'Liga Femenina Endesa' },
   'feb-primera': { codigo: 'feb-primera', nombre: 'Primera FEB' },
   'feb-challenge': { codigo: 'feb-challenge', nombre: 'Liga Femenina Challenge' },

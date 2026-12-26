@@ -11,8 +11,8 @@
 // Ojo: las claves de leídas/vistas siguen usando normalizeUrlForMatch de la
 // plantilla; urlCanonica es solo para deduplicar y no las sustituye.
 
-import { palabrasDe } from './texto.js?v=e171d1bbbc';
-import { limpiarDominio } from './filtros.js?v=e171d1bbbc';
+import { palabrasDe } from './texto.js?v=434b4061c8';
+import { limpiarDominio } from './filtros.js?v=434b4061c8';
 
 // Unión de las listas del front (normalizeUrlForMatch) y del recolector (_QUERY_RUIDO).
 const PARAMS_RASTREO = new Set([

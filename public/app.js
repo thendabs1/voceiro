@@ -12,38 +12,38 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=e171d1bbbc';
+} from './parser.js?v=434b4061c8';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=e171d1bbbc';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=e171d1bbbc';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=e171d1bbbc';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=e171d1bbbc';
-import { comparador } from './busqueda/orden.js?v=e171d1bbbc';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=434b4061c8';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=434b4061c8';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=434b4061c8';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=434b4061c8';
+import { comparador } from './busqueda/orden.js?v=434b4061c8';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=e171d1bbbc';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=e171d1bbbc';
+} from './sync/fusion.js?v=434b4061c8';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=434b4061c8';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=e171d1bbbc';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=e171d1bbbc';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=434b4061c8';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=434b4061c8';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=e171d1bbbc';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=434b4061c8';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=e171d1bbbc';
+} from './tiempo/avisos.js?v=434b4061c8';
 
-import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=e171d1bbbc';
+import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=434b4061c8';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, destinoResultados } from './consultas/registro.js?v=e171d1bbbc';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=e171d1bbbc';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=e171d1bbbc';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=e171d1bbbc';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, destinoResultados } from './consultas/registro.js?v=434b4061c8';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=434b4061c8';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=434b4061c8';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=434b4061c8';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=e171d1bbbc';
+import { ADMINISTRACION } from './territorios/administracion.js?v=434b4061c8';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1994,7 +1994,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=e171d1bbbc');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=434b4061c8');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -3796,9 +3796,10 @@ const CAL_VENTANA_DIAS = 42;   // tope de la API por consulta
 const CAL_PREF_KEY = 'voceiro-calendario-preferencias-v1';
 const CAL_PASOS = ['sitio', 'intereses', 'competiciones', 'resumen'];
 // Deportes por deporte y sus competiciones (SofaScore): dos toques hasta una liga.
-const CAL_DEPORTES = { futbol: ['primera', 'segunda', 'liga-f', 'champions', 'copa-del-rey'], baloncesto: ['nba', 'wnba', 'feb-endesa', 'feb-primera', 'feb-challenge'],
+const CAL_DEPORTES = { futbol: ['primera', 'segunda', 'liga-f', 'champions', 'copa-del-rey', 'europa-league', 'conference-league', 'champions-femenina', 'copa-de-la-reina', 'supercopa'],
+  selecciones: ['nations-league', 'mundial-femenino', 'europeo-sub21', 'mundial-balonmano'], baloncesto: ['nba', 'wnba', 'acb', 'euroliga', 'eurocup', 'feb-endesa', 'feb-primera', 'feb-challenge'],
   motor: ['f1', 'f2', 'f3', 'motogp', 'moto2', 'moto3', 'wrc'], tenis: ['atp', 'wta'], atletismo: ['atletismo-rfea', 'atletismo-fga', 'atletismo-fca'] };
-const CAL_NOMBRES_DEPORTE = { futbol: 'calFutbol', baloncesto: 'calBaloncesto', motor: 'calMotor', tenis: 'calTenis', atletismo: 'calAtletismo' };
+const CAL_NOMBRES_DEPORTE = { futbol: 'calFutbol', selecciones: 'calSelecciones', baloncesto: 'calBaloncesto', motor: 'calMotor', tenis: 'calTenis', atletismo: 'calAtletismo' };
 const CAL_COMPETICIONES = Object.values(CAL_DEPORTES).flat();
 // Cada competición lleva el color de su deporte (--dep-*); lo demás, el de su categoría.
 const CAL_DEPORTE_DE = Object.fromEntries(Object.entries(CAL_DEPORTES).flatMap(([k, cs]) => cs.map(c => [c, k])));
@@ -3806,8 +3807,9 @@ const calDeporte = e => (e.competiciones || []).map(c => CAL_DEPORTE_DE[c]).find
 const calColor = e => calDeporte(e) ? 'cal-dep cal-dep-' + calDeporte(e) : 'cal-cat-' + calCategoria(e.categoria);
 // Marcas del mes por competición, en orden de prioridad; la WTA está casi
 // todos los días y va al final para no tapar al resto.
-const CAL_MARCAS = { f1: 'F1', f2: 'F2', f3: 'F3', motogp: 'MGP', moto2: 'M2', moto3: 'M3', wrc: 'WRC', primera: '1ª', segunda: '2ª', 'liga-f': 'LF', champions: 'UCL', 'copa-del-rey': 'Copa', nba: 'NBA', atp: 'ATP',
-  'feb-endesa': 'LFE', 'feb-primera': 'FEB', 'feb-challenge': 'LFC', wnba: 'WNBA', wta: 'WTA',
+const CAL_MARCAS = { f1: 'F1', f2: 'F2', f3: 'F3', motogp: 'MGP', moto2: 'M2', moto3: 'M3', wrc: 'WRC', primera: '1ª', segunda: '2ª', 'liga-f': 'LF', champions: 'UCL', 'copa-del-rey': 'Copa',
+  'nations-league': 'NL', 'mundial-femenino': 'MunF', 'europeo-sub21': 'S21', 'mundial-balonmano': 'MBM', 'europa-league': 'UEL', 'conference-league': 'UECL', 'champions-femenina': 'UCLF', 'copa-de-la-reina': 'CR', supercopa: 'SC', nba: 'NBA', atp: 'ATP',
+  acb: 'ACB', euroliga: 'EL', eurocup: 'EC', 'feb-endesa': 'LFE', 'feb-primera': 'FEB', 'feb-challenge': 'LFC', wnba: 'WNBA', wta: 'WTA',
   'atletismo-rfea': 'RFEA', 'atletismo-fga': 'FGA', 'atletismo-fca': 'FCA' };
 // Atletismo no tiene temporadas: cada federación se recoge hasta el fin de su ventana.
 const CAL_FUENTE_ATLETISMO = { 'atletismo-rfea': 'rfea', 'atletismo-fga': 'fga', 'atletismo-fca': 'fca' };
@@ -5694,7 +5696,10 @@ const CONSULTA_MIN_LETRAS = 3;
 const CONSULTA_CACHE_MAX = 30;
 const CONSULTA_IDIOMAS = ['es', 'gl', 'ca', 'eu', 'en'];
 const CONSULTA_DEPORTES = { primera: 'LaLiga', segunda: 'Segunda', 'copa-del-rey': 'Copa del Rey', champions: 'Champions',
-  'liga-f': 'Liga F', nba: 'NBA', wnba: 'WNBA', 'feb-endesa': 'LF Endesa', 'feb-challenge': 'LF Challenge',
+  'europa-league': 'Europa League', 'conference-league': 'Conference', 'champions-femenina': 'Champions fem.',
+  'copa-de-la-reina': 'Copa de la Reina', supercopa: 'Supercopa',
+  'nations-league': 'Nations League', 'mundial-femenino': 'Mundial femenino', 'europeo-sub21': 'Europeo sub-21',
+  'liga-f': 'Liga F', nba: 'NBA', wnba: 'WNBA', acb: 'ACB', eurocup: 'Eurocup', 'feb-endesa': 'LF Endesa', 'feb-challenge': 'LF Challenge',
   f1: 'F1', atp: 'ATP', wta: 'WTA', motogp: 'MotoGP', moto2: 'Moto2', moto3: 'Moto3' };
 const VISTAS_CONSULTA = {};
 const nombreDeporteConsulta = codigo => codigo === 'euroliga' ? t('conEuroliga') : CONSULTA_DEPORTES[codigo] || codigo;
@@ -5726,10 +5731,10 @@ const nombreConsulta = tipo => t('con' + tipo[0].toUpperCase() + tipo.slice(1));
 // Singular y plural: «clave1» para uno. vars, otras variables del texto.
 const tn = (clave, n, vars) => t(n === 1 ? clave + '1' : clave, { ...vars, n });
 const esDeporteConsulta = tipo => ['clasificacion', 'resultados', 'partido', 'deportes'].includes(tipo);
-const codigoDeporte = (tipo, codigo) => tipo === 'resultados' && codigo === 'euroliga' || admiteConsultaESPN(tipo, codigo) || admiteConsultaMotor(tipo, codigo);
-const idResultadosConsulta = id => id === 'euroliga:resultados' || id.startsWith('espn:resultados/') || idResultadosMotorValido(id);
+const codigoDeporte = (tipo, codigo) => admiteConsultaBaloncesto(tipo, codigo) || admiteConsultaESPN(tipo, codigo) || admiteConsultaMotor(tipo, codigo);
+const idResultadosConsulta = id => leerIdBaloncesto(id)?.lista || id.startsWith('espn:resultados/') || idResultadosMotorValido(id);
 const idPartidoConsultaValido = id => {
-  if (/^euroliga:partido\/E\d{4}\/[1-9]\d{0,3}$/.test(id || '')) return true;
+  if (leerIdBaloncesto(id)?.partido) return true;
   const partes = /^espn:partido\/([a-z0-9-]+)\/[1-9]\d{0,11}$/.exec(id || '');
   return (!!partes && !['atp', 'wta'].includes(partes[1]) && codigoDeporte('partido', partes[1]))
     || Object.values(VISTAS_CONSULTA).some(v => v.idValido?.(id));
@@ -5783,7 +5788,7 @@ function activarConsulta(c){
     }
     if (codigoDeporte(c.tipo, codigo)){
       if (c.tipo === 'partido') cargarCandidatos({ ...c, texto: codigo });
-      else abrirFichaConsulta(codigo === 'euroliga' ? 'euroliga:resultados' : `espn:${c.tipo}/${codigo}`, { fecha });
+      else abrirFichaConsulta(BALONCESTO.has(codigo) ? `${codigo}:resultados` : `espn:${c.tipo}/${codigo}`, { fecha });
       return;
     }
     PUNTUAL.estado = 'ayuda';
@@ -6435,7 +6440,7 @@ const FICHAS_CONSULTA = {
    competición y las sugerencias. Cada enlace escribe su orden en la barra.
    ═══════════════════════════════════════════════════════════════ */
 // El orden de los bloques equilibra las tres columnas de la vista general.
-const DEPORTES_ORDEN = ['futbol', 'tenis', 'baloncesto', 'motor', 'atletismo'];
+const DEPORTES_ORDEN = ['futbol', 'selecciones', 'tenis', 'baloncesto', 'motor', 'atletismo'];
 const DEPORTES_ACCIONES = [['resultados', 'conResultados'], ['calendario', 'calTitulo'], ['clasificacion', 'conClasificacion']];
 const DEPORTES_DISP = { circuitos: null, cargando: false };
 
@@ -6462,13 +6467,7 @@ function conservandoFoco(pintar){
   if (orden) document.querySelector(`[data-orden="${orden}"]`)?.focus({ preventScroll: true });
 }
 
-// Euroliga tiene resultados y no calendario: por eso no es una capa de CAL_DEPORTES.
-function competicionesDeporte(k){
-  const cs = CAL_DEPORTES[k] || [];
-  if (k !== 'baloncesto') return cs;
-  const i = cs.indexOf('wnba') + 1;
-  return [...cs.slice(0, i), 'euroliga', ...cs.slice(i)];
-}
+const competicionesDeporte = k => CAL_DEPORTES[k] || [];
 const nombreCompeticionCorto = c => c === 'euroliga' ? t('conEuroliga') : CONSULTA_DEPORTES[c] || calNombreCompeticion(c);
 
 // Solo lo que existe: capacidades de shared/consultas/registro.js y citas publicadas.
@@ -7261,7 +7260,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=e171d1bbbc')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=434b4061c8')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
