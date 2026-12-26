@@ -2,6 +2,8 @@
 
 from datetime import date, timedelta
 
+from .competiciones import TEMPORADAS
+
 
 MARGEN_HORAS = 3
 CERCA_DIAS = 7
@@ -13,21 +15,7 @@ PERFILES = {
     'calendario': {'base': 72, 'cerca': 24, 'competicion': 24},
     'gran-premio': {'base': 72, 'cerca': 24, 'competicion': 6},
 }
-COLECCIONES = {
-    'atp': 'calendario', 'wta': 'calendario',
-    'primera': 'calendario', 'segunda': 'calendario',
-    'liga-f': 'calendario',
-    'copa-del-rey': 'calendario', 'champions': 'calendario',
-    'supercopa': 'calendario', 'copa-de-la-reina': 'calendario', 'europa-league': 'calendario',
-    'conference-league': 'calendario', 'champions-femenina': 'calendario',
-    'nations-league': 'calendario', 'mundial-femenino': 'calendario', 'europeo-sub21': 'calendario',
-    'mundial-balonmano': 'calendario',
-    'nba': 'calendario', 'wnba': 'calendario',
-    'euroliga': 'calendario', 'eurocup': 'calendario', 'acb': 'calendario',
-    'feb-endesa': 'calendario', 'feb-primera': 'calendario', 'feb-challenge': 'calendario',
-    'f1': 'gran-premio', 'f2': 'gran-premio', 'f3': 'gran-premio',
-    'motogp': 'gran-premio', 'moto2': 'gran-premio', 'moto3': 'gran-premio', 'wrc': 'gran-premio',
-}
+COLECCIONES = {c: x['cadencia'] for c, x in TEMPORADAS.items()}
 RELOJES = dict.fromkeys((
     'cultura-galicia', 'madrid', 'kulturklik', 'zaragoza', 'cyl',
     'atletismo-fga', 'atletismo-fca', 'atletismo-rfea', 'atletismo-wa', 'publicacion',

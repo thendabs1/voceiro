@@ -15,6 +15,7 @@ const fail = (m) => { console.error(`  ✗ ${m}`); errores++; };
 
 const shared = readFileSync(resolve(ROOT, 'shared/parser.js'), 'utf-8');
 const registro = readFileSync(resolve(ROOT, 'shared/consultas/registro.js'), 'utf-8');
+const competiciones = readFileSync(resolve(ROOT, 'shared/consultas/competiciones.js'), 'utf-8');
 console.log(`shared/parser.js: ${shared.length} bytes\n`);
 
 // ── 1) Copias byte-idénticas ──
@@ -32,15 +33,17 @@ for (const rel of [
   }
 }
 
-for (const rel of ['public/consultas/registro.js', 'workers/deno-buscar/src/shared/consultas/registro.js']) {
+for (const [nombre, origen] of [['registro.js', registro], ['competiciones.js', competiciones]])
+for (const rel of [`public/consultas/${nombre}`, `workers/deno-buscar/src/shared/consultas/${nombre}`]) {
   try {
-    if (readFileSync(resolve(ROOT, rel), 'utf-8') === registro) ok(rel);
-    else fail(`${rel} DIFIERE del registro`);
+    if (readFileSync(resolve(ROOT, rel), 'utf-8') === origen) ok(rel);
+    else fail(`${rel} DIFIERE de shared/consultas/${nombre}`);
   } catch (e) { fail(`${rel} no existe (${e.message})`); }
 }
 
 // ── 2) parser-source.js: reconstruir el esperado y comparar ──
-const escaped = shared.replace("import { PREFIJOS_CONSULTAS } from './consultas/registro.js';", registro.replaceAll('export const ', 'const '))
+const escaped = shared.replace("import { PREFIJOS_CONSULTAS } from './consultas/registro.js';", registro
+  .replace("import { COMPETICIONES } from './competiciones.js';", () => competiciones).replaceAll('export const ', 'const '))
   .replace(/\\/g, '\\\\')
   .replace(/`/g, '\\`')
   .replace(/\$\{/g, '\\${');

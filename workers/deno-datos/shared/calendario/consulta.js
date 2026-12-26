@@ -1,6 +1,7 @@
 // Generado desde shared/calendario/consulta.js por scripts/sync-workers.mjs. No editar.
 // Selección estructurada compartida por el feed, la agenda y sus tres vistas.
 import { tokenizeQuery, normalize } from '../parser.js';
+import { COMPETICIONES } from '../consultas/competiciones.js';
 import { compilarTexto, coincide, palabrasDe, textoVacio } from '../busqueda/texto.js';
 
 // Modalidad común de atletismo: códigos de shared/calendario/atletismo-modalidades.json
@@ -14,14 +15,14 @@ export const TITULAR_ATLETISMO = /^(rfea|fga|fca|wa):(propio|reflejo|desconocido
 // Prefijos del buscador. Todos seleccionan agenda; solo las competiciones, cuyo
 // nombre propio no es ambiguo, suman noticias por su titular (las noticias no se
 // clasifican). El texto sin prefijo no pasa por la agenda.
+const competiciones = atletismo => Object.fromEntries(Object.entries(COMPETICIONES)
+  .filter(([, x]) => (x.deporte === 'atletismo') === atletismo).map(([codigo, { nombre }]) => [codigo, { codigo, nombre }]));
 export const AMBITOS = {
   tenis: { tema: 'tenis' },
   baloncesto: { tema: 'baloncesto' },
   automovilismo: { tema: 'automovilismo' },
   atletismo: { tema: 'atletismo' },
-  'atletismo-rfea': { codigo: 'atletismo-rfea', nombre: 'RFEA' },
-  'atletismo-fga': { codigo: 'atletismo-fga', nombre: 'Galicia · FGA' },
-  'atletismo-fca': { codigo: 'atletismo-fca', nombre: 'Cataluña · FCA' },
+  ...competiciones(true),
   cultura: { tema: 'cultura' },
   teatro: { tema: 'teatro' },
   musica: { tema: 'musica' },
@@ -38,37 +39,7 @@ export const AMBITOS = {
   tecnologia: { tema: 'tecnologia' },
   // Solo para deporte:deportes; deportes: abre la vista general.
   deportes: { tema: 'deportes' },
-  atp: { codigo: 'atp', nombre: 'ATP' },
-  wta: { codigo: 'wta', nombre: 'WTA' },
-  f1: { codigo: 'f1', nombre: 'F1' },
-  f2: { codigo: 'f2', nombre: 'F2' },
-  f3: { codigo: 'f3', nombre: 'F3' },
-  motogp: { codigo: 'motogp', nombre: 'MotoGP' },
-  moto2: { codigo: 'moto2', nombre: 'Moto2' },
-  moto3: { codigo: 'moto3', nombre: 'Moto3' },
-  wrc: { codigo: 'wrc', nombre: 'WRC' },
-  primera: { codigo: 'primera', nombre: 'LaLiga' },
-  segunda: { codigo: 'segunda', nombre: 'Segunda División' },
-  'liga-f': { codigo: 'liga-f', nombre: 'Liga F' },
-  'copa-del-rey': { codigo: 'copa-del-rey', nombre: 'Copa del Rey' },
-  champions: { codigo: 'champions', nombre: 'Champions' },
-  supercopa: { codigo: 'supercopa', nombre: 'Supercopa de España' },
-  'copa-de-la-reina': { codigo: 'copa-de-la-reina', nombre: 'Copa de la Reina' },
-  'europa-league': { codigo: 'europa-league', nombre: 'Europa League' },
-  'conference-league': { codigo: 'conference-league', nombre: 'Conference League' },
-  'champions-femenina': { codigo: 'champions-femenina', nombre: 'Champions femenina' },
-  'nations-league': { codigo: 'nations-league', nombre: 'Nations League' },
-  'mundial-femenino': { codigo: 'mundial-femenino', nombre: 'Mundial femenino' },
-  'europeo-sub21': { codigo: 'europeo-sub21', nombre: 'Europeo sub-21' },
-  'mundial-balonmano': { codigo: 'mundial-balonmano', nombre: 'Mundial de balonmano' },
-  nba: { codigo: 'nba', nombre: 'NBA' },
-  wnba: { codigo: 'wnba', nombre: 'WNBA' },
-  acb: { codigo: 'acb', nombre: 'ACB' },
-  euroliga: { codigo: 'euroliga', nombre: 'Euroliga' },
-  eurocup: { codigo: 'eurocup', nombre: 'Eurocup' },
-  'feb-endesa': { codigo: 'feb-endesa', nombre: 'Liga Femenina Endesa' },
-  'feb-primera': { codigo: 'feb-primera', nombre: 'Primera FEB' },
-  'feb-challenge': { codigo: 'feb-challenge', nombre: 'Liga Femenina Challenge' },
+  ...competiciones(false),
 };
 // Atajos de fecha, en cualquier idioma: `hoy:`, `f1:hoy` o `hoy:f1`. Sin dos puntos
 // siguen siendo palabras de búsqueda. `f1: hoy` es el prefijo más la palabra.

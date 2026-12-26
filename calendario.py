@@ -44,7 +44,7 @@ def operar_nucleo(args):
         with operacion.abrir(db=args.db, turso=args.turso) as repo:
             for fuente in dict.fromkeys(args.recoger_deporte):
                 if fuente == 'feb':
-                    fuente = {'4': 'feb-endesa', '1': 'feb-primera', '67': 'feb-challenge'}[args.competicion_feb]
+                    fuente = feb.CODIGOS[args.competicion_feb]
                     year = args.temporada_feb
                 else:
                     year = args.temporada_deporte
@@ -159,7 +159,7 @@ def main(argv=None):
     ap.add_argument('--fecha-deporte', help='Día explícito YYYY-MM-DD para las recogidas ESPN')
     ap.add_argument('--temporada-deporte', help='Año explícito para FEB, MotoGP y WRC')
     ap.add_argument('--temporada-feb', help='Año inicial explícito de la temporada FEB')
-    ap.add_argument('--competicion-feb', choices=('4', '1', '67'), default='4',
+    ap.add_argument('--competicion-feb', choices=tuple(deportes.feb.CODIGOS), default='4',
                     help='Competición FEB contrastada: 4 LF Endesa, 1 Primera FEB, 67 LF Challenge')
     ap.add_argument('--anterior', help='Calendario anterior: conserva IDs e historial de recogida')
     ap.add_argument('--entrada', action='append', help='Página JSON guardada de Galicia (repetible, sin red)')

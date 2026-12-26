@@ -7,22 +7,12 @@ from urllib.parse import urlencode, urlparse
 from zoneinfo import ZoneInfo
 
 from . import deporte, recogida, tiempos
+from .competiciones import COMPETICIONES
 
 
 BASE = 'https://site.api.espn.com/apis/site/v2/sports/'
-COLECCIONES = {
-    'espn-atp': ('tennis', 'atp'), 'espn-wta': ('tennis', 'wta'),
-    'espn-primera': ('soccer', 'esp.1'), 'espn-segunda': ('soccer', 'esp.2'),
-    'espn-copa-del-rey': ('soccer', 'esp.copa_del_rey'), 'espn-champions': ('soccer', 'uefa.champions'),
-    'espn-liga-f': ('soccer', 'esp.w.1'),
-    'espn-supercopa': ('soccer', 'esp.super_cup'), 'espn-copa-de-la-reina': ('soccer', 'esp.copa_de_la_reina'),
-    'espn-europa-league': ('soccer', 'uefa.europa'), 'espn-conference-league': ('soccer', 'uefa.europa.conf'),
-    'espn-champions-femenina': ('soccer', 'uefa.wchampions'),
-    'espn-nations-league': ('soccer', 'uefa.nations'), 'espn-mundial-femenino': ('soccer', 'fifa.wwc'),
-    'espn-europeo-sub21': ('soccer', 'uefa.euro_u21'),
-    'espn-nba': ('basketball', 'nba'), 'espn-wnba': ('basketball', 'wnba'),
-    'espn-f1': ('racing', 'f1'),
-}
+EN_ESPN = {c: x for c, x in COMPETICIONES.items() if 'espn' in x}
+COLECCIONES = {'espn-' + c: tuple(x['espn'].split('/')) for c, x in EN_ESPN.items()}
 # Un mes por petición. La NBA sigue por días: su mes pesa 3,1 MB y recogida.MAX_BYTES
 # son 4. ESPN rechaza los rangos de fechas (400).
 POR_MESES = {c for c, (d, _) in COLECCIONES.items() if d == 'soccer'} | {'espn-wnba'}
@@ -30,11 +20,7 @@ POR_MESES = {c for c, (d, _) in COLECCIONES.items() if d == 'soccer'} | {'espn-w
 ZONA_DIA = ZoneInfo('America/New_York')
 # Torneos por rondas: su código público no es el slug de ESPN. Sin previas de
 # Champions: son otra liga (`uefa.champions_qual`) y quedan fuera del alcance.
-TORNEOS = {'esp.copa_del_rey': 'copa-del-rey', 'uefa.champions': 'champions',
-           'esp.super_cup': 'supercopa', 'esp.copa_de_la_reina': 'copa-de-la-reina',
-           'uefa.europa': 'europa-league', 'uefa.europa.conf': 'conference-league',
-           'uefa.wchampions': 'champions-femenina', 'uefa.nations': 'nations-league',
-           'fifa.wwc': 'mundial-femenino', 'uefa.euro_u21': 'europeo-sub21'}
+TORNEOS = {x['espn'].split('/')[1]: c for c, x in EN_ESPN.items() if x.get('torneo')}
 CODIGOS = {**TORNEOS, 'esp.w.1': 'liga-f'}
 # Días que se amplían los límites de temporada que declara ESPN, donde dejan fuera
 # partidos suyos: la Supercopa «acaba» el 31/1/2027 y se juega del 2 al 6 de febrero;
@@ -42,7 +28,7 @@ CODIGOS = {**TORNEOS, 'esp.w.1': 'liga-f'}
 MARGEN_LIMITES = {'esp.super_cup': 45, 'fifa.wwc': 30}
 # Selecciones: los países, en español. ESPN traduce con lang=es menos estos; el sufijo
 # U21 sobra, lo dice la competición. La misma tabla está en shared/consultas/registro.js.
-SELECCIONES = {'uefa.nations', 'fifa.wwc', 'uefa.euro_u21'}
+SELECCIONES = {x['espn'].split('/')[1] for x in EN_ESPN.values() if x.get('selecciones')}
 PAISES = {'North Macedonia': 'Macedonia del Norte', 'Algeria': 'Argelia', 'Morocco': 'Marruecos',
           'Malawi': 'Malaui', 'Belgium': 'Bélgica', 'Croatia': 'Croacia', 'Czechia': 'Chequia',
           'England': 'Inglaterra', 'France': 'Francia', 'Germany': 'Alemania', 'Greece': 'Grecia',

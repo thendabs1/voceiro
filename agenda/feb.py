@@ -8,11 +8,12 @@ from copy import deepcopy
 from datetime import date, datetime
 
 from . import nucleo, tiempos
+from .competiciones import COMPETICIONES as CATALOGO
 
 
 FUENTE = 'feb'
 # Código de consulta por competición: el nombre de colección del control de temporadas.
-CODIGOS = {'4': 'feb-endesa', '1': 'feb-primera', '67': 'feb-challenge'}
+CODIGOS = {x['feb']['id']: c for c, x in CATALOGO.items() if 'feb' in x}
 FUENTES = {FUENTE: {'nombre': 'Federación Española de Baloncesto',
     'url': 'https://baloncestoenvivo.feb.es/', 'atribucion': 'FEB', 'licencia': None,
     'condiciones': 'Muestra de investigación; recogida sistemática y republicación pendientes',

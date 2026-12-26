@@ -19,6 +19,7 @@ on:
       # ese commit no dispara workflows: se sincronizan aquí antes de desplegar.
       - 'shared/parser.js'
       - 'shared/consultas/registro.js'
+      - 'shared/consultas/competiciones.js'
       - 'scripts/sync-parser.mjs'
       - '.github/workflows/deploy-deno-buscar.yml'
   workflow_dispatch:

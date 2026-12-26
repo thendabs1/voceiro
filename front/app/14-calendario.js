@@ -29,10 +29,11 @@ const calDeporte = e => (e.competiciones || []).map(c => CAL_DEPORTE_DE[c]).find
 const calColor = e => calDeporte(e) ? 'cal-dep cal-dep-' + calDeporte(e) : 'cal-cat-' + calCategoria(e.categoria);
 // Marcas del mes por competición, en orden de prioridad; la WTA está casi
 // todos los días y va al final para no tapar al resto.
-const CAL_MARCAS = { f1: 'F1', f2: 'F2', f3: 'F3', motogp: 'MGP', moto2: 'M2', moto3: 'M3', wrc: 'WRC', primera: '1ª', segunda: '2ª', 'liga-f': 'LF', champions: 'UCL', 'copa-del-rey': 'Copa',
-  'nations-league': 'NL', 'mundial-femenino': 'MunF', 'europeo-sub21': 'S21', 'mundial-balonmano': 'MBM', 'europa-league': 'UEL', 'conference-league': 'UECL', 'champions-femenina': 'UCLF', 'copa-de-la-reina': 'CR', supercopa: 'SC', nba: 'NBA', atp: 'ATP',
-  acb: 'ACB', euroliga: 'EL', eurocup: 'EC', 'feb-endesa': 'LFE', 'feb-primera': 'FEB', 'feb-challenge': 'LFC', wnba: 'WNBA', wta: 'WTA',
-  'atletismo-rfea': 'RFEA', 'atletismo-fga': 'FGA', 'atletismo-fca': 'FCA' };
+const CAL_PRIORIDAD = ['f1', 'f2', 'f3', 'motogp', 'moto2', 'moto3', 'wrc', 'primera', 'segunda', 'liga-f', 'champions', 'copa-del-rey',
+  'nations-league', 'mundial-femenino', 'europeo-sub21', 'mundial-balonmano', 'europa-league', 'conference-league',
+  'champions-femenina', 'copa-de-la-reina', 'supercopa', 'nba', 'atp', 'acb', 'euroliga', 'eurocup', 'feb-endesa',
+  'feb-primera', 'feb-challenge', 'wnba', 'wta', 'atletismo-rfea', 'atletismo-fga', 'atletismo-fca'];
+const CAL_MARCAS = Object.fromEntries(CAL_PRIORIDAD.map(c => [c, COMPETICIONES[c].siglas]));
 // Atletismo no tiene temporadas: cada federación se recoge hasta el fin de su ventana.
 const CAL_FUENTE_ATLETISMO = { 'atletismo-rfea': 'rfea', 'atletismo-fga': 'fga', 'atletismo-fca': 'fca' };
 const CALENDARIO = {

@@ -3,12 +3,12 @@
 from . import blacktop, espn, espn_baloncesto, espn_f1, espn_futbol, espn_tenis, feb, motogp, recogida
 
 
+
+TIPOS_ESPN = {'tennis': 'tenis', 'soccer': 'futbol', 'basketball': 'baloncesto', 'racing': 'f1'}
 COLECCIONES = {
-    'espn-atp': ('tenis', 'atp'), 'espn-wta': ('tenis', 'wta'),
-    **{c: ('futbol', liga) for c, (d, liga) in espn.COLECCIONES.items() if d == 'soccer'},
-    'espn-nba': ('baloncesto', 'nba'), 'espn-wnba': ('baloncesto', 'wnba'),
-    'feb-endesa': ('feb', '4'), 'feb-primera': ('feb', '1'), 'feb-challenge': ('feb', '67'),
-    'espn-f1': ('f1', 'f1'), 'ocblacktop-wrc': ('wrc', None),
+    **{c: (TIPOS_ESPN[d], liga) for c, (d, liga) in espn.COLECCIONES.items()},
+    **{c: ('feb', i) for i, c in feb.CODIGOS.items()},
+    'ocblacktop-wrc': ('wrc', None),
     # Las tres categorías salen del mismo listado anual de MotoGP.
     'motogp': ('motogp', 'motogp'), 'moto2': ('motogp', 'moto2'), 'moto3': ('motogp', 'moto3'),
 }
