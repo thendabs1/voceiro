@@ -74,6 +74,16 @@
     "calendario": { "fuente": "laliga-segunda", "reserva": "espn-segunda", "cadencia": "calendario" },
     "consultas": { "resultados": "espn", "partido": "espn", "clasificacion": "espn" }
   },
+  "primera-federacion": {
+    "nombre": "Primera Federación", "corto": "1ª Federación", "siglas": "1RF", "deporte": "futbol",
+    "calendario": { "fuente": "fotmob-primera-federacion", "cadencia": "calendario" },
+    "consultas": {}
+  },
+  "segunda-federacion": {
+    "nombre": "Segunda Federación", "corto": "2ª Federación", "siglas": "2RF", "deporte": "futbol",
+    "calendario": { "fuente": "fotmob-segunda-federacion", "cadencia": "calendario" },
+    "consultas": {}
+  },
   "liga-f": {
     "nombre": "Liga F", "siglas": "LF", "deporte": "futbol",
     "espn": "soccer/esp.w.1",

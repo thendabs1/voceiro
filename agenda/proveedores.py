@@ -11,7 +11,10 @@ PRINCIPALES = {c: x['fuente'] for c, x in TEMPORADAS.items() if 'reserva' in x}
 OFICIALES = {'formula1': 'oficial_f1', 'wta': 'oficial_wta',
              'laliga-primera': 'oficial_laliga', 'laliga-segunda': 'oficial_laliga',
              'formula2': 'oficial_fia', 'formula3': 'oficial_fia', 'ihf': 'oficial_ihf',
-             'euroliga': 'oficial_baloncesto', 'eurocup': 'oficial_baloncesto', 'acb': 'oficial_baloncesto'}
+             'euroliga': 'oficial_baloncesto', 'eurocup': 'oficial_baloncesto', 'acb': 'oficial_baloncesto',
+             # No es oficial, pero se recoge igual: una temporada por petición.
+             'fotmob-primera-federacion': 'fotmob', 'fotmob-segunda-federacion': 'fotmob'}
+POR_LIGA = ('oficial_fia', 'oficial_baloncesto', 'fotmob')  # Un adaptador, varias ligas.
 
 
 def principal(coleccion):
@@ -47,6 +50,8 @@ def fuente_nucleo(proveedor):
         return 'espn-baloncesto'
     if proveedor.startswith('feb-'):
         return 'feb'
+    if proveedor.startswith('fotmob-'):
+        return 'fotmob'
     return proveedor
 
 
@@ -58,8 +63,7 @@ def _oficial(proveedor):
 def _extra(proveedor):
     if proveedor.startswith('laliga-'):
         return {'competicion': proveedor.removeprefix('laliga-')}
-    # Comparten adaptador (F2 y F3; Euroliga, Eurocup y ACB): cada una es su propia fuente.
-    return {'proveedor': proveedor} if OFICIALES[proveedor] in ('oficial_fia', 'oficial_baloncesto') else {}
+    return {'proveedor': proveedor} if OFICIALES[proveedor] in POR_LIGA else {}
 
 
 def recoger(proveedor, *, temporada=None, fecha=None, inicio=None, fin=None, jornadas=()):
@@ -81,7 +85,7 @@ def ediciones(proveedor):
 
 def primer_ano(proveedor, hoy):
     """La temporada más antigua que se busca: una liga de otoño sigue abierta hasta junio."""
-    return hoy.year - (OFICIALES.get(proveedor) == 'oficial_baloncesto' and hoy.month < 7)
+    return hoy.year - (OFICIALES.get(proveedor) in ('oficial_baloncesto', 'fotmob') and hoy.month < 7)
 
 
 def limitado_a_ventana(proveedor, recurso):
