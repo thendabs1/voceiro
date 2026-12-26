@@ -164,7 +164,9 @@ def exitosa(t, ahora, alcance, incidencias=(), citas=()):
                  proxima_revision=despues(ahora, hours=r['politica']['revision_cierre_horas']))
     else:
         anunciada = bool(r['inicio'] and hoy < date.fromisoformat(r['inicio']))
-        horas = (r['politica']['revision_anunciada_horas'] if anunciada else
+        propia = cadencias.perfil(r['coleccion']).get('anunciada')
+        horas = (propia - cadencias.MARGEN_HORAS if anunciada and propia else
+                 r['politica']['revision_anunciada_horas'] if anunciada else
                  cadencias.horas_temporada(r['coleccion'], hoy, citas, incidencias) - cadencias.MARGEN_HORAS)
         proxima = despues(ahora, hours=horas)
         if anunciada:  # La espera larga no se salta el estreno.

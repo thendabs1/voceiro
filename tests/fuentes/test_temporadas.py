@@ -129,6 +129,7 @@ class CicloTemporadas(unittest.TestCase):
 
 
 GRANDES_PREMIOS = ('f1', 'f2', 'f3', 'motogp', 'moto2', 'moto3', 'wrc')
+A_MANO = ('dakar', 'supercopa-femenina')
 
 
 class Cadencias(unittest.TestCase):
@@ -136,6 +137,7 @@ class Cadencias(unittest.TestCase):
         self.assertEqual(set(cadencias.COLECCIONES), set(temporadas.CATALOGO))
         self.assertEqual({c for c, p in cadencias.COLECCIONES.items() if p == 'gran-premio'},
                          set(GRANDES_PREMIOS))
+        self.assertEqual({c for c, p in cadencias.COLECCIONES.items() if p == 'a-mano'}, set(A_MANO))
 
     def test_perfiles_base_cerca_y_competicion_con_margen(self):
         for coleccion in temporadas.CATALOGO:
@@ -144,13 +146,15 @@ class Cadencias(unittest.TestCase):
                 ([('2026-11-03', None)], 72),  # A ocho días.
                 ([('2026-11-02', None)], 24),  # Límite de siete días incluido.
                 ([('2026-10-24', '2026-10-28')],
-                 6 if coleccion in GRANDES_PREMIOS else 24),
+                 6 if coleccion in GRANDES_PREMIOS + A_MANO else 24),
                 ([('2026-10-26', None)],
-                 6 if coleccion in GRANDES_PREMIOS else 24),
+                 6 if coleccion in GRANDES_PREMIOS + A_MANO else 24),
                 ([('2026-10-20', '2026-10-26')],
-                 6 if coleccion in GRANDES_PREMIOS else 24),
+                 6 if coleccion in GRANDES_PREMIOS + A_MANO else 24),
                 ([('2026-10-20', None), (None, None)], 72),
             ):
+                if coleccion in A_MANO:
+                    horas = min(horas, 24)  # Sin red, nunca más de un día.
                 with self.subTest(coleccion=coleccion, citas=citas):
                     self.assertEqual(cadencias.horas_temporada(
                         coleccion, temporadas.momento(CREADA).date(), citas), horas)

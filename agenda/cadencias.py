@@ -14,6 +14,8 @@ PROGRAMACION_PENDIENTE = ('programacion_pendiente', 'programacion_pendiente_cons
 PERFILES = {
     'calendario': {'base': 72, 'cerca': 24, 'competicion': 24},
     'gran-premio': {'base': 72, 'cerca': 24, 'competicion': 6},
+    # Sin red: una corrección sale en el día, también antes de empezar.
+    'a-mano': {'base': 24, 'cerca': 24, 'competicion': 6, 'anunciada': 24},
 }
 COLECCIONES = {c: x['cadencia'] for c, x in TEMPORADAS.items()}
 RELOJES = dict.fromkeys((

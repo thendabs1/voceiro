@@ -64,7 +64,7 @@
   },
   "dakar": {
     "nombre": "Dakar", "siglas": "DAK", "deporte": "motor",
-    "calendario": { "fuente": "dakar", "cadencia": "calendario" },
+    "calendario": { "fuente": "dakar", "cadencia": "a-mano" },
     "consultas": {}
   },
   "primera": {
@@ -109,7 +109,7 @@
   },
   "supercopa-femenina": {
     "nombre": "Supercopa de España femenina", "corto": "Supercopa fem.", "siglas": "SCF", "deporte": "futbol",
-    "calendario": { "fuente": "supercopa-femenina", "cadencia": "calendario" },
+    "calendario": { "fuente": "supercopa-femenina", "cadencia": "a-mano" },
     "consultas": {}
   },
   "supercopa": {
