@@ -28,13 +28,17 @@ CODIGOS = {liga: c for c, x in EN_ESPN.items() for liga in [x['espn'].split('/')
 # partidos suyos: la Supercopa «acaba» el 31/1/2027 y se juega del 2 al 6 de febrero;
 # el Mundial femenino «empieza» el 1/7/2027 y abre el 24 de junio.
 MARGEN_LIMITES = {'esp.super_cup': 45, 'fifa.wwc': 30}
+# Con la hora sin confirmar, el día de ESPN sí es el oficial (cotejado con UEFA y RFEF).
+# En las demás puede ser de relleno: sin hora, la cita queda sin fecha.
+DIA_SIN_HORA = {'uefa.w.nations'}
 # Selecciones: los países, en español. ESPN traduce con lang=es menos estos; el sufijo
 # U21 sobra, lo dice la competición. La misma tabla está en shared/consultas/registro.js.
 SELECCIONES = {x['espn'].split('/')[1] for x in EN_ESPN.values() if x.get('selecciones')}
 PAISES = {'North Macedonia': 'Macedonia del Norte', 'Algeria': 'Argelia', 'Morocco': 'Marruecos',
           'Malawi': 'Malaui', 'Belgium': 'Bélgica', 'Croatia': 'Croacia', 'Czechia': 'Chequia',
           'England': 'Inglaterra', 'France': 'Francia', 'Germany': 'Alemania', 'Greece': 'Grecia',
-          'Italy': 'Italia', 'Norway': 'Noruega', 'Poland': 'Polonia', 'Spain': 'España'}
+          'Italy': 'Italia', 'Norway': 'Noruega', 'Poland': 'Polonia', 'Spain': 'España',
+          'Türkiye': 'Turquía'}
 # Por el slug de la fase, comprobados con las rondas de 2025/26 y 2026/27. Otro
 # slug conserva su código sin nombre: nunca se deduce la ronda de la fecha.
 RONDAS = {'qualifying-round': 'Previa', 'first-round': 'Primera eliminatoria',
@@ -115,13 +119,17 @@ def estado(datos):
     return 'desconocido'
 
 
-def comienzo(evento, competicion):
+def comienzo(evento, competicion, liga=None):
     valores = [competicion.get(k) for k in ('date', 'startDate') if competicion.get(k)]
     if evento.get('date'):
         valores.append(evento['date'])
     if valores and len({tiempos.instante(v) for v in valores}) != 1:
         raise ValueError('Fechas ESPN discrepantes')
-    return deporte.intervalo(valores[0] if valores and competicion.get('timeValid') is True else None)
+    if valores and competicion.get('timeValid') is True:
+        return deporte.intervalo(valores[0])
+    if valores and competicion.get('timeValid') is False and liga in DIA_SIN_HORA:
+        return deporte.intervalo(dia({'date': valores[0]}))
+    return deporte.intervalo()
 
 
 def equipo(datos, liga):
@@ -185,6 +193,6 @@ def partidos(anterior, pagina, liga, observado, *, deporte_id, tema, remoto=Fals
         # «Local — Visitante», como FEB y LaLiga, no el «Visitante at Local» de ESPN.
         nombre = ' — '.join(q['nombre'] for q in sorted(equipos, key=lambda q: q['papel']))
         a.evento('event_uid', e['uid'], 'encuentro', nombre,
-            comienzo(e, partido), padre=padre, estado=estado(partido),
+            comienzo(e, partido, liga), padre=padre, estado=estado(partido),
             sitio=partido.get('venue') or e.get('venue'), url=url, equipos=equipos, bloques=bloques or None)
     return a.terminar()

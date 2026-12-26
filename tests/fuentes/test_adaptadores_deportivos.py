@@ -84,11 +84,12 @@ def mover_fechas(dato, zona=None):
 
 class Adaptadores(unittest.TestCase):
     def test_colecciones_con_publicacion_sin_resultados(self):
-        self.assertEqual(len(deportes.COLECCIONES), 27)
+        self.assertEqual(len(deportes.COLECCIONES), 30)
         tarjetas = {'espn-copa-del-rey': 3, 'feb-endesa': 2, 'feb-primera': 3, 'feb-challenge': 3, 'feb-segunda': 2, 'feb-lf2': 2, 'ocblacktop-wrc': 2,
                     **dict.fromkeys(('espn-supercopa', 'espn-copa-de-la-reina', 'espn-europa-league', 'espn-conference-league',
                                      'espn-champions-femenina', 'espn-nations-league', 'espn-mundial-femenino',
-                                     'espn-europeo-sub21'), 2)}
+                                     'espn-europeo-sub21', 'espn-europa-cup-femenina',
+                                     'espn-nations-league-femenina', 'espn-clasificacion-eurocopa'), 2)}
         for coleccion in deportes.COLECCIONES:
             with self.subTest(coleccion=coleccion):
                 entrada = muestra(coleccion)

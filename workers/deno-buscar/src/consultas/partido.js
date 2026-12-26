@@ -1,4 +1,4 @@
-import { estadoPartido, referenciaPartido, eliminatoria, nombreEquipoPartido, idEquipoPartidoValido } from './normalizar.js';
+import { estadoPartido, sinHora, referenciaPartido, eliminatoria, nombreEquipoPartido, idEquipoPartidoValido } from './normalizar.js';
 
 const texto = v => typeof v === 'string' && v.trim() ? v.trim().slice(0, 160) : null;
 const valor = v => typeof v === 'number' && Number.isFinite(v) ? String(v) : texto(v);
@@ -85,7 +85,7 @@ export function normalizarPartido(d, codigo, deporte, liga, evento) {
 
   return {
     id: referenciaPartido(codigo, evento), competicion: codigo, temporada: h.season?.year ?? null,
-    inicio: c.date || null, estado, reloj: estado === 'en_juego' ? texto(c.status?.displayClock) : null,
+    inicio: c.date || null, ...sinHora(c, c.status || h.status), estado, reloj: estado === 'en_juego' ? texto(c.status?.displayClock) : null,
     local: nombreEquipoPartido(local, codigo), visitante: nombreEquipoPartido(visitante, codigo),
     marcador: enMarcador ? { local: valor(local.score), visitante: valor(visitante.score) } : null,
     ...eliminatoria(c, codigo, c.status || h.status),

@@ -155,6 +155,12 @@ export function eliminatoria(c, codigo, status) {
   } };
 }
 
+// ESPN pone una hora de relleno a lo que aún no la tiene. El scoreboard lo marca con
+// timeValid; el summary, solo en el texto del estado, según el idioma pedido. Lo jugado
+// sí tiene hora, aunque la marca se quede puesta.
+export const sinHora = (c, status) => !['en_juego', 'final', 'suspendido'].includes(estadoPartido(status))
+  && (c?.timeValid === false || /^(?:TBD|Por def\.)$/.test(status?.type?.shortDetail || '')) ? { sin_hora: true } : {};
+
 export function resultados(d, competicion, fecha = null) {
   return { competicion, temporada: d.season?.year || null,
     fecha: fecha || (fechaResultadosValida(d.day?.date) ? d.day.date : null),
@@ -165,7 +171,7 @@ export function resultados(d, competicion, fecha = null) {
       if (!local || !visitante) return [];
       const estado = estadoPartido(c.status || e.status);
       const score = p => p.score?.displayValue ?? p.score;
-      return [{ id: referenciaPartido(competicion, e.id), inicio: c.date || e.date, estado,
+      return [{ id: referenciaPartido(competicion, e.id), inicio: c.date || e.date, ...sinHora(c, c.status || e.status), estado,
         local: nombreEquipoPartido(local, competicion), visitante: nombreEquipoPartido(visitante, competicion),
         marcador: ['en_juego', 'final', 'suspendido'].includes(estado) ? { local: score(local) ?? null, visitante: score(visitante) ?? null } : null,
         ...eliminatoria(c, competicion, c.status || e.status) }];

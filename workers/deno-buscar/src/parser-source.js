@@ -52,7 +52,10 @@ const COMPETICIONES = {
   "europa-league": {"nombre": "Europa League", "siglas": "UEL", "deporte": "futbol", "espn": "soccer/uefa.europa", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "conference-league": {"nombre": "Conference League", "corto": "Conference", "siglas": "UECL", "deporte": "futbol", "espn": "soccer/uefa.europa.conf", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "champions-femenina": {"nombre": "Champions femenina", "corto": "Champions fem.", "siglas": "UCLF", "deporte": "futbol", "espn": "soccer/uefa.wchampions", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "europa-cup-femenina": {"nombre": "Europa Cup femenina", "corto": "Europa Cup fem.", "siglas": "ECF", "deporte": "futbol", "espn": "soccer/uefa.w.europa", "torneo": true, "consultas": {"resultados": "espn", "partido": "espn"}},
   "nations-league": {"nombre": "Nations League", "siglas": "NL", "deporte": "futbol", "espn": "soccer/uefa.nations", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "nations-league-femenina": {"nombre": "Nations League femenina", "corto": "Nations fem.", "siglas": "NLF", "deporte": "futbol", "espn": "soccer/uefa.w.nations", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
+  "clasificacion-eurocopa": {"nombre": "Clasificación para la Eurocopa", "corto": "Clasif. Eurocopa", "siglas": "CEu", "deporte": "futbol", "espn": "soccer/uefa.euroq", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "mundial-femenino": {"nombre": "Mundial femenino", "siglas": "MunF", "deporte": "futbol", "espn": "soccer/fifa.wwc", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "europeo-sub21": {"nombre": "Europeo sub-21", "siglas": "S21", "deporte": "futbol", "espn": "soccer/uefa.euro_u21", "torneo": true, "selecciones": true, "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "mundial-balonmano": {"nombre": "Mundial de balonmano", "siglas": "MBM", "deporte": "balonmano", "consultas": {}},
@@ -106,7 +109,8 @@ const SELECCIONES_ESPN = new Set(EN_ESPN.filter(c => COMPETICIONES[c].seleccione
 const PAISES = { 'North Macedonia': 'Macedonia del Norte', Algeria: 'Argelia', Morocco: 'Marruecos',
   Malawi: 'Malaui', Belgium: 'Bélgica', Croatia: 'Croacia', Czechia: 'Chequia',
   England: 'Inglaterra', France: 'Francia', Germany: 'Alemania', Greece: 'Grecia',
-  Italy: 'Italia', Norway: 'Noruega', Poland: 'Polonia', Spain: 'España' };
+  Italy: 'Italia', Norway: 'Noruega', Poland: 'Polonia', Spain: 'España',
+  'Türkiye': 'Turquía' };
 export function nombreSeleccion(nombre) {
   const pais = nombre.replace(/\\s+(?:U-?21|sub-?21)$/i, '');
   return Object.hasOwn(PAISES, pais) ? PAISES[pais] : pais;

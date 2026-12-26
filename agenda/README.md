@@ -121,8 +121,8 @@ competición, edición, actividad, equipo o persona.
 | WTA | oficial WTA | `espn-wta` | torneo |
 | Primera, Segunda | oficial LaLiga | `espn-primera`, `espn-segunda` | partido |
 | Copa del Rey, Champions | `espn-copa-del-rey`, `espn-champions` | — | partido, con su ronda e ida/vuelta en `ronda_torneo` |
-| Supercopa, Copa de la Reina, Europa League, Conference League, Champions femenina | `espn-*` (`espn.TORNEOS`) | — | partido, con su ronda |
-| Nations League, Mundial femenino, Europeo sub-21 | `espn-*` (`espn.SELECCIONES`) | — | partido, con su ronda; países en español (`lang=es` y `espn.PAISES`) |
+| Supercopa, Copa de la Reina, Europa League, Conference League, Champions femenina, Europa Cup femenina | `espn-*` (`espn.TORNEOS`) | — | partido, con su ronda |
+| Nations League (masculina y femenina), clasificación para la Eurocopa, Mundial femenino, Europeo sub-21 | `espn-*` (`espn.SELECCIONES`) | — | partido, con su ronda; países en español (`lang=es` y `espn.PAISES`) |
 | Liga F | `espn-liga-f` | — | partido |
 | Primera y Segunda Federación | FotMob (`fotmob.py`) | — | partido, con su grupo o ronda de ascenso; fuera del cuadro de Deportes, por su prefijo |
 | Mundial de balonmano | oficial IHF (`ihf`) | — | partido, con su fase; cruces sin decidir como «1.º A — 3.º B» o «Por determinar» |
@@ -162,7 +162,7 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
 - **Control de temporadas** ([control.sql](control.sql), `temporadas.py`,
   `operacion.py`): estados `anunciada → activa → en_cierre → cerrada` (y
   `pausada`). Cada GET se reserva en la base antes de enviarse (por defecto 32
-  por pasada y 64 al día por proveedor; WRC además 120 al mes). Una selección
+  por pasada y 64 al día por proveedor, 100 en ESPN: `temporadas.CUPOS_DIA`; WRC además 120 al mes). Una selección
   se confirma completa o conserva la última lectura válida. Respeta
   `Retry-After`, se bloquea ante 401/403 y tras un error espera 30 min, 1 h,
   2 h… hasta 24 h. El descubrimiento busca la temporada siguiente sin años
@@ -175,7 +175,7 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   `programacion_pendiente` y `programacion_pendiente_conservada` no aceleran.
   Se restan 3 h al programar para absorber retrasos del cron; la cobertura de un
   día caduca a las 21 h, y a las 69 h si faltan más de 7 días, porque ESPN comparte
-  64 peticiones/día. La ventana es de 14 días; Copa y Champions, 28, y
+  100 peticiones/día. La ventana es de 14 días; Copa y Champions, 28, y
   los demás torneos de ESPN, 90 (`temporadas.HORIZONTES`). Anuncio,
   cierre y descubrimiento conservan sus reglas.
   Sin inicio acreditado, el plan respeta `limites_proveedor.startDate`: una
@@ -218,6 +218,8 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   Los equipos que dejan su grupo salen con todos sus partidos cancelados.
 - **Límites que mienten:** ESPN da por acabada la Supercopa antes de jugarse y abre
   tarde el Mundial femenino. `espn.MARGEN_LIMITES` los amplía solo en esas dos.
+- **Hora sin confirmar:** con `timeValid: false`, ESPN pone una hora de relleno y la cita queda
+  sin fecha. En `espn.DIA_SIN_HORA` (Nations League femenina) el día sí es el oficial y se publica.
 - **Plazas sin decidir:** `TBD`, `TBD Home` y `TBD Away` llegan como equipos con ID; se
   publican como «Por determinar», sin crear participante (`espn.equipo`).
 - **Partido que deja su fecha:** leer un día solo acredita ese día. En las

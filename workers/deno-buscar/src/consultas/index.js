@@ -230,7 +230,7 @@ export function crearConsultas({ fetch: descargar = (...args) => fetch(...args),
         const partidos = normalizar.resultados(d, texto).partidos;
         return { candidatos: partidos.filter(p => p.id).map(p => ({ id: p.id,
           titulo: `${p.local || 'Por determinar'} · ${p.visitante || 'Por determinar'}`, detalle: p.marcador ? `${p.marcador.local ?? '—'}–${p.marcador.visitante ?? '—'}` : null,
-          inicio: p.inicio, estado: p.estado, anio: null, imagen: null, enlace: FUENTES.partido[1] })),
+          inicio: p.inicio, ...(p.sin_hora ? { sin_hora: true } : {}), estado: p.estado, anio: null, imagen: null, enlace: FUENTES.partido[1] })),
           ttl: partidos.some(p => p.estado === 'en_juego') ? 60 : 900 };
       }
       if (tipo === 'clasificacion' || tipo === 'resultados') {

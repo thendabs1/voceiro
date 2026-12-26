@@ -145,7 +145,7 @@ class PartidoMovido(unittest.TestCase):
 
     def test_el_cupo_diario_recorta_la_pasada_sin_perder_lo_leido(self):
         t = self.repo.registrar(temporadas.nueva('nba', '2027', AHORA, seleccion={'year': '2027'}))
-        self.consumir(56)
+        self.consumir(temporadas.CUPOS_DIA['espn'] - 8)
         with patch.object(proveedores, 'recoger', return_value=(muestra('espn-nba'), 'https://ejemplo.test')) as recoger:
             r = operacion.ejecutar_temporada(self.repo, t, AHORA)
         self.assertEqual(recoger.call_count, 8)
@@ -154,7 +154,7 @@ class PartidoMovido(unittest.TestCase):
 
     def test_las_fechas_explicitas_tambien_respetan_el_cupo(self):
         t = self.repo.registrar(temporadas.nueva('nba', '2027', AHORA, seleccion={'year': '2027'}))
-        self.consumir(63)
+        self.consumir(temporadas.CUPOS_DIA['espn'] - 1)
         with patch.object(proveedores, 'recoger', return_value=(muestra('espn-nba'), 'https://ejemplo.test')) as recoger:
             r = operacion.ejecutar_temporada(self.repo, t, AHORA, fechas=['2026-11-01', '2026-11-02'], forzar=True)
         self.assertEqual(recoger.call_count, 1)
@@ -163,7 +163,7 @@ class PartidoMovido(unittest.TestCase):
 
     def test_sin_cupo_la_pasada_espera_sin_contar_como_error(self):
         t = self.repo.registrar(temporadas.nueva('nba', '2027', AHORA, seleccion={'year': '2027'}))
-        self.consumir(64)
+        self.consumir(temporadas.CUPOS_DIA['espn'])
         with patch.object(proveedores, 'recoger') as recoger:
             r = operacion.ejecutar_temporada(self.repo, t, AHORA)
         recoger.assert_not_called()

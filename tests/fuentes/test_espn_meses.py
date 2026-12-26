@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from agenda import almacen, espn, operacion, proveedores, temporadas
+from agenda import almacen, espn, operacion, proveedores, publicacion, temporadas
 from agenda.control import Repositorio
 from agenda.transicion import ampliar
 from test_adaptadores_deportivos import muestra
@@ -145,6 +145,34 @@ class Pasada(unittest.TestCase):
         r, _ = self.pasada({'2026-11': mezcla, '2026-12': pagina()})
         self.assertNotEqual(r['estado'], 'fallida')
         self.assertEqual(self.dias(), {'2026-11-20': '2026-11-20'})
+
+
+    def test_la_hora_confirmada_sustituye_al_dia_en_la_misma_cita(self):
+        ahora = '2027-02-25T12:00:00Z'
+        t = temporadas.nueva('nations-league-femenina', '2027', ahora, seleccion={'year': '2027'})
+        self.id = self.repo.registrar({**t, 'limites_proveedor': {'startDate': '2027-02-01T05:00Z', 'endDate': '2027-03-31T03:59Z'}})['id']
+        def mes(hora=None):
+            p = muestra('espn-nations-league-femenina')
+            for e in p['events']:
+                c = e['competitions'][0]
+                if hora:
+                    e['date'] = c['date'] = c['startDate'] = hora
+                    c['timeValid'] = True
+            return p
+        vacios = {f'2027-{m:02}': {**mes(), 'events': []} for m in range(2, 7)}
+        r, _ = self.pasada({**vacios, '2027-03': mes()}, ahora)
+        self.assertNotEqual(r['estado'], 'fallida')
+        antes = self.repo.eventos(self.id)
+        self.assertEqual({(e['inicio'], e['unidad']) for e in antes}, {('2027-03-02', '2027-03-02')})
+        r, _ = self.pasada({**vacios, '2027-03': mes('2027-03-03T01:00Z')}, '2027-02-26T12:00:00Z')
+        self.assertEqual((r['estado'], r['incidencias']), ('activa', []))
+        despues = self.repo.eventos(self.id)
+        self.assertEqual({e['evento'] for e in despues}, {e['evento'] for e in antes})
+        # La 01:00 UTC es aún el día 2 en Nueva York: la cobertura no cambia de día.
+        self.assertEqual({(e['inicio'], e['unidad']) for e in despues}, {('2027-03-03', '2027-03-02')})
+        inicios = [e['programacion']['valor']['cuando']['inicio']
+                   for e in publicacion.proyectar(self.repo.cargar_calendario()['nucleo'], ['espn-futbol'])['eventos']]
+        self.assertEqual({(i['precision'], i['instante']) for i in inicios}, {('hora', '2027-03-03T01:00:00+00:00')})
 
 
 if __name__ == '__main__':

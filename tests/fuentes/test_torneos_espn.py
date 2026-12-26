@@ -12,7 +12,9 @@ from test_adaptadores_deportivos import importar, muestra
 
 NUEVAS = {'supercopa': 'esp.super_cup', 'copa-de-la-reina': 'esp.copa_de_la_reina', 'europa-league': 'uefa.europa',
           'conference-league': 'uefa.europa.conf', 'champions-femenina': 'uefa.wchampions',
-          'nations-league': 'uefa.nations', 'mundial-femenino': 'fifa.wwc', 'europeo-sub21': 'uefa.euro_u21'}
+          'nations-league': 'uefa.nations', 'mundial-femenino': 'fifa.wwc', 'europeo-sub21': 'uefa.euro_u21',
+          'europa-cup-femenina': 'uefa.w.europa', 'nations-league-femenina': 'uefa.w.nations',
+          'clasificacion-eurocopa': 'uefa.euroq'}
 REGISTRO = Path(__file__).parents[2] / 'shared' / 'consultas' / 'registro.js'
 
 
@@ -50,6 +52,8 @@ class Nombres(unittest.TestCase):
     def test_los_paises_salen_en_espanol(self):
         self.assertIn('Chipre — Macedonia del Norte', nombres('nations-league'))
         self.assertIn('Italia — Finlandia', nombres('europeo-sub21'))
+        self.assertIn('Eslovenia — Turquía', nombres('nations-league-femenina'))
+        self.assertIn('Por determinar — Macedonia del Norte', nombres('clasificacion-eurocopa'))
 
     def test_una_plaza_sin_decidir_no_crea_equipo(self):
         p = tarjetas('europeo-sub21')
@@ -71,6 +75,47 @@ class Nombres(unittest.TestCase):
             with patch.object(espn.recogida, 'descargar', return_value=json.dumps(muestra('espn-' + coleccion))) as pedir:
                 espn.recoger('espn-' + coleccion, '2027-03')
             self.assertEqual('lang=es' in pedir.call_args.args[0], idioma)
+
+
+class SinHora(unittest.TestCase):
+    """`timeValid: false`: la hora es de relleno; el día, solo donde se ha contrastado."""
+
+    def inicio(self, liga, **partido):
+        partido = {'date': '2027-03-02T20:00Z', 'timeValid': False, **partido}
+        return espn.comienzo({'date': partido['date']}, partido, liga)['inicio']
+
+    def test_la_nations_femenina_publica_el_dia_y_no_la_hora(self):
+        for e in tarjetas('nations-league-femenina')['eventos']:
+            inicio = e['programacion']['valor']['cuando']['inicio']
+            self.assertEqual((inicio['fecha'], inicio['precision']), ('2027-03-02', 'fecha'))
+            self.assertIsNone(inicio['instante'])
+
+    def test_con_hora_confirmada_se_publica_el_instante(self):
+        self.assertEqual(self.inicio('uefa.w.nations', timeValid=True)['precision'], 'hora')
+
+    def test_en_las_demas_o_sin_la_marca_queda_sin_fecha(self):
+        for liga in ('esp.w.1', 'uefa.nations'):
+            self.assertEqual(self.inicio(liga)['precision'], 'desconocida')
+        self.assertEqual(self.inicio('uefa.w.nations', timeValid=None)['precision'], 'desconocida')
+
+
+class Plan(unittest.TestCase):
+    """Con los límites que declara ESPN, no con una temporada inventada."""
+
+    def dias(self, coleccion, ahora):
+        alcance = proveedores.describir('espn-' + coleccion, muestra('espn-' + coleccion))
+        t = temporadas.nueva(coleccion, alcance['referencia'], ahora, seleccion=alcance['seleccion'])
+        return temporadas.plan_fechas({**t, 'limites_proveedor': alcance['limites_proveedor']}, ahora, [])
+
+    def test_la_nations_femenina_se_planifica_desde_su_primer_dia(self):
+        dias = self.dias('nations-league-femenina', '2026-12-26T12:00:00Z')
+        self.assertEqual((dias[0], dias[-1]), ('2027-02-01', '2027-03-25'))
+
+    def test_la_clasificacion_entra_a_90_dias_y_sigue_en_2028(self):
+        self.assertEqual(self.dias('clasificacion-eurocopa', '2026-12-26T12:00:00Z'), [])
+        self.assertEqual(self.dias('clasificacion-eurocopa', '2026-12-28T12:00:00Z')[0], '2027-03-26')
+        dias = self.dias('clasificacion-eurocopa', '2028-03-01T12:00:00Z')
+        self.assertEqual((dias[0], dias[-1]), ('2028-03-01', '2028-03-28'))
 
 
 class Limites(unittest.TestCase):

@@ -17,6 +17,9 @@ POLITICA = {
     'revision_anunciada_horas': 168, 'descubrimiento_horas': 168,
     'max_peticiones_pasada': 32, 'max_peticiones_dia': 64,
 }
+# El cupo diario es del proveedor, no de cada temporada: manda sobre el que ellas guardan.
+# 17 calendarios de ESPN piden hasta 76 al día (simulado), más la búsqueda semanal.
+CUPOS_DIA = {'espn': 100}
 # Copas: sus partidos caen en semanas sueltas; con 14 días una ronda aparece tarde.
 # Torneos de pocas citas y fechas conocidas con meses de antelación: 90 días son, a lo
 # sumo, cuatro peticiones de un mes cada 72 h.
