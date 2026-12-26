@@ -128,6 +128,7 @@ competición, edición, actividad, equipo o persona.
 | NBA, WNBA | `espn-nba`, `espn-wnba` | — | partido |
 | Euroliga, Eurocup, ACB | oficiales (`oficial_baloncesto.py`) | — | partido; eliminatorias con su fase |
 | LF Endesa, Primera FEB, LF Challenge | `feb-*` (competiciones 4, 1, 67) | — | partido |
+| Segunda FEB, LF2 | `feb-segunda`, `feb-lf2` (2 y 9), en dos grupos | — | partido; fuera del cuadro de Deportes, por su prefijo |
 | Fórmula 1 | oficial F1 | `espn-f1` | GP con sesiones |
 | Fórmula 2, Fórmula 3 | oficial FIA (`formula2`, `formula3`) | — | GP con sesiones; «TBC», solo con día |
 | MotoGP, Moto2, Moto3 | oficial MotoGP (`motogp`, `moto2`, `moto3`) | — | GP con sesiones; Moto2 y Moto3, solo con sesiones suyas |

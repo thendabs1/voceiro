@@ -24,7 +24,9 @@ const CAL_DEPORTES = { futbol: ['primera', 'segunda', 'liga-f', 'champions', 'co
 const CAL_NOMBRES_DEPORTE = { futbol: 'calFutbol', selecciones: 'calSelecciones', baloncesto: 'calBaloncesto', motor: 'calMotor', tenis: 'calTenis', atletismo: 'calAtletismo' };
 const CAL_COMPETICIONES = Object.values(CAL_DEPORTES).flat();
 // Cada competición lleva el color de su deporte (--dep-*); lo demás, el de su categoría.
-const CAL_DEPORTE_DE = Object.fromEntries(Object.entries(CAL_DEPORTES).flatMap(([k, cs]) => cs.map(c => [c, k])));
+// Las del catálogo que el cuadro no lleva se abren por su prefijo y salen con su deporte.
+const CAL_DEPORTE_DE = Object.fromEntries([...Object.entries(COMPETICIONES).filter(([, x]) => CAL_DEPORTES[x.deporte]).map(([c, x]) => [c, x.deporte]),
+  ...Object.entries(CAL_DEPORTES).flatMap(([k, cs]) => cs.map(c => [c, k]))]);
 const calDeporte = e => (e.competiciones || []).map(c => CAL_DEPORTE_DE[c]).find(Boolean);
 const calColor = e => calDeporte(e) ? 'cal-dep cal-dep-' + calDeporte(e) : 'cal-cat-' + calCategoria(e.categoria);
 // Marcas del mes por competición, en orden de prioridad; la WTA está casi
@@ -33,7 +35,8 @@ const CAL_PRIORIDAD = ['f1', 'f2', 'f3', 'motogp', 'moto2', 'moto3', 'wrc', 'pri
   'nations-league', 'mundial-femenino', 'europeo-sub21', 'mundial-balonmano', 'europa-league', 'conference-league',
   'champions-femenina', 'copa-de-la-reina', 'supercopa', 'nba', 'atp', 'acb', 'euroliga', 'eurocup', 'feb-endesa',
   'feb-primera', 'feb-challenge', 'wnba', 'wta', 'atletismo-rfea', 'atletismo-fga', 'atletismo-fca'];
-const CAL_MARCAS = Object.fromEntries(CAL_PRIORIDAD.map(c => [c, COMPETICIONES[c].siglas]));
+const CAL_MARCAS = Object.fromEntries([...CAL_PRIORIDAD, ...Object.keys(COMPETICIONES).filter(c => !CAL_PRIORIDAD.includes(c))]
+  .map(c => [c, COMPETICIONES[c].siglas]));
 // Atletismo no tiene temporadas: cada federación se recoge hasta el fin de su ventana.
 const CAL_FUENTE_ATLETISMO = { 'atletismo-rfea': 'rfea', 'atletismo-fga': 'fga', 'atletismo-fca': 'fca' };
 const CALENDARIO = {
@@ -360,7 +363,7 @@ async function cargarTemporadaCalendario(){
   const s = CALENDARIO, { dias } = calPeriodoMes();
   const { desde, hasta } = calRecortar(dias[0], sumarDiasCalendario(dias.at(-1), 1));
   const params = { ...calParametros(), desde, hasta, presentacion: 'prolongada,programa',
-    circuitos: Object.keys(CAL_MARCAS).join(','), limite: 50 }, clave = JSON.stringify(params);
+    circuitos: CAL_PRIORIDAD.join(','), limite: 50 }, clave = JSON.stringify(params);
   if (s.temporada?.clave === clave) return;
   if (desde >= hasta){ s.temporada = { clave, eventos: [] }; return; }
   // Su propio controlador: que el mes cambie de consulta no la deja a medias.
@@ -1022,7 +1025,8 @@ function calDiaDeportes(d){
   const orden = [...Object.keys(CAL_DEPORTES), 'otras'].sort((a, b) => sigoEn(b) - sigoEn(a));
   const grupos = orden.map(k => {
     const suyas = barras.filter(b => deDeporte(b) === k);
-    const comps = (CAL_DEPORTES[k] || []).filter(c => d.competiciones?.[c]?.citas + d.competiciones?.[c]?.programas > 0 || suyas.some(b => b.competiciones?.includes(c)));
+    const sinBloque = Object.keys(d.competiciones || {}).filter(c => COMPETICIONES[c] && !CAL_COMPETICIONES.includes(c) && (CAL_DEPORTE_DE[c] || 'otras') === k);
+    const comps = [...(CAL_DEPORTES[k] || []), ...sinBloque].filter(c => d.competiciones?.[c]?.citas + d.competiciones?.[c]?.programas > 0 || suyas.some(b => b.competiciones?.includes(c)));
     // La carrera ya sale con su GP; si la ficha falló, se queda como cita.
     const conGp = e => e.padre && suyas.some(b => b.id === e.id && s.detalles.get(b.id) !== null);
     const propias = eventos.filter(e => deDeporte(e) === k && !conGp(e));

@@ -1,0 +1,53 @@
+{
+  "version_muestra": 1,
+  "proveedor": "feb",
+  "modo": "agenda_html",
+  "competicion": {
+    "id": "9",
+    "nombre": "L.F.-2"
+  },
+  "edicion": {
+    "id": "2026",
+    "nombre": "2026/2027"
+  },
+  "fase": {
+    "id": "89989",
+    "nombre": "Liga Regular \"A\""
+  },
+  "partidos": [
+    {
+      "id": "2524781",
+      "fecha_hora": "10/01/2027 - 12:00",
+      "local": {
+        "id": "1008863",
+        "nombre": "CB POZUELO"
+      },
+      "visitante": {
+        "id": "1008779",
+        "nombre": "CB ISLA BONITA SANO SANO CATERING"
+      }
+    }
+  ],
+  "otras_fases": [
+    {
+      "fase": {
+        "id": "89990",
+        "nombre": "Liga Regular \"B\""
+      },
+      "partidos": [
+        {
+          "id": "2524963",
+          "fecha_hora": "10/01/2027 - 13:30",
+          "local": {
+            "id": "1009104",
+            "nombre": "XEREZ CLUB DEPORTIVO"
+          },
+          "visitante": {
+            "id": "1008861",
+            "nombre": "KINES IBAIZABAL GDKO"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -79,6 +79,26 @@ def seleccion(sopa, sufijo):
     return {'id': opciones[0]['value'], 'nombre': texto(opciones[0])}
 
 
+def grupos(html):
+    """Los grupos o fases que ofrece el selector, por su ID."""
+    campos = BeautifulSoup(html, 'html.parser').find_all('select', id=lambda i: i and i.endswith('gruposDropDownList'))
+    return [o['value'] for o in campos[0].select('option')] if len(campos) == 1 else []
+
+
+def cambiar_grupo(html, grupo):
+    """El formulario que envía la página al elegir otro grupo: no hay URL propia de cada uno."""
+    formulario = BeautifulSoup(html, 'html.parser').select_one('form#aspnetForm')
+    campos = formulario.find_all('select', id=lambda i: i and i.endswith('DropDownList')) if formulario else []
+    selector = next((c['name'] for c in campos if c['id'].endswith('gruposDropDownList')), None)
+    if selector is None or not formulario.select_one('input[name=__VIEWSTATE]'):
+        raise ValueError('Formulario de grupos FEB ausente')
+    datos = {i['name']: i.get('value', '') for i in formulario.select('input[type=hidden][name]')}
+    # La jornada elegida es del grupo anterior: no se envía.
+    datos.update({c['name']: o['value'] for c in campos if not c['id'].endswith('jornadasDropDownList')
+                  for o in c.select('option[selected]')[:1]})
+    return {**datos, selector: grupo, '__EVENTTARGET': selector.replace(':', '$'), '__EVENTARGUMENT': ''}
+
+
 def marcador(valor):
     if valor == '*-*':
         return None
@@ -124,7 +144,10 @@ def leer(calendario, resultados, temporada, calendario_url, resultados_url, comp
             if i in partidos:
                 raise ValueError('Partido FEB repetido en el calendario')
             fecha_hora, puntos = None, None
-            if 'fecha' in celdas[1].get('class', []):
+            sin_fecha = valor == 'Por determinar'
+            if sin_fecha:
+                pass
+            elif 'fecha' in celdas[1].get('class', []):
                 m = re.search(r'(\d{2}/\d{2}/\d{4})\s+(\d{1,2}:\d{2})$', valor)
                 if not m:
                     raise ValueError('Horario FEB no reconocido')
@@ -134,7 +157,7 @@ def leer(calendario, resultados, temporada, calendario_url, resultados_url, comp
                 puntos = marcador(valor)
             partidos[i] = {'id': i, 'fecha_hora': fecha_hora,
                 'local': equipo(celdas[0]), 'visitante': equipo(celdas[2]),
-                'marcador_resultados': puntos, 'cuartos': []}
+                'marcador_resultados': puntos, 'cuartos': [], **({'por_determinar': True} if sin_fecha else {})}
     if not partidos or len(partidos) > 1000:
         raise ValueError('Cantidad de partidos FEB fuera del alcance contrastado')
     tablas_resultados = r.find_all('table', id=lambda i: i and i.endswith(('jornadaDataGrid', 'proximaJornadaDataGrid')))
@@ -152,16 +175,20 @@ def leer(calendario, resultados, temporada, calendario_url, resultados_url, comp
             if len(equipos) != 2 or [identidad(a, 'equipo') for a in equipos] != [
                     partidos[i][lado]['id'] for lado in ('local', 'visitante')]:
                 raise ValueError('Participantes FEB discrepantes entre páginas')
+            if texto(celdas[2]) == 'Por determinar':
+                continue
             fecha_hora = texto(celdas[2]) + ' - ' + texto(celdas[3])
             datetime.strptime(fecha_hora, '%d/%m/%Y - %H:%M')
             partidos[i]['fecha_hora'] = fecha_hora
+            partidos[i].pop('por_determinar', None)
             if not solo_agenda:
                 partidos[i]['marcador_resultados'] = marcador(texto(celdas[1]))
     if solo_agenda:
         return {'version_muestra': 1, 'proveedor': 'feb', 'modo': 'agenda_html',
             'competicion': {'id': competicion, 'nombre': COMPETICIONES[competicion]},
             'edicion': edicion, 'fase': fase,
-            'partidos': [{k: p[k] for k in ('id', 'fecha_hora', 'local', 'visitante')} for p in partidos.values()]}
+            'partidos': [{k: p[k] for k in ('id', 'fecha_hora', 'local', 'visitante', 'por_determinar') if k in p}
+                         for p in partidos.values()]}
     tablas_clas = r.find_all('table', id=lambda i: i and i.endswith('clasificacionDataGrid'))
     if len(tablas_clas) != 1:
         raise ValueError('Clasificación FEB ausente o ambigua')
