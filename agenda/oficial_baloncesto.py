@@ -10,16 +10,19 @@ from . import deporte, recogida
 
 
 EUROLIGA = 'https://api-live.euroleague.net/v2/competitions/{0}/seasons/{0}{1}/games'
-ACB = 'https://api2.acb.com/api/seasondata/Calendar/season-calendar?competitionId=1'
-# proveedor: nombre, web enlazada y código en la API de la Euroliga.
+ACB = 'https://api2.acb.com/api/seasondata/Calendar/season-calendar?competitionId={0}'
+# proveedor: nombre, web enlazada y código en la API de la Euroliga (texto) o de la ACB (número).
 LIGAS = {
     'euroliga': ('Euroliga', 'https://www.euroleaguebasketball.net/euroleague/', 'E'),
     'eurocup': ('Eurocup', 'https://www.euroleaguebasketball.net/eurocup/', 'U'),
-    'acb': ('ACB', 'https://acb.com/es/calendario', None),
+    'acb': ('ACB', 'https://acb.com/es/calendario', 1),
+    'copa-acb': ('Copa del Rey de baloncesto', 'https://acb.com/es/copa-del-rey/partidos', 2),
 }
-FUENTES = {'euroliga': 'EuroLeague Basketball', 'eurocup': 'EuroLeague Basketball', 'acb': 'acb.com'}
+FUENTES = {'euroliga': 'EuroLeague Basketball', 'eurocup': 'EuroLeague Basketball', 'acb': 'acb.com', 'copa-acb': 'acb.com'}
 FASES = {'PI': 'Play-in', 'PO': 'Eliminatorias', 'FF': 'Final a cuatro',
          '8F': 'Octavos', '4F': 'Cuartos', '2F': 'Semifinales', 'Final': 'Final'}
+# Las copas no traen `serieData`: la ronda va en su subfase.
+SUBFASES_ACB = {293: '4F', 292: '2F', 291: 'Final'}
 MAX_PARTIDOS = 600
 
 
@@ -47,12 +50,18 @@ def _euroliga(pagina, codigo):
     return years, partidos
 
 
-def _acb(pagina):
+def _fase_acb(ronda, partido):
+    fase = 'PO' if partido.get('serieData') else SUBFASES_ACB.get(ronda.get('subphaseId'))
+    return {'codigo': fase, 'nombre': FASES[fase]} if fase else None
+
+
+def _acb(pagina, competicion):
     temporadas = {s['id']: s['seasonStartYear'] for s in pagina['availableFilters']['seasons']}
-    if pagina['selectedFilters']['competition'] != 1:
+    if pagina['selectedFilters']['competition'] != competicion:
         raise ValueError('Calendario de otra competición de la ACB')
     # El `id` del equipo cambia cada temporada; el del club, no.
     equipos = {t['id']: {'nombre': t['fullName'], 'id': t['clubId']} for t in deporte.filas(pagina, 'teams', 40)}
+    equipos[None] = {'nombre': 'Por determinar', 'id': None}
     partidos = []
     for ronda in deporte.filas(pagina, 'rounds', 80):
         for p in deporte.filas(ronda, 'matches', 40):
@@ -62,16 +71,18 @@ def _acb(pagina):
                 'inicio': None if sin_fecha else p['startDateTime'],
                 'estado': 'aplazado' if p['matchStatus'] == 'POSTPONED' else 'desconocido' if sin_fecha else 'programado',
                 'local': equipos[p['homeTeamId']], 'visitante': equipos[p['awayTeamId']],
-                'sede': None, 'fase': {'codigo': 'PO', 'nombre': FASES['PO']} if p.get('serieData') else None})
+                'sede': None, 'fase': _fase_acb(ronda, p)})
     return {deporte.temporada(temporadas[pagina['selectedFilters']['season']])}, partidos
 
 
 def leer(pagina, proveedor, temporada=None):
     codigo = LIGAS[proveedor][2]
     try:
-        years, partidos = _euroliga(pagina, codigo) if codigo else _acb(pagina)
+        years, partidos = _acb(pagina, codigo) if isinstance(codigo, int) else _euroliga(pagina, codigo)
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f'Calendario de {LIGAS[proveedor][0]} con otro formato: {error!r}') from error
+    if not partidos and len(years) == 1:
+        raise deporte.SinPublicar(f'{LIGAS[proveedor][0]} todavía sin partidos')
     if len(years) != 1 or not partidos:
         raise ValueError(f'{LIGAS[proveedor][0]} sin una temporada única con partidos')
     year = years.pop()
@@ -83,7 +94,7 @@ def leer(pagina, proveedor, temporada=None):
 def recoger(temporada, proveedor):
     year = deporte.temporada(temporada)
     codigo = LIGAS[proveedor][2]
-    url = EUROLIGA.format(codigo, year) if codigo else ACB
+    url = ACB.format(codigo) if isinstance(codigo, int) else EUROLIGA.format(codigo, year)
     pagina = json.loads(recogida.descargar(url))
     leer(pagina, proveedor, year)
     return pagina, url

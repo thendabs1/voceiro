@@ -128,6 +128,7 @@ competición, edición, actividad, equipo o persona.
 | Mundial de balonmano | oficial IHF (`ihf`) | — | partido, con su fase; cruces sin decidir como «1.º A — 3.º B» o «Por determinar» |
 | NBA, WNBA | `espn-nba`, `espn-wnba` | — | partido |
 | Euroliga, Eurocup, ACB | oficiales (`oficial_baloncesto.py`) | — | partido; eliminatorias con su fase |
+| Copa del Rey de baloncesto | oficial ACB (`copa-acb`) | — | partido, con su ronda; fuera del cuadro de Deportes, por su prefijo |
 | LF Endesa, Primera FEB, LF Challenge | `feb-*` (competiciones 4, 1, 67) | — | partido |
 | Segunda FEB, LF2 | `feb-segunda`, `feb-lf2` (2 y 9), en dos grupos | — | partido; fuera del cuadro de Deportes, por su prefijo |
 | Fórmula 1 | oficial F1 | `espn-f1` | GP con sesiones |
@@ -193,7 +194,8 @@ reacción automática a un error; el contraste valida en memoria sin publicar.
   En la Euroliga, sin `confirmedHour` se guarda solo el día y sin `confirmedDate`, nada; en
   la ACB, `NOT_SCHEDULED` lleva una fecha de relleno. La ACB solo sirve la temporada en
   curso. Se cierran el 30 de junio con las eliminatorias jugadas. En enero aún se descubre
-  la que empezó en otoño (`proveedores.primer_ano`).
+  la que empezó en otoño (`proveedores.primer_ano`). La Copa de la ACB está vacía hasta el
+  sorteo: `deporte.SinPublicar` la vuelve a buscar cada semana, sin contar error.
 - **FotMob** (`fotmob.py`): la temporada entera en una petición; si se pide una que no existe,
   contesta con la actual. En la Segunda Federación los partidos sin horario llevan una hora
   verosímil: la que comparten más de la mitad de los no jugados solo se publica a diez días o

@@ -9,6 +9,10 @@ from . import nucleo, tiempos
 from .clasificacion import cargar_catalogo
 
 
+class SinPublicar(ValueError):
+    """La fuente responde bien, pero aún no ha cargado los partidos: no es un fallo."""
+
+
 def literal(valor, campo='identificador'):
     if isinstance(valor, bool) or not isinstance(valor, (str, int)) or not str(valor).strip():
         raise ValueError('Falta ' + campo + ' de agenda')

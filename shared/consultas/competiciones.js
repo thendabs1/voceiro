@@ -31,6 +31,7 @@ export const COMPETICIONES = {
   "nba": {"nombre": "NBA", "siglas": "NBA", "deporte": "baloncesto", "espn": "basketball/nba", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "wnba": {"nombre": "WNBA", "siglas": "WNBA", "deporte": "baloncesto", "espn": "basketball/wnba", "consultas": {"resultados": "espn", "partido": "espn", "clasificacion": "espn"}},
   "acb": {"nombre": "ACB", "siglas": "ACB", "deporte": "baloncesto", "consultas": {"resultados": "acb"}},
+  "copa-acb": {"nombre": "Copa del Rey de baloncesto", "corto": "Copa ACB", "siglas": "CACB", "deporte": "baloncesto", "consultas": {}},
   "euroliga": {"nombre": "Euroliga", "siglas": "EL", "deporte": "baloncesto", "consultas": {"resultados": "euroliga"}},
   "eurocup": {"nombre": "Eurocup", "siglas": "EC", "deporte": "baloncesto", "consultas": {"resultados": "euroliga"}},
   "feb-endesa": {"nombre": "Liga Femenina Endesa", "corto": "LF Endesa", "siglas": "LFE", "deporte": "baloncesto", "consultas": {}},
