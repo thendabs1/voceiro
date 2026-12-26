@@ -110,6 +110,8 @@ class SinDecidir(unittest.TestCase):
     def test_equipos_vacios_son_otro_formato_y_no_un_sorteo_pendiente(self):
         with self.assertRaisesRegex(ValueError, 'otro formato'):
             con(BCL, lambda j: j.update(teamA={}, teamB={}))
+        with self.assertRaisesRegex(ValueError, 'otro formato'):
+            con(EUROBASKET, lambda j: j.update(teamA={}))  # El otro lado sigue sin decidir.
 
 
 class Pasadas(unittest.TestCase):
@@ -146,6 +148,9 @@ class Pasadas(unittest.TestCase):
 
     def test_otra_ausencia_sigue_siendo_un_fallo(self):
         empate = self.serie((80, 70), (80, 70))
+        # El segundo vuelve a «sin jugar»: eso no acredita que el tercero sobre.
+        dudosa = self.pasadas(('2027-01-08T12:00:00+00:00', empate), ('2027-01-09T12:00:00+00:00', self.serie((80, 70))))
+        self.assertEqual(dudosa[1], (['fallida'], 3))
         recortada = {**empate, 'partidos': empate['partidos'][:-1]}
         pasos = self.pasadas(('2027-01-08T12:00:00+00:00', empate), ('2027-01-09T12:00:00+00:00', recortada))
         self.assertEqual(pasos[1], (['fallida'], 3))

@@ -5,6 +5,7 @@ por su año de inicio (la BCL solo sirve la que tiene en curso); los torneos de 
 se dan de alta aquí, porque su ruta no se deduce del año.
 """
 
+from datetime import date
 import json
 import re
 from zoneinfo import ZoneInfo
@@ -68,11 +69,12 @@ def _ganador(j):
 
 
 def _asegurados(partidos):
-    """Los que se jugarán seguro: el tercero de una serie, solo si va 1-1.
+    """Los que se jugarán seguro (el tercero de una serie, solo si va 1-1) y los que sobran.
 
-    FIBA lo publica con fecha desde el principio y lo borra si no hace falta.
+    FIBA lo publica con fecha desde el principio y lo borra si no hace falta. Sobra con la
+    serie resuelta; si falta un resultado, ni una cosa ni la otra.
     """
-    series = {}
+    seguros, sobran, series = [], [], {}
     for j in partidos:
         series.setdefault((j['round']['roundId'], j['groupPairingCode']), []).append(j)
     for j in partidos:
@@ -82,9 +84,13 @@ def _asegurados(partidos):
         if orden >= necesarias and j['statusCode'] != 'VALID':
             previos = [p for p in series[j['round']['roundId'], j['groupPairingCode']] if p['gameNumber'] < j['gameNumber']]
             ganadores = [_ganador(p) for p in previos if p['statusCode'] == 'VALID']
-            if len(ganadores) < orden or any(ganadores.count(g) >= necesarias for g in ganadores):
+            if any(ganadores.count(g) >= necesarias for g in ganadores):
+                sobran.append(str(j['gameId']))
                 continue
-        yield j
+            if len(ganadores) < orden:
+                continue
+        seguros.append(j)
+    return seguros, sorted(sobran)
 
 
 def _equipo(valor):
@@ -110,11 +116,14 @@ def leer(html, proveedor):
         if [c['competitionCode'] for c in competiciones.values()] != [LIGAS[proveedor][1]]:
             raise ValueError('FIBA devolvió otra competición')
         c, = competiciones.values()
-        asegurados = list(_asegurados(partidos))
-        return {'liga': c['competitionCode'], 'year': str(c['season'] - clubes), 'fin': c['end'][:10],
+        asegurados, sobran = _asegurados(partidos)
+        for equipo in (j[lado] for j in partidos for lado in ('teamA', 'teamB')):
+            if equipo is not None:
+                _equipo(equipo)  # Uno vacío es otro formato, aunque su cruce no se publique.
+        return {'liga': c['competitionCode'], 'year': str(c['season'] - clubes), 'fin': date.fromisoformat(c['end'][:10]).isoformat(),
             'cerrada': c['status'] == 'Closed',
             # Terceros partidos que hoy no hacen falta: si se corrige un 1-1, se retiran.
-            'sobran': sorted({str(j['gameId']) for j in partidos} - {str(j['gameId']) for j in asegurados}), 'partidos': [
+            'sobran': sobran, 'partidos': [
             {'id': j['gameId'], 'inicio': _inicio(j), 'zona': j['ianaTimeZone'],
              'jugado': j['statusCode'] == 'VALID', 'aplazado': j['isPostponed'] is True and j['statusCode'] != 'VALID',
              'fase': j['round']['roundName'], 'grupo': j['groupPairingCode'] if j['round']['roundType'] == 'G' else None,
