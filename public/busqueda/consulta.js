@@ -10,10 +10,10 @@
 //   c.clave                                      → identidad de la búsqueda
 //   paraPrensa(c)                                → texto para /buscar?raw=
 
-import { parseQuery, tokenizeQuery } from '../parser.js?v=434b4061c8';
-import { compilarTexto, coincide, palabrasDe, textoVacio } from './texto.js?v=434b4061c8';
-import { resolverMedios, pasaMedios } from './filtros.js?v=434b4061c8';
-import { resolverVentana, pasaVentana, hayVentana } from './tiempo.js?v=434b4061c8';
+import { parseQuery, tokenizeQuery } from '../parser.js?v=6e7c764490';
+import { compilarTexto, coincide, palabrasDe, textoVacio } from './texto.js?v=6e7c764490';
+import { resolverMedios, pasaMedios } from './filtros.js?v=6e7c764490';
+import { resolverVentana, pasaVentana, hayVentana } from './tiempo.js?v=6e7c764490';
 
 const ORDENES = new Set(['recientes', 'antiguos', 'relevancia']);
 
