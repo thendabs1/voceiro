@@ -31,6 +31,9 @@
   `api2.acb.com/api/seasondata/Calendar/season-calendar?competitionId=1`.
 - `acb-supercopa-2026.json` (26/12/2026): los tres partidos de `competitionId=3`. Hace de
   Copa en las pruebas: `competitionId=2` sigue vacía hasta el sorteo.
+- `fiba-*.html` (26/12/2026): unos partidos sueltos de `fiba.basketball/en/events/…/games` y
+  `championsleague.basketball/en/games`, partidos en dos trozos como llegan. El marcador es el
+  del equipo: no hay jugadores.
 - `fotmob-*.html` (25 y 26/12/2026): unos partidos sueltos del `__NEXT_DATA__` de
   `fotmob.com/es/leagues/{8968,9138}/fixtures`, sin tablas ni estadísticas.
 

@@ -15,8 +15,10 @@ OFICIALES = {'formula1': 'oficial_f1', 'wta': 'oficial_wta',
              'copa-acb': 'oficial_baloncesto',
              # No es oficial, pero se recoge igual: una temporada por petición.
              'fotmob-primera-federacion': 'fotmob', 'fotmob-segunda-federacion': 'fotmob',
+             'fiba-bcl': 'oficial_fiba', 'fiba-euroliga-femenina': 'oficial_fiba',
+             'fiba-clasificacion-mundial': 'oficial_fiba', 'fiba-eurobasket-femenino': 'oficial_fiba',
              'dakar': 'a_mano', 'supercopa-femenina': 'a_mano'}
-POR_LIGA = ('oficial_fia', 'oficial_baloncesto', 'fotmob', 'a_mano')  # Un adaptador, varias ligas.
+POR_LIGA = ('oficial_fia', 'oficial_baloncesto', 'oficial_fiba', 'fotmob', 'a_mano')  # Un adaptador, varias ligas.
 
 
 def principal(coleccion):
@@ -84,12 +86,14 @@ def ediciones(proveedor):
     """Años dados de alta a mano, o None si el proveedor los descubre solo."""
     if OFICIALES.get(proveedor) == 'a_mano':
         return _oficial(proveedor).ediciones(proveedor)
+    if OFICIALES.get(proveedor) == 'oficial_fiba':
+        return set(_oficial(proveedor).EDICIONES[proveedor]) if proveedor in _oficial(proveedor).EDICIONES else None
     return set(_oficial(proveedor).EDICIONES) if proveedor == 'ihf' else None
 
 
 def primer_ano(proveedor, hoy):
     """La temporada más antigua que se busca: una liga de otoño sigue abierta hasta junio."""
-    return hoy.year - (OFICIALES.get(proveedor) in ('oficial_baloncesto', 'fotmob') and hoy.month < 7)
+    return hoy.year - (OFICIALES.get(proveedor) in ('oficial_baloncesto', 'oficial_fiba', 'fotmob') and hoy.month < 7)
 
 
 def limitado_a_ventana(proveedor, recurso):
@@ -102,8 +106,8 @@ def limitado_a_ventana(proveedor, recurso):
 
 
 def sustituye_sesiones(proveedor):
-    """Si su importación deja de publicar las sesiones que un GP ya no trae (motogp.py)."""
-    return proveedor in motogp.CATEGORIAS
+    """Si su importación retira citas: sesiones que un GP ya no trae, terceros partidos de FIBA."""
+    return proveedor in motogp.CATEGORIAS or OFICIALES.get(proveedor) == 'oficial_fiba'
 
 
 def importar(anterior, proveedor, pagina, observado, url=None, temporada=None):
