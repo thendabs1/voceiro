@@ -322,9 +322,13 @@ def liberar_id(a, identificador, previa, observado):
             continue
         antigua = n['entidades'][nucleo.clave(r['destino'])]
         propias = {i for i, o in n['observaciones'].items() if o['referencia'] == r['id']}
-        for dato in (antigua, *antigua['temas'],
-                     *(x for x in n['relaciones'].values() if x['origen'] == r['destino'])):
-            dato['evidencias'] = [i for i in dato['evidencias'] if i not in propias] or dato['evidencias']
+        suyas = {i: x for i, x in n['relaciones'].items() if x['origen'] == r['destino']}
+        for dato in (antigua, *antigua['temas'], *suyas.values()):
+            dato['evidencias'] = [i for i in dato['evidencias'] if i not in propias]
+        # Lo que solo acreditaba el ID reutilizado era de la otra cita.
+        antigua['temas'] = [t for t in antigua['temas'] if t['evidencias']]
+        for i in [i for i, x in suyas.items() if not x['evidencias']]:
+            del n['relaciones'][i]
         antigua['nombres'] = {**antigua['nombres'], 'und': previa['nombre']}
         r['destino'] = nucleo.objetivo(tipo, nucleo.identificador(
             'atletismo-id-reutilizado', a.fuente, tipo_externo, identificador, observado))

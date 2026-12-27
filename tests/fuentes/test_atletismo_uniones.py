@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from agenda import almacen_nucleo, atletismo, atletismo_coincidencias as c, atletismo_conciliacion as conciliacion
 from agenda import atletismo_revision as revision, nucleo, nucleo_r2, publicacion
+from agenda.compactar import compactar
 from test_atletismo_coincidencias import AHORA, entrada
 
 LUEGO = '2026-11-03T20:00:00+01:00'
@@ -72,6 +73,17 @@ class SedeSinPublicar(unittest.TestCase):
                               cita('fca', nombre=nombre, sede='Sabadell', metadatos=metadatos))
             self.assertEqual((r['estado'], r['motivos']), ('revisar', ['sedes diferentes o incompletas']))
 
+    def test_no_une_dos_ciudades_a_traves_de_quien_no_la_publica(self):
+        sedes = {'rfea': 'A Designar', 'fca': 'Antequera', 'fga': 'Málaga'}
+        for orden in (('rfea', 'fca', 'fga'), ('rfea', 'fga', 'fca'), ('fca', 'rfea', 'fga'),
+                      ('fga', 'rfea', 'fca'), ('fca', 'fga', 'rfea')):
+            with self.subTest(orden=orden):
+                d = destinos(guardar(*(cita(f, sede=sedes[f]) for f in orden)))
+                self.assertNotEqual(d['fca', 'fca'], d['fga', 'fga'])
+        sedes['fga'] = 'Antequera'
+        for orden in (('rfea', 'fca', 'fga'), ('fca', 'rfea', 'fga'), ('fca', 'fga', 'rfea')):
+            self.assertEqual(len(set(destinos(guardar(*(cita(f, sede=sedes[f]) for f in orden))).values())), 1)
+
     def test_se_publica_la_sede_conocida(self):
         for orden in (('rfea', 'fca'), ('fca', 'rfea')):
             sedes = {'rfea': 'A Designar', 'fca': 'Antequera'}
@@ -128,6 +140,50 @@ class Uniones(unittest.TestCase):
     def test_dos_citas_de_una_fuente_no_se_unen_a_traves_de_otra(self):
         n = guardar(cita('rfea', 'a'), cita('rfea', 'b'), cita('fca'), separadas=True)
         self.assertEqual(c.uniones(c.vigentes(n)), [])
+
+    def test_un_posible_duplicado_de_la_misma_fuente_es_un_tercero(self):
+        # FCA solo reconoce la primera RFEA, por su enlace; la segunda parece la misma.
+        enlazada = cita('fca', nombre='Campionat estatal de la categoria')
+        enlazada['eventos'][0]['metadatos']['web_organizador'] = 'https://atletismorfea.es/calendario/campeonato/a'
+        a, b = (cita('rfea', i, url=f'https://atletismorfea.es/calendario/campeonato/{i}') for i in 'ab')
+        self.assertEqual(len(c.uniones(c.vigentes(guardar(a, enlazada, separadas=True)))), 1)
+        self.assertEqual(c.uniones(c.vigentes(guardar(a, b, enlazada, separadas=True))), [])
+
+    def test_no_encadena_identidades_que_ya_absorbieron_otra(self):
+        anterior = guardar(cita('rfea', sede=None), cita('fga', sede=None), separadas=True)
+        n, _ = conciliacion.conciliar(anterior, conciliacion.automaticas(anterior))
+        absorbente = destinos(n)['rfea', 'rfea']
+        with patch.object(c, 'decidir', return_value={'estado': 'nueva', 'candidatos': []}):
+            n = atletismo.importar(n, cita('fca'), LUEGO)
+        entrada_registro, = conciliacion.automaticas(n)
+        final, _ = conciliacion.conciliar(n, [entrada_registro])
+        # Manda haber absorbido ya, aunque la otra sea la única con sede.
+        self.assertEqual(set(destinos(final).values()), {absorbente})
+        self.assertTrue(almacen_nucleo.planificar(n, final))
+        self.assertEqual(publicacion.proyectar(final)['eventos'][0]['lugar']['valor']['nombre'], 'Antequera')
+
+    def test_r2_admite_que_una_revision_absorba_lo_que_ya_absorbio(self):
+        anterior = guardar(cita('fca'), cita('fga'), separadas=True)
+        n, _ = conciliacion.conciliar(anterior, conciliacion.automaticas(anterior))
+        with patch.object(c, 'decidir', return_value={'estado': 'nueva', 'candidatos': []}):
+            n = atletismo.importar(n, cita('rfea', nombre='Nacional cadete'), LUEGO)
+        r = {'id': 'r', 'referencias': {'rfea': 'rfea', 'fca': 'fca', 'fga': 'fga'}, 'conservar': 'rfea',
+             'revision': {'fecha': '2026-12-27', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+        final, _ = conciliacion.conciliar(n, [r])
+        with patch.object(c, 'revisiones_identidad', return_value=[r]):
+            self.assertTrue(almacen_nucleo.planificar(n, final))
+        self.assertEqual(nucleo_r2.unir(final, nucleo_r2.partir(final)), final)
+
+    def test_el_almacen_rechaza_una_union_que_deja_atras_una_cita(self):
+        anterior = self.trio()
+        n, _ = conciliacion.conciliar(anterior, conciliacion.automaticas(anterior))
+        for k, r in n['referencias'].items():
+            if (r['proveedor'], r['tipo_externo']) == ('fga', 'competicion'):
+                r['destino'] = deepcopy(anterior['referencias'][k]['destino'])
+        with patch.object(nucleo, 'validar'), patch.object(nucleo, 'recalcular_selecciones'):
+            n['selecciones'] = deepcopy(anterior['selecciones'])
+            with self.assertRaisesRegex(ValueError, 'pendiente de revisión'):
+                almacen_nucleo.planificar(anterior, n)
 
     def test_respeta_las_separaciones(self):
         n = guardar(cita('rfea'), cita('fca'), separadas=True)
@@ -226,6 +282,37 @@ class IdReutilizado(unittest.TestCase):
             e = cita('fca', '89505', 'Parets del Vallès', **{**self.PARETS, **cambios})
             self.assertEqual(c.reutilizados(n, 'fca', e['eventos']), {})
 
+    def test_las_pertenencias_de_la_otra_cita_no_se_quedan_en_la_antigua(self):
+        circuito = {'agrupaciones': [{'id': 'llargs', 'clase': 'circuito', 'nombre': 'Llançaments Llargs',
+                                      'url': self.LLANCAMENTS['url']}]}
+        otra = {**cita('fca', '89505', 'a designar', **self.LLANCAMENTS), **circuito}
+        otra['eventos'][0]['grupo'] = 'llargs'
+        with patch.object(c, 'reutilizados', return_value={}):
+            mezclado = compactar(atletismo.importar(self.renumerada(), otra, '2026-12-09T10:00:00+00:00'))
+        n = compactar(atletismo.importar(mezclado, otra, '2026-12-27T10:00:00+00:00'))
+        self.comprobar(mezclado, n)
+        grupo = next(r['destino'] for r in n['referencias'].values() if r['id_externo'] == 'llargs')
+        programas = {r['id_externo']: r['destino'] for r in n['referencias'].values()
+                     if r['tipo_externo'] == 'programa_competicion'}
+        self.assertEqual([r['origen'] for r in n['relaciones'].values() if r['destino'] == grupo],
+                         [programas['89505']])
+
+    def test_el_almacen_recalcula_la_reutilizacion(self):
+        # Un traslado sin otra competición detrás, o que solo mueve el programa, no vale.
+        anterior = self.renumerada()
+        misma = cita('fca', '89505', 'Parets del Vallès', **self.PARETS)
+        previa = next(x for x in c.actuales(anterior) if x['id'] == '87352')
+        with patch.object(c, 'reutilizados', return_value={'89505': previa}):
+            n = atletismo.importar(anterior, misma, '2026-12-09T10:00:00+00:00')
+        with self.assertRaisesRegex(ValueError, 'pendiente de revisión'):
+            almacen_nucleo.planificar(anterior, n)
+        n = atletismo.importar(anterior, cita('fca', '89505', 'a designar', **self.LLANCAMENTS), '2026-12-09T10:00:00+00:00')
+        for tipo in ('competicion', 'programa_competicion'):
+            a_medias = deepcopy(n)
+            k = next(k for k, r in n['referencias'].items() if (r['tipo_externo'], r['id_externo']) == (tipo, '89505'))
+            a_medias['referencias'][k] = anterior['referencias'][k]
+            self.assertEqual(almacen_nucleo.ids_reutilizados(anterior, a_medias), set())
+
     def test_el_almacen_exige_que_otra_cita_conserve_la_identidad(self):
         anterior = guardar(cita('fca', '89505', 'Parets del Vallès', **self.PARETS))
         n = deepcopy(anterior)
@@ -237,6 +324,11 @@ class IdReutilizado(unittest.TestCase):
 
 
 class CierreDeIssues(unittest.TestCase):
+    def test_solo_cierra_con_las_tres_federaciones_a_la_vista(self):
+        self.assertFalse(revision.completo(None))
+        self.assertFalse(revision.completo(guardar(cita('fca'))))
+        self.assertTrue(revision.completo(guardar(cita('fca'), cita('fga'), cita('rfea'))))
+
     def caso(self, clave='a' * 24):
         return {'clave': clave, 'motivo': 'Sede diferente', 'comparacion': {'estado': 'revisar'},
                 'citas': [{**cita('rfea')['eventos'][0], 'fuente': 'rfea'}]}

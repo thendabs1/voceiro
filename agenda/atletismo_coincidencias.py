@@ -381,8 +381,7 @@ def comparar_datos(a, b, por_enlace):
         motivos.append('grupos de clubes diferentes')
     if compuesto:
         motivos.append('posible relación entre conjunto y partes')
-    pendiente = not lugar and sede_pendiente(a, b)
-    automatica = fechas and (lugar or pendiente) and numeros and categorias and distancias and modalidad and grupo and not compuesto and len(ta & tb) >= 3 and dice >= .9
+    automatica = fechas and (lugar or sede_pendiente(a, b)) and numeros and categorias and distancias and modalidad and grupo and not compuesto and len(ta & tb) >= 3 and dice >= .9
     if automatica:
         estado, motivos = 'automatica', []
     elif dice >= .65 and (fechas or lugar):
@@ -393,7 +392,7 @@ def comparar_datos(a, b, por_enlace):
         estado = 'distintas'
     return {'estado': estado, 'enlace_directo': enlace, 'nombre': round(dice, 4),
             'misma_fecha': fechas, 'misma_sede': lugar, 'motivos': motivos, 'version': VERSION,
-            **({'sede_pendiente': True} if automatica and pendiente else {})}
+            **({'sede_pendiente': True} if automatica and (sede_sin_publicar(a) or sede_sin_publicar(b)) else {})}
 
 
 def contradiccion(a, b, comparacion):
@@ -495,8 +494,14 @@ def decidir(fuente, evento, conocidos):
     # Una sola identidad candidata y ninguna variante ambigua. No elegir el
     # parecido mayor cuando varias competiciones pueden corresponder a la cita.
     if len(destinos) == 1 and automaticos and all(not c['cita']['lectura_ambigua'] and c['cita']['grupo'] for c in candidatos):
-        elegido = automaticos[0]
+        elegido = min(automaticos, key=lambda c: bool(c['comparacion'].get('sede_pendiente')))
         destino = elegido['cita']['destino']
+        # Si solo coincide con quien aún no publica la sede, tiene que coincidir también con
+        # las demás citas de esa identidad: otra fuente puede haber dicho ya que es otro sitio.
+        if elegido['comparacion'].get('sede_pendiente') and any(
+                comparar({**evento, 'fuente': fuente}, c)['estado'] != 'automatica' for c in conocidos
+                if c['destino'] == destino and distribucion(c['fuente'], c['id']) != distribucion(fuente, evento['id'])):
+            return {'estado': 'revisar', 'candidatos': candidatos}
         # Por parecido de nombre, un alias sin grupo no une con una identidad cuyo
         # otro alias, con estas fechas o no, escribe otro grupo. Enlace y revisión mandan.
         grupo = grupos_clubes(evento['nombre'])
@@ -529,33 +534,31 @@ def uniones(citas):
     citas de cada identidad coinciden con todas las de las demás, ninguna fuente aporta
     dos y ninguna otra identidad se parece a una del grupo. Lo demás sigue en revisión.
     """
-    grupos, estados = defaultdict(list), defaultdict(set)
+    grupos, vecinas = defaultdict(list), defaultdict(set)
     for c in citas:
         grupos[c['destino']['id']].append(c)
+    enlazadas = {id(c): enlaces(c) for c in citas}
+
+    def estado(a, b):
+        if not ((a['inicio'] or '') <= (b['fin'] or '') and (b['inicio'] or '') <= (a['fin'] or '')
+                or enlazadas[id(a)] & enlazadas[id(b)]):
+            return 'distintas'  # Sin fechas en común ni enlace no hay nada que comparar.
+        if distribucion(a['fuente'], a['id']) == distribucion(b['fuente'], b['id']):
+            # Nunca se unen, pero un posible duplicado es un tercero que decidir a mano.
+            return 'revisar' if posible_duplicado(comparar(a, b, por_enlace=False)) else 'distintas'
+        comparacion = comparar(a, b)
+        if (comparacion['estado'] == 'distintas' or relacion_revisada(a, b)
+                or contradiccion(a, b, comparacion)):
+            return 'distintas'
+        if any(c['lectura_ambigua'] or not c['grupo'] or c['metadatos'].get('equivalencia_revisada') for c in (a, b)):
+            return 'revisar'
+        return comparacion['estado']
+
     for pos, a in enumerate(citas):
         for b in citas[pos + 1:]:
-            if a['destino'] == b['destino']:
-                continue
-            par = frozenset((a['destino']['id'], b['destino']['id']))
-            if distribucion(a['fuente'], a['id']) == distribucion(b['fuente'], b['id']):
-                estados[par].add('misma fuente')
-                continue
-            comparacion = comparar(a, b)
-            estado = comparacion['estado']
-            if estado != 'distintas' and relacion_revisada(a, b):
-                estado = 'separadas'
-            elif estado != 'distintas' and contradiccion(a, b, comparacion):
-                estado = 'distintas'
-            elif estado == 'automatica' and any(c['lectura_ambigua'] or not c['grupo']
-                                                or c['metadatos'].get('equivalencia_revisada') for c in (a, b)):
-                estado = 'revisar'
-            estados[par].add(estado)
-    vecinas = defaultdict(set)
-    for par, vistos in estados.items():
-        if vistos & {'automatica', 'revisar'}:
-            x, y = par
-            vecinas[x].add(y)
-            vecinas[y].add(x)
+            if a['destino'] != b['destino'] and estado(a, b) != 'distintas':
+                vecinas[a['destino']['id']].add(b['destino']['id'])
+                vecinas[b['destino']['id']].add(a['destino']['id'])
     salida, recorridas = [], set()
     for inicial in sorted(vecinas):
         if inicial in recorridas:
@@ -567,7 +570,8 @@ def uniones(citas):
                 grupo.add(x)
                 pila.extend(vecinas[x])
         recorridas |= grupo
-        if all(estados[frozenset(par)] == {'automatica'} for par in combinations(sorted(grupo), 2)):
+        if all(estado(a, b) == 'automatica' for x, y in combinations(sorted(grupo), 2)
+               for a in grupos[x] for b in grupos[y]):
             salida.append([grupos[i] for i in sorted(grupo)])
     return salida
 

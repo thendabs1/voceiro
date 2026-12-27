@@ -9,13 +9,14 @@ import argparse
 from copy import deepcopy
 from datetime import datetime, timezone
 from functools import lru_cache
+from itertools import combinations
 import json
 import os
 from pathlib import Path
 import re
 
 from . import atletismo_bloque, atletismo_modalidades, clasificador, nucleo, presencia
-from .atletismo_coincidencias import sede_sin_publicar
+from .atletismo_coincidencias import misma_sede, sede_sin_publicar
 from .clasificacion import cargar_catalogo
 from .tiempos import instante
 from shared.territorios import cargar as cargar_territorios
@@ -168,8 +169,11 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
                 candidatas = con_sede or candidatas
             s = nucleo.seleccionar(n, nucleo.objetivo(e['tipo'], e['id']), bloque, activas, candidatas)
             if (atletismo and bloque == 'lugar' and con_sede and s['conflicto']
-                    and s['valor'] and sede_sin_publicar({'lugar': s['valor']})):
-                # La elegida antes era «A Designar»: vale la primera publicada, con su conflicto.
+                    and s['valor'] and sede_sin_publicar({'lugar': s['valor']})
+                    and all(misma_sede(observaciones[a]['bloques'], observaciones[b]['bloques'])
+                            for a, b in combinations(con_sede, 2))):
+                # La elegida era «A Designar» y las publicadas son la misma, escrita de otra
+                # forma: vale la primera, con su conflicto. Si se contradicen, no se elige.
                 primera = min(con_sede, key=lambda i: (instante(observaciones[i]['observado']), i))
                 s = {**s, 'valor': observaciones[primera]['bloques']['lugar'],
                      'referencia': observaciones[primera]['referencia'], 'observacion': primera}

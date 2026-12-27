@@ -333,7 +333,8 @@ Si una de las dos aún no publica la sede («A Designar», «TBC» o vacía), no
 falta que coincida: basta con lo demás (`sede_pendiente`). Solo vale para citas de
 ámbito superior: la de FCA o FGA tiene que ser `reflejo` de otra autoridad, porque
 dos controles locales pueden llamarse igual el mismo día. Dos países conocidos y
-distintos se contradicen aunque falte la ciudad. Al publicar, la sede conocida
+distintos se contradicen aunque falte la ciudad. Al importar, quien solo coincide con
+una cita sin sede tiene que coincidir también con las demás de su identidad. Al publicar, la sede conocida
 prevalece sobre «A Designar» y sobre la vacía, sin marcar conflicto.
 
 Un par en revisión sin enlace directo se veta como otra cita si las edades
@@ -393,12 +394,12 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
   entidades) y no se publica; el almacén solo acepta el cambio de destino de
   una referencia con esas dos marcas.
 - Uniones sin duda (`automaticas`): `--registro` las aplica tras el registro, con el
-  mismo `conciliar` y un ID `auto-…`. No se escriben en el registro: el almacén
-  vuelve a calcular el grupo con los datos que guarda y rechaza el que no salga
-  igual (`acreditada`). Lo que `conciliar` rechazaría (sesiones, políticas, dos ID de
-  RFEA) se queda en revisión sin hacer fallar el paso. Conserva una identidad con
-  sede publicada y, a igualdad, la que reúne más referencias; después RFEA, FGA, FCA
-  y WA. Para deshacer una, una entrada en `atletismo-separaciones.json`, que además
+  mismo `conciliar`, un ID `auto-…` y un guardado aparte. No se escriben en el
+  registro: el almacén las vuelve a calcular con lo que ya tenía y rechaza la que
+  no salga igual. Lo que `conciliar` rechazaría (sesiones, políticas, dos ID de
+  RFEA) se queda en revisión sin hacer fallar el paso. Conserva la identidad
+  que ya absorbió otra (si son dos, no une), una con sede publicada y, a igualdad, la
+  que reúne más referencias; después RFEA, FGA, FCA y WA. Para deshacer una, una entrada en `atletismo-separaciones.json`, que además
   impide que se repita.
 - Una parte no es el todo aunque compartan día y sede, ni un enlace basta si
   el alcance difiere.

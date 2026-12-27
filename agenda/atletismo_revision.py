@@ -156,6 +156,10 @@ def enviar(casos, repo, limite=5, cerrar=False):
             'pendientes': pendientes}
 
 
+def completo(n):
+    return {'rfea', 'fga', 'fca'} <= {c['fuente'] for c in coincidencias.actuales(n)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     origen = ap.add_mutually_exclusive_group(required=True)
@@ -182,8 +186,8 @@ def main(argv=None):
     if args.salida:
         Path(args.salida).write_text(json.dumps(informe, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if args.issues:
-        # Sin citas guardadas no hay nada que dar por resuelto: sería una carga vacía.
-        informe['issues'] = enviar(casos, args.repo, args.limite, cerrar=bool(coincidencias.actuales(n)))
+        # Que un par no salga solo dice algo con las tres federaciones a la vista.
+        informe['issues'] = enviar(casos, args.repo, args.limite, cerrar=completo(n))
     print(json.dumps({'incidencias': len(casos), **({'issues': informe['issues']} if args.issues else {})}, ensure_ascii=False))
 
 

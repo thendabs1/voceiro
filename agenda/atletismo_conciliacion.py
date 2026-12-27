@@ -92,7 +92,28 @@ def _partes(n, revision):
     return refs, conservar, absorbidos
 
 
-def _comprobar(n, revision, refs, conservar, absorbidos):
+def _dependencias(n):
+    """{colección: destinos que se citan dentro}, en una sola vuelta al núcleo.
+
+    Conciliar no cambia ninguno de estos datos: vale para todas las revisiones.
+    """
+    def citados(valor):
+        pila = [valor]
+        while pila:
+            v = pila.pop()
+            if isinstance(v, dict):
+                if v.keys() == {'tipo', 'id'}:
+                    yield nucleo.clave(v)
+                pila.extend(v.values())
+            elif isinstance(v, list):
+                pila.extend(v)
+
+    return {'observaciones': {k for o in n['observaciones'].values() for k in citados(o['bloques'])},
+            **{c: {k for d in n[c].values() for k in citados(d)}
+               for c in ('participaciones', 'resultados', 'clasificaciones', 'politicas')}}
+
+
+def _comprobar(n, revision, refs, conservar, absorbidos, dependencias):
     """Rechaza lo que exigiría mover algo más que referencias y pertenencias."""
     objetivos = [conservar, *absorbidos]
     todas = [r for r in n['referencias'].values() if r['destino'] in objetivos]
@@ -106,15 +127,15 @@ def _comprobar(n, revision, refs, conservar, absorbidos):
     if any(o['tipo'] != 'evento' or n['entidades'][nucleo.clave(o)]['clase'] != 'encuentro'
            for o in objetivos):
         raise ValueError('Conciliación limitada a citas principales de atletismo')
-    for o in n['observaciones'].values():
-        if n['referencias'][o['referencia']]['id'] in {r['id'] for r in todas}:
-            if (o['bloques'].get('agenda') or {}).get('rol') != 'principal':
-                raise ValueError('Conciliación de un evento sin papel principal')
-        if contiene(o['bloques'], objetivos):
-            raise ValueError('Conciliación con sesiones u observaciones dependientes')
-    for coleccion in ('participaciones', 'resultados', 'clasificaciones', 'politicas'):
-        if any(contiene(d, objetivos) for d in n[coleccion].values()):
-            raise ValueError('Conciliación con dependencias en ' + coleccion)
+    ids = {r['id'] for r in todas}
+    if any(o['referencia'] in ids and (o['bloques'].get('agenda') or {}).get('rol') != 'principal'
+           for o in n['observaciones'].values()):
+        raise ValueError('Conciliación de un evento sin papel principal')
+    claves = {nucleo.clave(o) for o in objetivos}
+    for coleccion, citadas in dependencias.items():
+        if claves & citadas:
+            raise ValueError('Conciliación con sesiones u observaciones dependientes' if coleccion == 'observaciones'
+                             else 'Conciliación con dependencias en ' + coleccion)
     suspendidas = {}
     for r in n['relaciones'].values():
         if not contiene(r, objetivos):
@@ -140,11 +161,11 @@ def automaticas(n):
     """Uniones sin duda entre identidades ya guardadas, con la forma de una entrada del registro.
 
     Lo que `conciliar` rechazaría (sesiones, políticas, dos IDs de una fuente) se queda
-    en revisión: no debe hacer fallar las demás. El almacén las vuelve a comprobar
-    (`acreditada`), porque no están en el registro versionado.
+    en revisión: no debe hacer fallar las demás. Como no están en el registro versionado,
+    el almacén las vuelve a calcular con lo que él tiene guardado: el resultado solo
+    depende del núcleo.
     """
-    salida = []
-    todas = {}
+    salida, todas, dependencias = [], {}, None
     for r in n['referencias'].values():
         if r['destino'] is not None:
             todas[nucleo.clave(r['destino'])] = todas.get(nucleo.clave(r['destino']), 0) + 1
@@ -152,10 +173,14 @@ def automaticas(n):
         referencias = _referencias(grupo)
         if not referencias:
             continue
-        # Se conserva una identidad con sede publicada (si las fuentes discrepan, la
-        # selección anterior es la suya) y, después, la que ya reúne más referencias.
+        # Se conserva la que ya absorbió otra (no se encadenan), una con sede publicada
+        # (si las fuentes discrepan, la selección anterior es la suya) y, después, la que
+        # reúne más referencias.
+        previas = [bool(n['entidades'][nucleo.clave(citas[0]['destino'])].get('conciliaciones')) for citas in grupo]
+        if sum(previas) > 1:
+            continue
         elegida = min(grupo, key=lambda citas: (
-            all(coincidencias.sede_sin_publicar(c) for c in citas),
+            not previas[grupo.index(citas)], all(coincidencias.sede_sin_publicar(c) for c in citas),
             -todas[nucleo.clave(citas[0]['destino'])], min(ORDEN.index(c['fuente']) for c in citas)))
         citas = [c for identidad in grupo for c in identidad]
         ids = {c['referencia'] for c in citas}
@@ -173,27 +198,12 @@ def automaticas(n):
         try:
             if partes is None or contradicha(revision, n):
                 continue
-            _comprobar(n, revision, *partes)
+            dependencias = dependencias or _dependencias(n)
+            _comprobar(n, revision, *partes, dependencias)
         except ValueError:
             continue
         salida.append(revision)
     return salida
-
-
-def acreditada(n, conciliacion):
-    """La unión automática se sostiene con los datos que se van a guardar.
-
-    Deshace la unión sobre el papel (cada cita vuelve a la identidad que tenía) y exige
-    que `uniones` dé exactamente ese grupo: la marca `automatica` por sí sola no acredita.
-    """
-    revision = conciliacion['revision']
-    if 'automatica' not in revision:
-        return False
-    antes = {tuple(x): d for d in conciliacion['anteriores']
-             for x in conciliacion['referencias'].get(nucleo.clave(d), [])}
-    citas = [{**c, 'destino': antes.get((c['fuente'], c['id']), c['destino'])}
-             for c in coincidencias.vigentes(n)]
-    return any(_referencias(g) == revision['referencias'] for g in coincidencias.uniones(citas))
 
 
 def conciliar(anterior, revisiones=None):
@@ -206,7 +216,7 @@ def conciliar(anterior, revisiones=None):
     de este alcance exige otra revisión; no se intenta una migración genérica.
     """
     nucleo.validar(anterior)
-    n, informe = deepcopy(anterior), []
+    n, informe, dependencias = deepcopy(anterior), [], None
     for revision in coincidencias.revisiones_identidad() if revisiones is None else revisiones:
         if s := contradicha(revision, n):
             # Se salta sin bloquear las demás; `main` falla al final para que se vea.
@@ -220,7 +230,8 @@ def conciliar(anterior, revisiones=None):
         if not absorbidos:
             informe.append({'revision': revision['id'], 'estado': 'ya conciliada'})
             continue
-        _comprobar(n, revision, refs, conservar, absorbidos)
+        dependencias = dependencias or _dependencias(n)
+        _comprobar(n, revision, refs, conservar, absorbidos, dependencias)
         todas = [r for r in n['referencias'].values() if r['destino'] in [conservar, *absorbidos]]
 
         elegida = n['entidades'][nucleo.clave(conservar)]
@@ -373,16 +384,20 @@ def main(argv=None):
             if pendientes(n, operacion is separar):
                 n, parte = operacion(n)
                 informe += parte
-        # Después del registro: lo revisado manda y puede cambiar qué queda por unir.
+        guardar = not args.simular
+        if guardar and any(r['estado'] in ('conciliada', 'separada') for r in informe):
+            # Otro escritor entre la carga y el guardado hace fallar la guardia.
+            remoto.guardar({**calendario, 'nucleo': n}, solo_nucleo=True)
+        # Después del registro, porque lo revisado manda, y en otro guardado: el almacén
+        # calcula las uniones sobre lo que ya tiene.
         if args.registro and (nuevas := automaticas(n)):
             n, parte = conciliar(n, nuevas)
             informe += parte
+            if guardar:
+                remoto.guardar({**calendario, 'nucleo': n}, solo_nucleo=True)
         if not informe:
             print(json.dumps({'simulado': args.simular, 'pendientes': []}, ensure_ascii=False))
             return
-        if not args.simular and any(r['estado'] in ('conciliada', 'separada') for r in informe):
-            # Otro escritor entre la carga y el guardado hace fallar la guardia.
-            remoto.guardar({**calendario, 'nucleo': n}, solo_nucleo=True)
         if args.informe:
             Path(args.informe).write_text(json.dumps(informe, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         print(json.dumps({'simulado': args.simular, 'conciliaciones': informe}, ensure_ascii=False))
