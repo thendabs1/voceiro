@@ -564,6 +564,126 @@
           "https://atletismorfea.es/calendario/campeonato/xlvii-memorial-belarmino-alonso-de-campo-traves"
         ]
       }
+    },
+    {
+      "id": "world-indoor-tour-madrid-2027",
+      "referencias": {
+        "rfea": "69301",
+        "fca": "87407",
+        "wa": "7240482"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-27",
+        "criterio": "Mismo World Indoor Tour de Madrid, 4/02/2027. RFEA no escribe «Gold» en el título y FCA y World Athletics sí; las tres dan la misma fecha y Madrid (WA, Gallur, pista cubierta). FCA declara como organizador a la RFEA. Se conserva RFEA.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/world-indoor-tour-madrid-2027",
+          "https://fcatletisme.cat/event/world-indoor-tour-gold-madrid-2027/",
+          "https://worldathletics.org/competition/calendar-results"
+        ]
+      }
+    },
+    {
+      "id": "miting-catalunya-st-2027",
+      "referencias": {
+        "fca": "87409",
+        "wa": "7244523"
+      },
+      "conservar": "fca",
+      "revision": {
+        "fecha": "2026-12-27",
+        "criterio": "Misma edición 12 del Míting Internacional de Catalunya en pista cubierta, Sabadell, 6/02/2027. FCA la titula ya «12è Míting» y WA, «XII Míting»; las dos la sitúan en la Pista Coberta de Catalunya. La URL anterior de FCA, sin «12e», es hoy la ficha de la edición de 2026. Se conserva FCA, organizadora.",
+        "evidencias": [
+          "https://fcatletisme.cat/event/12e-miting-internacional-de-catalunya-st/",
+          "https://fcatletisme.cat/wp-json/tribe/events/v1/events/87409",
+          "https://worldathletics.org/competition/calendar-results"
+        ]
+      }
+    },
+    {
+      "id": "espana-absoluto-st-2027",
+      "referencias": {
+        "rfea": "69223",
+        "fca": "87425",
+        "fga": "128932"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-27",
+        "criterio": "Mismo Campeonato de España absoluto en pista corta, Antequera, 19-21/02/2027. RFEA lo titula sin «absoluto», porque sus otros campeonatos de pista corta sí llevan la categoría (sub-16, sub-23, máster y clubes). FCA y FGA declaran como organizador a la RFEA. Se conserva RFEA, organizadora.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-short-track-0",
+          "https://fcatletisme.cat/event/campionat-despanya-absolut-st/",
+          "https://atletismo.gal/competicions/campionato-de-espana-absoluto-short-track-2027/"
+        ]
+      }
+    },
+    {
+      "id": "espana-10km-2027",
+      "referencias": {
+        "rfea": "69231",
+        "fca": "91093",
+        "fga": "128928"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-27",
+        "criterio": "Mismo Campeonato de España de 10 km en ruta, Valladolid, 14/02/2027. FCA añade «Absolut i Màster» y FGA, «Ruta»; ninguna de las tres publica otro campeonato de 10 km ese día. FCA y FGA declaran como organizador a la RFEA. Se conserva RFEA, organizadora.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-10-km",
+          "https://fcatletisme.cat/event/campionat-despanya-de-10-km-absolut-i-master-4/",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-10-km-ruta-2027/"
+        ]
+      }
+    },
+    {
+      "id": "espana-marcha-valencia-2027",
+      "referencias": {
+        "rfea": "69244",
+        "fga": "128930"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-27",
+        "criterio": "Mismo Campeonato de España de marcha, Valencia, 14/02/2027, con el mismo programa en los dos títulos: medio maratón («M. Maratón» en RFEA), 10 km sub-20 y sub-18 y 5 km sub-16. FGA declara como organizador a la RFEA. Se conserva RFEA, organizadora.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-marcha-de-m-maraton-10-km-sub-20sub-18-y-5-km-sub-16",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-marcha-de-medio-maraton-10-km-sub20-sub18-5-km-sub16-2027/"
+        ]
+      }
+    },
+    {
+      "id": "catalunya-combinadas-sub18-st-2027",
+      "referencias": {
+        "fca": "87416",
+        "rfea": "69936"
+      },
+      "conservar": "fca",
+      "revision": {
+        "fecha": "2026-12-27",
+        "criterio": "Mismo Campionat de Catalunya de proves combinades sub-18, Sabadell, 20-21/02/2027. RFEA abrevia la categoría como «S18» y no escribe la pista corta en el título, aunque da «Sabadell (i)». Se conserva FCA, organizadora.",
+        "evidencias": [
+          "https://fcatletisme.cat/event/campionat-de-catalunya-de-proves-combinades-sub18-st/",
+          "https://atletismorfea.es/calendario/campeonato/campionat-de-catalunya-de-proves-combinades-s18"
+        ]
+      }
+    },
+    {
+      "id": "catalunya-control-absoluto-sub20-6-2027",
+      "referencias": {
+        "fca": "87397",
+        "rfea": "70098"
+      },
+      "conservar": "fca",
+      "revision": {
+        "fecha": "2026-12-27",
+        "criterio": "Mismo sexto control absoluto y sub-20 de la FCA, Sabadell, 17/01/2027: «6a Jornada» en FCA y «6è Control» en RFEA, con la misma pista cubierta. Se conserva FCA, organizadora.",
+        "evidencias": [
+          "https://fcatletisme.cat/event/control-absolut-sub20-st-6a-jornada/",
+          "https://fcatletisme.cat/wp-content/uploads/2026/12/reg-20262027-controlsabsolutsub20pc.pdf",
+          "https://atletismorfea.es/calendario/campeonato/6e-control-sub20-i-absolut"
+        ]
+      }
     }
   ]
 }
