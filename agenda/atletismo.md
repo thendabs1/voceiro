@@ -303,7 +303,7 @@ horaria acreditada, se conservan como día, sin inventar un instante.
 
 ## Coincidencias e identidad
 
-`atletismo_coincidencias` (versión 9) compara federaciones y las dos
+`atletismo_coincidencias` (versión 11) compara federaciones y las dos
 distribuciones RFEA sin consultar webs. Normaliza mayúsculas, acentos,
 puntuación, año, variantes castellano/gallego/catalán, sufijos ordinales
 (`103a`→`103`, `60è`→`60`), las etiquetas exactas `(RFEA)` y `[RFEA]` y, solo en
@@ -329,6 +329,13 @@ comparte identidad cuando hay un único candidato y:
   escribirlo para contradecirse, porque la comparación omite la «a»; pero un
   alias sin grupo no une con una identidad cuyo otro alias escribe otro grupo.
 
+Si una de las dos aún no publica la sede («A Designar», «TBC» o vacía), no hace
+falta que coincida: basta con lo demás (`sede_pendiente`). Solo vale para citas de
+ámbito superior: la de FCA o FGA tiene que ser `reflejo` de otra autoridad, porque
+dos controles locales pueden llamarse igual el mismo día. Dos países conocidos y
+distintos se contradicen aunque falte la ciudad. Al publicar, la sede conocida
+prevalece sobre «A Designar» y sobre la vacía, sin marcar conflicto.
+
 Un par en revisión sin enlace directo se veta como otra cita si las edades
 explícitas («sub N», «U N», también «sub18 i sub16», «Sub 16-18» o «sub-18/16»)
 son disjuntas, o si, con Dice < 0,90, las dos ciudades son nombres exactos de
@@ -352,7 +359,12 @@ fuentes se compara el conjunto, no solo los extremos.
 Fecha y sede no bastan. Dos citas que reclaman una misma identidad, o enlaces
 que se contradicen, quedan para revisión. Nombre, fecha y sede nunca son ID:
 la primera referencia conserva la identidad aunque se reprograme. Dos
-identidades ya guardadas no se fusionan al importar: exigen conciliación.
+identidades ya guardadas no se fusionan al importar: las une una conciliación
+revisada o, si no hay ninguna duda, la propia pasada (decisión del 27/12/2026).
+Sin duda (`uniones`) es que todas las citas de cada identidad coinciden según
+`comparar` con todas las de las demás, ninguna fuente aporta dos, no las aparta una
+separación y ninguna otra identidad guardada se parece a una del grupo. Un tercero
+dudoso deja el grupo entero en revisión.
 Dos IDs de una misma distribución tampoco se unen nunca. Se avisa si comparten
 identidad, o si coinciden día y sede con Dice ≥ 0,90 y sin contradicciones
 (posible duplicado, como Samarkand en WA), aunque compartan enlace: jornadas y
@@ -380,6 +392,14 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
   conserva sin referencias con `conciliada_en` (el almacén no retira
   entidades) y no se publica; el almacén solo acepta el cambio de destino de
   una referencia con esas dos marcas.
+- Uniones sin duda (`automaticas`): `--registro` las aplica tras el registro, con el
+  mismo `conciliar` y un ID `auto-…`. No se escriben en el registro: el almacén
+  vuelve a calcular el grupo con los datos que guarda y rechaza el que no salga
+  igual (`acreditada`). Lo que `conciliar` rechazaría (sesiones, políticas, dos ID de
+  RFEA) se queda en revisión sin hacer fallar el paso. Conserva una identidad con
+  sede publicada y, a igualdad, la que reúne más referencias; después RFEA, FGA, FCA
+  y WA. Para deshacer una, una entrada en `atletismo-separaciones.json`, que además
+  impide que se repita.
 - Una parte no es el todo aunque compartan día y sede, ni un enlace basta si
   el alcance difiere.
 - `atletismo-separaciones.json`: operaciones revisadas que devuelven una
@@ -413,6 +433,8 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
   escrituras como máximo por pasada. Cerrar un issue no fusiona datos; una
   huella de lo que usa el comparador (incluidas modalidades y enlaces, sin su versión) comenta
   los datos nuevos y lo reabre si cambian; el cuerpo conserva lo escrito a mano.
+  Los abiertos cuya pareja ya no sale se comentan y se cierran, dentro del mismo
+  límite; si vuelve a salir, se reabren. Los que no llevan huella no se tocan.
 
 ## Recogida
 
@@ -450,7 +472,10 @@ guardado no cuenta para ese umbral; si su ficha está retirada, la ausencia llev
 `renumerada como <ID>` y el ID nuevo hereda identidad, programa y revisiones
 (`renumerada_de` guarda el primer ID, que mantiene la clave de su incidencia y con
 el que siguen valiendo equivalencias, separaciones y revisiones de identidad).
-Si la ficha antigua sigue viva, no hay renumeración: son dos citas. Un fallo del Calendario
+Si la ficha antigua sigue viva, no hay renumeración: son dos citas. Si más tarde da
+el ID retirado a otra competición, con otra URL, otras fechas y otro nombre (89505:
+de la Cursa de Parets a los Llançaments Llargs), ese ID recibe una identidad nueva y
+la anterior conserva la suya con el ID que lo sustituyó (`reutilizados`). Un fallo del Calendario
 PDF o de Nivel II no impide guardar la lectura mensual de RFEA: el paso se señala fallido y el
 informe, incompleto; una ventana con un año sin documento Nivel II tampoco
 está completa. `fuentes.{fuente}.ventana` se publica y el frontal raya en

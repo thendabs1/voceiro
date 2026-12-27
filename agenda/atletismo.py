@@ -184,6 +184,8 @@ def importar(anterior, pagina, observado):
         clase = a.c.n['entidades'][nucleo.clave(previa)]['clase'] if previa else g['clase']
         grupos[i] = a.grupo('agrupacion', i, clase, g.get('nombre'), padre=capa,
             url=enlace(fuente, g['url']), codigo=g.get('codigo_consulta'))
+    for i, previa in coincidencias.reutilizados(anterior, fuente, eventos).items():
+        liberar_id(a, i, previa, observado)
     # Un ID retirado por renumeración que reaparece junto a quien lo sustituyó
     # dejaría dos IDs vivos en una identidad: eso solo lo decide una conciliación.
     retirados = {i for i, x in ((ausencias or {}).get('ids') or {}).items()
@@ -305,6 +307,27 @@ def importar(anterior, pagina, observado):
         if ausencias['ids']:
             a.c.n['fuentes'][fuente]['ausencias'] = ausencias
     return a.terminar()
+
+
+def liberar_id(a, identificador, previa, observado):
+    """Da una identidad nueva a un ID que la fuente reutiliza para otra cita.
+
+    La cita que lo tuvo antes sigue en la suya con el ID que lo sustituyó: recupera su
+    nombre y pierde las evidencias del ID reutilizado, que ya no hablan de ella.
+    """
+    n = a.c.n
+    for tipo_externo, tipo in (('competicion', 'evento'), ('programa_competicion', 'agrupacion')):
+        r = a.referencias.get((tipo_externo, '{}', identificador))
+        if r is None:
+            continue
+        antigua = n['entidades'][nucleo.clave(r['destino'])]
+        propias = {i for i, o in n['observaciones'].items() if o['referencia'] == r['id']}
+        for dato in (antigua, *antigua['temas'],
+                     *(x for x in n['relaciones'].values() if x['origen'] == r['destino'])):
+            dato['evidencias'] = [i for i in dato['evidencias'] if i not in propias] or dato['evidencias']
+        antigua['nombres'] = {**antigua['nombres'], 'und': previa['nombre']}
+        r['destino'] = nucleo.objetivo(tipo, nucleo.identificador(
+            'atletismo-id-reutilizado', a.fuente, tipo_externo, identificador, observado))
 
 
 def anadir_documentos(anterior, fuente, hallados, observado):

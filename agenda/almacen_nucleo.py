@@ -91,6 +91,26 @@ def separacion_registrada(antes, despues, nuevo):
                     for x in origen.get('separaciones', [])))
 
 
+def id_reutilizado(antes, despues, previo, nuevo):
+    """Un ID que la fuente renumeró y ahora da a otra cita (`atletismo.reutilizados`).
+
+    Lo acreditan los datos: la cita anterior sigue en su identidad con el ID que lo
+    sustituyó, que lo anota en `renumerada_de`, y el destino es una identidad nueva.
+    """
+    if ({a: v for a, v in antes.items() if a != 'destino'} != {a: v for a, v in despues.items() if a != 'destino'}
+            or antes['tipo_externo'] not in ('competicion', 'programa_competicion') or antes['contexto'] != {}
+            or nucleo.clave(despues['destino']) in previo['entidades']):
+        return False
+    herederas = {r['id_externo'] for r in nuevo['referencias'].values()
+                 if r['proveedor'] == antes['proveedor'] and r['tipo_externo'] == antes['tipo_externo']
+                 and r['contexto'] == {} and r['destino'] == antes['destino']}
+    return any(r['proveedor'] == antes['proveedor'] and r['tipo_externo'] == 'competicion'
+               and r['id_externo'] in herederas
+               and (previo['observaciones'][i]['bloques'].get('atletismo') or {}).get('renumerada_de') == antes['id_externo']
+               for i in nucleo.ultimas(previo)
+               for r in [previo['referencias'][previo['observaciones'][i]['referencia']]])
+
+
 def planificar(anterior, nuevo):
     if anterior == nuevo:
         return []
@@ -107,7 +127,16 @@ def planificar(anterior, nuevo):
     nucleo.recalcular_selecciones(esperado)
     if esperado['selecciones'] != nuevo['selecciones']:
         raise ValueError('Las selecciones deben corresponder a sus fuentes, políticas y estado previo')
-    pasos = []
+    pasos, automaticas = [], {}
+
+    def union_automatica(conciliacion):
+        # No figura en el registro: se vuelve a comprobar con los datos que se guardan.
+        from .atletismo_conciliacion import acreditada
+        i = conciliacion['revision'].get('id')
+        if i not in automaticas:
+            automaticas[i] = acreditada(nuevo, conciliacion)
+        return automaticas[i]
+
     for c, tabla in TABLAS.items():
         viejos, nuevos = previo.get(c, {}), nuevo[c]
         if c not in COMPACTABLES and viejos.keys() - nuevos.keys():
@@ -132,10 +161,13 @@ def planificar(anterior, nuevo):
                     raise ValueError('Una observación conserva su contenido y no retrocede')
             if c in ('documentos', 'resultados', 'clasificaciones') and k in viejos:
                 raise ValueError('Un documento o resultado conserva su contenido e historial')
-            if c == 'referencias' and k in viejos and viejos[k] != nuevos[k] and not separacion_registrada(viejos[k], nuevos[k], nuevo):
+            if (c == 'referencias' and k in viejos and viejos[k] != nuevos[k]
+                    and not separacion_registrada(viejos[k], nuevos[k], nuevo)
+                    and not id_reutilizado(viejos[k], nuevos[k], previo, nuevo)):
                 # Solo cambia el destino, ambas entidades documentan la
                 # conciliación y esta figura tal cual en el registro versionado
-                # del repositorio (agenda/atletismo_conciliacion.py).
+                # del repositorio (agenda/atletismo_conciliacion.py) o es una
+                # unión sin duda que los propios datos sostienen.
                 from .atletismo_coincidencias import revisiones_identidad
                 antes, despues = viejos[k], nuevos[k]
                 absorbida = nuevo['entidades'].get(nucleo.clave(antes['destino']), {})
@@ -145,8 +177,9 @@ def planificar(anterior, nuevo):
                         or antes['tipo_externo'] != 'competicion' or antes['contexto'] != {}
                         or absorbida.get('conciliada_en') != despues['destino']
                         or not any(antes['destino'] in x.get('anteriores', [])
-                                   and registro.get((x.get('revision') or {}).get('id')) == x['revision']
                                    and x['revision']['referencias'].get(antes['proveedor']) == antes['id_externo']
+                                   and (registro.get(x['revision'].get('id')) == x['revision']
+                                        or union_automatica(x))
                                    for x in elegida.get('conciliaciones', []))):
                     raise ValueError('Conciliación de identidades pendiente de revisión explícita')
             cambios = ', '.join(f'{a}=excluded.{a}' for a in columnas if a not in claves)
