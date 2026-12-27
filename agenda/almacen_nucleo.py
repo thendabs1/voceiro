@@ -107,10 +107,17 @@ def ids_reutilizados(previo, nuevo):
         nucleo.clave(nuevo['referencias'][k]['destino']) not in previo['entidades'] for k in tipos.values())}
     if not movidas:
         return set()
-    lecturas = actuales(nuevo)
-    return {k for (fuente, i), tipos in movidas.items()
-            if i in reutilizados(previo, fuente, [c for c in lecturas if (c['fuente'], c['id']) == (fuente, i)])
-            for k in tipos.values()}
+    lecturas, salida = {(c['fuente'], c['id']): c for c in actuales(nuevo)}, set()
+    for (fuente, i), tipos in movidas.items():
+        lectura = lecturas.get((fuente, i))
+        heredera = lectura and reutilizados(previo, fuente, [lectura]).get(i)
+        # El programa nuevo es el que declara la cita, y la anterior conserva los suyos.
+        if heredera and lectura['grupo'] == nuevo['referencias'][tipos['programa_competicion']]['destino'] and all(
+                any((r['proveedor'], r['tipo_externo'], r['id_externo']) == (fuente, tipo, heredera['id'])
+                    and r['destino'] == previo['referencias'][k]['destino'] for r in nuevo['referencias'].values())
+                for tipo, k in tipos.items()):
+            salida.update(tipos.values())
+    return salida
 
 
 def planificar(anterior, nuevo):
@@ -138,10 +145,13 @@ def planificar(anterior, nuevo):
         if 'automatica' not in conciliacion['revision']:
             return False
         if uniones is None:
-            from .atletismo_conciliacion import automaticas
-            uniones = automaticas(previo)
-        return (conciliacion['revision'] in uniones
-                and not any(r['destino'] in conciliacion['anteriores'] for r in nuevo['referencias'].values()))
+            from .atletismo_conciliacion import _partes, automaticas
+            uniones = {r['id']: (r, *_partes(previo, r)) for r in automaticas(previo)}
+        revision, refs, conservar, absorbidos = uniones.get(conciliacion['revision'].get('id'), (None,) * 4)
+        return (revision == conciliacion['revision']
+                and sorted(map(nucleo.clave, conciliacion['anteriores'])) == sorted(map(nucleo.clave, absorbidos))
+                and all(nuevo['referencias'][r['id']]['destino'] == conservar for r in refs)
+                and not any(r['destino'] in absorbidos for r in nuevo['referencias'].values()))
 
     reutilizadas = ids_reutilizados(previo, nuevo) if previo else set()
     for c, tabla in TABLAS.items():

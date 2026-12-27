@@ -27,6 +27,7 @@ PALABRAS = {'campionat': 'campeonato', 'campionato': 'campeonato', 'espanya': 'e
 ABREVIATURAS = {'mixt': 'mixto', 'st': 'short track', 'pc': 'short track'}
 # Lo que queda de «A Designar», «por determinar» o «TBC (ESP)» tras normalizar la ciudad.
 SEDES_SIN_PUBLICAR = {'', 'designar', 'determinar', 'confirmar', 'tbc', 'tbd'}
+SIN_SEDE = 'sedes sin publicar'
 OMITIR = {'de', 'del', 'do', 'da', 'd', 'en', 'a', 'o', 'la', 'el', 'les', 'los', 'las', 'per', 'por'}
 # Qué alcance puede contener a cuál. Orienta la revisión: nunca une ni relaciona solo.
 CONTIENE = {'juegos': {'serie', 'reunion', 'jornada', 'titulos', 'titulo', 'sesion'},
@@ -381,18 +382,20 @@ def comparar_datos(a, b, por_enlace):
         motivos.append('grupos de clubes diferentes')
     if compuesto:
         motivos.append('posible relación entre conjunto y partes')
-    automatica = fechas and (lugar or sede_pendiente(a, b)) and numeros and categorias and distancias and modalidad and grupo and not compuesto and len(ta & tb) >= 3 and dice >= .9
+    # Dos «A Designar» no son la misma sede: es la que falta en las dos.
+    sin_sede = sede_sin_publicar(a) or sede_sin_publicar(b)
+    automatica = fechas and (sede_pendiente(a, b) if sin_sede else lugar) and numeros and categorias and distancias and modalidad and grupo and not compuesto and len(ta & tb) >= 3 and dice >= .9
     if automatica:
         estado, motivos = 'automatica', []
     elif dice >= .65 and (fechas or lugar):
         estado = 'revisar'
         if not motivos:
-            motivos.append('nombre insuficientemente coincidente')
+            motivos.append('nombre insuficientemente coincidente' if dice < .9 or not sin_sede else SIN_SEDE)
     else:
         estado = 'distintas'
     return {'estado': estado, 'enlace_directo': enlace, 'nombre': round(dice, 4),
             'misma_fecha': fechas, 'misma_sede': lugar, 'motivos': motivos, 'version': VERSION,
-            **({'sede_pendiente': True} if automatica and (sede_sin_publicar(a) or sede_sin_publicar(b)) else {})}
+            **({'sede_pendiente': True} if automatica and sin_sede else {})}
 
 
 def contradiccion(a, b, comparacion):
@@ -594,7 +597,7 @@ def posible_duplicado(comparacion):
     """
     return bool(comparacion['misma_fecha'] and comparacion['misma_sede']
                 and (comparacion['nombre'] or 0) >= .9
-                and set(comparacion['motivos']) <= {'nombre insuficientemente coincidente'})
+                and set(comparacion['motivos']) <= {'nombre insuficientemente coincidente', SIN_SEDE})
 
 
 def id_estable(cita):

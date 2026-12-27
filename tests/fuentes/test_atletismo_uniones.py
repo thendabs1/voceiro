@@ -7,7 +7,12 @@ from unittest.mock import patch
 from agenda import almacen_nucleo, atletismo, atletismo_coincidencias as c, atletismo_conciliacion as conciliacion
 from agenda import atletismo_revision as revision, nucleo, nucleo_r2, publicacion
 from agenda.compactar import compactar
+from agenda.transicion import ampliar
+from agenda.turso import Almacen
+from turso_http import ErrorTurso
+from test_agenda import construir, ficha
 from test_atletismo_coincidencias import AHORA, entrada
+from test_calendario_turso import Servidor
 
 LUEGO = '2026-11-03T20:00:00+01:00'
 REFLEJO = {'fuente': {'relacion': 'reflejo', 'evidencia': {
@@ -72,6 +77,16 @@ class SedeSinPublicar(unittest.TestCase):
             r = self.comparar(cita('fga', nombre=nombre, sede=None, metadatos=metadatos),
                               cita('fca', nombre=nombre, sede='Sabadell', metadatos=metadatos))
             self.assertEqual((r['estado'], r['motivos']), ('revisar', ['sedes diferentes o incompletas']))
+            # Tampoco si las dos dicen «A Designar»: no es la misma sede.
+            dos = [cita(f, nombre=nombre, sede='A Designar', metadatos=metadatos) for f in ('fga', 'fca')]
+            r = self.comparar(*dos)
+            self.assertEqual((r['estado'], r['motivos']), ('revisar', [c.SIN_SEDE]))
+            self.assertEqual(c.uniones(c.vigentes(guardar(*dos, separadas=True))), [])
+        self.assertEqual(self.comparar(cita('rfea', sede='A Designar'), cita('fca', sede='a designar'))['estado'],
+                         'automatica')
+        # Dentro de una fuente sigue pareciendo un duplicado.
+        r = self.comparar(*(cita('fca', i, nombre=nombre, sede='a designar', metadatos={}) for i in 'ab'))
+        self.assertTrue(c.posible_duplicado(r))
 
     def test_no_une_dos_ciudades_a_traves_de_quien_no_la_publica(self):
         sedes = {'rfea': 'A Designar', 'fca': 'Antequera', 'fga': 'Málaga'}
@@ -95,6 +110,10 @@ class SedeSinPublicar(unittest.TestCase):
         e, = publicacion.proyectar(n)['eventos']
         self.assertIn('Antequera', e['lugar']['valor']['nombre'])
         self.assertTrue(e['lugar']['conflicto'])
+        # Si después se contradicen, no se elige ninguna.
+        n = atletismo.importar(n, cita('fga', sede='Málaga'), LUEGO)
+        e, = publicacion.proyectar(n)['eventos']
+        self.assertEqual((e['lugar']['valor'], e['lugar']['conflicto']), (None, True))
         # Sin otra sede, se conserva lo que dice la fuente.
         e, = publicacion.proyectar(guardar(cita('rfea', sede='A Designar')))['eventos']
         self.assertEqual(e['lugar']['valor']['nombre'], 'A Designar')
@@ -140,6 +159,23 @@ class Uniones(unittest.TestCase):
     def test_dos_citas_de_una_fuente_no_se_unen_a_traves_de_otra(self):
         n = guardar(cita('rfea', 'a'), cita('rfea', 'b'), cita('fca'), separadas=True)
         self.assertEqual(c.uniones(c.vigentes(n)), [])
+
+    def test_el_almacen_exige_la_identidad_que_toca_conservar(self):
+        anterior = self.trio()
+        revision_, = conciliacion.automaticas(anterior)
+        otra, _ = conciliacion.conciliar(anterior, [{**revision_, 'conservar': 'rfea'}])
+        elegida = next(e for e in otra['entidades'].values() if e.get('conciliaciones'))
+        elegida['conciliaciones'][0]['revision'] = revision_
+        with self.assertRaisesRegex(ValueError, 'pendiente de revisión'):
+            almacen_nucleo.planificar(anterior, otra)
+
+    def test_un_dato_ajeno_con_tipo_e_id_numerico_no_estorba(self):
+        anterior = self.trio()
+        o = next(o for o in anterior['observaciones'].values() if 'atletismo' in o['bloques'])
+        o['bloques']['atletismo']['ajeno'] = {'tipo': 'externo', 'id': 42}
+        self.assertEqual(len(conciliacion.automaticas(anterior)), 1)
+        o['bloques']['atletismo']['ajeno'] = {'tipo': 'evento', 'id': destinos(anterior)['fca', 'fca']}
+        self.assertEqual(conciliacion.automaticas(anterior), [])
 
     def test_un_posible_duplicado_de_la_misma_fuente_es_un_tercero(self):
         # FCA solo reconoce la primera RFEA, por su enlace; la segunda parece la misma.
@@ -223,6 +259,76 @@ class Uniones(unittest.TestCase):
             conciliacion.main(['--turso', '--registro'])
         self.assertEqual(guardados, [{'solo_nucleo': True}])
         self.assertEqual(len(publicacion.proyectar(Remoto.nucleo)['eventos']), 1)
+
+
+class DosGuardados(unittest.TestCase):
+    """El registro y las uniones, contra el almacén real sobre SQLite."""
+
+    def setUp(self):
+        self.servidor = Servidor()
+        self.addCleanup(self.servidor.db.close)
+        parche = patch('turso_http.urlopen', self.servidor.abrir)
+        parche.start()
+        self.addCleanup(parche.stop)
+        self.remoto = self.nuevo()
+
+    def nuevo(self):
+        remoto = Almacen('libsql://agenda.test', 'token-simulado')
+        remoto.inicializar()
+        remoto.cargar()
+        return remoto
+
+    def preparar(self):
+        def otro(fuente, nombre):
+            return cita(fuente, fuente + '-otro', 'Lugo', nombre=nombre, inicio='2027-03-06', fin='2027-03-06')
+        n = guardar(cita('rfea', sede='A Designar'), cita('fca'),
+                    otro('rfea', 'Trofeo Ciudad de Lugo de Marcha'), otro('fca', 'Trofeu Marxa Lugo Ciutat'),
+                    cita('rfea', 'c', 'Soria', nombre='XXX Cross Internacional de Soria', inicio='2027-01-10', fin='2027-01-10'),
+                    cita('fca', 'c', 'Soria', nombre='XXX Cros Internacional de Soria', inicio='2027-01-10', fin='2027-01-10'),
+                    separadas=True)
+        self.remoto.guardar({**ampliar(construir([ficha()])), 'nucleo': n})
+        self.registro = [{'id': 'lugo', 'referencias': {'rfea': 'rfea-otro', 'fca': 'fca-otro'}, 'conservar': 'rfea',
+                          'revision': {'fecha': '2026-12-27', 'criterio': 'x', 'evidencias': ['https://example.org']}}]
+
+    def pasada(self, *opciones, remoto=None):
+        remoto = remoto or self.nuevo()
+        with patch('agenda.turso.abrir', return_value=remoto), \
+                patch.object(c, 'revisiones_identidad', return_value=self.registro):
+            conciliacion.main(['--turso', '--registro', *opciones])
+
+    def estado(self):
+        remoto = self.nuevo()
+        d = destinos(remoto.cargar()['nucleo'])
+        return remoto.revision, d['rfea', 'rfea-otro'] == d['fca', 'fca-otro'], \
+            d['rfea', 'rfea'] == d['fca', 'fca'], d['rfea', 'c'] == d['fca', 'c']
+
+    def test_guarda_el_registro_y_despues_las_uniones(self):
+        self.preparar()
+        antes = self.estado()
+        self.assertEqual(antes[1:], (False, False, False))
+        self.pasada('--simular')
+        self.assertEqual(self.estado(), antes)
+        self.pasada()
+        self.assertEqual(self.estado(), (antes[0] + 2, True, True, True))
+        self.pasada()
+        self.assertEqual(self.estado()[0], antes[0] + 2)
+
+    def test_si_falla_el_segundo_queda_el_registro_y_se_reintenta(self):
+        self.preparar()
+        antes = self.estado()
+        remoto, veces = self.nuevo(), []
+        original = remoto.guardar
+
+        def guardar_una(*a, **k):
+            veces.append(1)
+            if len(veces) == 2:
+                raise ErrorTurso('caída')
+            return original(*a, **k)
+        with patch.object(remoto, 'guardar', side_effect=guardar_una), self.assertRaises(ErrorTurso):
+            self.pasada(remoto=remoto)
+        self.assertEqual(self.estado(), (antes[0] + 1, True, False, False))
+        self.pasada()
+        self.assertEqual(self.estado(), (antes[0] + 2, True, True, True))
 
 
 class IdReutilizado(unittest.TestCase):
@@ -312,6 +418,13 @@ class IdReutilizado(unittest.TestCase):
             k = next(k for k, r in n['referencias'].items() if (r['tipo_externo'], r['id_externo']) == (tipo, '89505'))
             a_medias['referencias'][k] = anterior['referencias'][k]
             self.assertEqual(almacen_nucleo.ids_reutilizados(anterior, a_medias), set())
+        self.assertEqual(len(almacen_nucleo.ids_reutilizados(anterior, n)), 2)
+        # El programa, a otra agrupación nueva que la cita no declara.
+        ajeno = deepcopy(n)
+        r = next(r for r in ajeno['referencias'].values()
+                 if (r['tipo_externo'], r['id_externo']) == ('programa_competicion', '89505'))
+        r['destino'] = {'tipo': 'agrupacion', 'id': '00000000-0000-5000-8000-000000000000'}
+        self.assertEqual(almacen_nucleo.ids_reutilizados(anterior, ajeno), set())
 
     def test_el_almacen_exige_que_otra_cita_conserve_la_identidad(self):
         anterior = guardar(cita('fca', '89505', 'Parets del Vallès', **self.PARETS))

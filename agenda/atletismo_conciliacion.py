@@ -102,7 +102,7 @@ def _dependencias(n):
         while pila:
             v = pila.pop()
             if isinstance(v, dict):
-                if v.keys() == {'tipo', 'id'}:
+                if v.keys() == {'tipo', 'id'} and isinstance(v['tipo'], str) and isinstance(v['id'], str):
                     yield nucleo.clave(v)
                 pila.extend(v.values())
             elif isinstance(v, list):

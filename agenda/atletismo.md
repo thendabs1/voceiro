@@ -332,10 +332,12 @@ comparte identidad cuando hay un único candidato y:
 Si una de las dos aún no publica la sede («A Designar», «TBC» o vacía), no hace
 falta que coincida: basta con lo demás (`sede_pendiente`). Solo vale para citas de
 ámbito superior: la de FCA o FGA tiene que ser `reflejo` de otra autoridad, porque
-dos controles locales pueden llamarse igual el mismo día. Dos países conocidos y
+dos controles locales pueden llamarse igual el mismo día, y dos «A Designar» no son
+la misma sede. Dos países conocidos y
 distintos se contradicen aunque falte la ciudad. Al importar, quien solo coincide con
 una cita sin sede tiene que coincidir también con las demás de su identidad. Al publicar, la sede conocida
-prevalece sobre «A Designar» y sobre la vacía, sin marcar conflicto.
+prevalece sobre «A Designar» y sobre la vacía, sin marcar conflicto; si las
+conocidas se contradicen, no se elige ninguna.
 
 Un par en revisión sin enlace directo se veta como otra cita si las edades
 explícitas («sub N», «U N», también «sub18 i sub16», «Sub 16-18» o «sub-18/16»)

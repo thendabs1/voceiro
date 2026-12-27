@@ -169,11 +169,12 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
                 candidatas = con_sede or candidatas
             s = nucleo.seleccionar(n, nucleo.objetivo(e['tipo'], e['id']), bloque, activas, candidatas)
             if (atletismo and bloque == 'lugar' and con_sede and s['conflicto']
-                    and s['valor'] and sede_sin_publicar({'lugar': s['valor']})
-                    and all(misma_sede(observaciones[a]['bloques'], observaciones[b]['bloques'])
-                            for a, b in combinations(con_sede, 2))):
-                # La elegida era «A Designar» y las publicadas son la misma, escrita de otra
-                # forma: vale la primera, con su conflicto. Si se contradicen, no se elige.
+                    and s['valor'] and sede_sin_publicar({'lugar': s['valor']})):
+                # La elegida era «A Designar». Si las publicadas son la misma, escrita de otra
+                # forma, vale la primera, con su conflicto; si se contradicen, no se elige.
+                if not all(misma_sede(observaciones[a]['bloques'], observaciones[b]['bloques'])
+                           for a, b in combinations(con_sede, 2)):
+                    return {'valor': None, 'conflicto': True}
                 primera = min(con_sede, key=lambda i: (instante(observaciones[i]['observado']), i))
                 s = {**s, 'valor': observaciones[primera]['bloques']['lugar'],
                      'referencia': observaciones[primera]['referencia'], 'observacion': primera}
