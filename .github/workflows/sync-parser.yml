@@ -15,12 +15,21 @@ on:
 permissions:
   contents: write
 
+# Dos fusiones seguidas generan los mismos ficheros: en paralelo, el rebase de la
+# segunda choca con el commit de la primera.
+concurrency:
+  group: sync-parser
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          # La punta, no el commit del evento: tras la cola, ese no lleva la
+          # sincronización anterior.
+          ref: main
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
