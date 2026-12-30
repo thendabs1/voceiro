@@ -1,5 +1,7 @@
 // Relay de Voceiro con salida por Madrid, para medios que rechazan las IP de
-// GitHub Actions y de Deno y responden desde España.
+// GitHub Actions y responden desde España. No sirve si el medio está en
+// Cloudflare y filtra por país: ve el de quien llama al Worker (loc=US desde
+// Actions), no el del centro donde se ejecuta. Un cron del Worker, tampoco.
 //
 //   GET /?u=<url>   con cabeceras x-ts (segundos) y x-firma
 //
@@ -7,10 +9,6 @@
 // caduca a los VENTANA_S segundos. Solo a los hosts de HOSTS, por https.
 
 export const HOSTS = new Set([
-  'apnews.com',
-  'www.andaluciainformacion.es',
-  'www.diariodepontevedra.es',
-  'www.elprogreso.es',
   'www.elboletin.com',
   'www.faz.net',
 ]);

@@ -6,7 +6,7 @@ import { HOSTS, atender, permitido } from '../../workers/cf-relay-es/src/index.j
 
 const CLAVE = 'clave-de-prueba';
 const TS = 1800000000;
-const FEED = 'https://www.elprogreso.es/rss/';
+const FEED = 'https://www.faz.net/rss/';
 
 function peticion(url, { clave = CLAVE, ts = TS } = {}) {
   const firma = createHmac('sha256', clave).update(`${ts}\n${url}`).digest('hex');
@@ -28,8 +28,8 @@ test('sin firma válida, vigente y con clave puesta no atiende', async () => {
 
 test('solo hosts de la lista, por https y sin credenciales ni puerto', () => {
   assert.ok(permitido(FEED));
-  for (const url of ['http://www.elprogreso.es/rss/', 'https://u:p@www.elprogreso.es/', 'https://www.elprogreso.es:8443/',
-    'https://elprogreso.es.ejemplo.test/', 'no es una url']) assert.ok(!permitido(url), url);
+  for (const url of ['http://www.faz.net/rss/', 'https://u:p@www.faz.net/', 'https://www.faz.net:8443/',
+    'https://www.faz.net.ejemplo.test/', 'no es una url']) assert.ok(!permitido(url), url);
 });
 
 test('devuelve la respuesta del medio con su estado y no sigue redirecciones fuera de la lista', async () => {
