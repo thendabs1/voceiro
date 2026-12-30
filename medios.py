@@ -351,8 +351,6 @@ MEDIA_CATALOG = [
           'fuentes':[('rss', 'https://www.elperiodicodearagon.com/rss/'), ('scrape',)] },
         { 'd':'heraldo.es','n':'Heraldo de Aragón','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon'],
           'fuentes':[('rss', 'https://www.heraldo.es/rss/'), ('scrape',)] },
-        { 'd':'lacomarca.net','n':'La Comarca','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon','teruel'],
-          'fuentes':[('rss', 'https://www.lacomarca.net/feed/'), ('sitemap', 'https://www.lacomarca.net/sitemap-news.xml'), ('scrape',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
@@ -367,8 +365,6 @@ MEDIA_CATALOG = [
           'fuentes':[('rss', 'https://lavozdeasturias.es/index.xml'), ('scrape',)] },
         { 'd':'lne.es','n':'La Nueva España','type':'diario','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias'],
           'fuentes':[('rss', 'https://www.lne.es/rss/'), ('scrape',)] },
-        { 'd':'migijon.com','n':'miGijón','type':'digital','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias','gijon'],
-          'fuentes':[('rss', 'https://migijon.com/feed/'), ('rss', 'https://migijon.com/rsslatest.xml'), ('scrape',)] },
         { 'd':'rtpa.es','n':'RTPA','type':'tv','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias','tv','publico'],
           'fuentes':[('rss', 'https://www.rtpa.es/rss')] },
     ]},
@@ -629,8 +625,6 @@ MEDIA_CATALOG = [
     # REGIONAL · LA RIOJA
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Regional · La Rioja', 'items':[
-        { 'd':'harodigital.com','n':'Haro Digital','type':'digital','sector':'generalista','ambito':'regional','region':'la-rioja','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','rioja'],
-          'fuentes':[('rss', 'https://harodigital.com/feed/'), ('wp',), ('scrape',)] },
         { 'd':'larioja.com','n':'La Rioja','type':'diario','sector':'generalista','ambito':'regional','region':'la-rioja','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','rioja'],
           'fuentes':[('rss', 'https://www.larioja.com/rss/2.0/?section='), ('scrape',)] },
         { 'd':'nuevecuatrouno.com','n':'NueveCuatroUno','type':'digital','sector':'generalista','ambito':'regional','region':'la-rioja','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','rioja'],
