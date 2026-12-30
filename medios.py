@@ -97,7 +97,7 @@ MEDIA_CATALOG = [
         { 'd':'mercadofinanciero.com','n':'Mercado Financiero','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','mercados'],
           'fuentes':[('gn',), ('scrape',)] },
         { 'd':'murciaeconomia.com','n':'Murcia Economía','type':'digital','sector':'economia','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','murcia'],
-          'fuentes':[('gn',)] },
+          'fuentes':[('sitemap', 'https://murciaeconomia.com/sitemap.xml'), ('gn',)] },
         { 'd':'valenciaplaza.com','n':'Valencia Plaza','type':'digital','sector':'economia','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','valencia'],
           'fuentes':[('rss', 'https://valenciaplaza.com/rss'), ('scrape',)] },
         { 'd':'viaempresa.cat','n':'Via Empresa','type':'digital','sector':'economia','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['economia'],
@@ -119,7 +119,7 @@ MEDIA_CATALOG = [
         { 'd':'computerworld.es','n':'Computerworld España','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia','empresa'],
           'fuentes':[('rss', 'https://www.computerworld.es/feed/'), ('scrape',)] },
         { 'd':'elandroidelibre.elespanol.com','n':'El Androide Libre','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia','android'],
-          'fuentes':[('rss', 'https://www.elespanol.com/rss/elandroidelibre/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.elespanol.com/rss/omicrono/el-androide-libre/'), ('scrape',)] },
         { 'd':'elchapuzasinformatico.com','n':'El Chapuzas Informático','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia','hardware'],
           'fuentes':[('rss', 'https://elchapuzasinformatico.com/feed', 'relay'), ('gn',)] },
         { 'd':'genbeta.com','n':'Genbeta','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia','software'],
@@ -152,8 +152,8 @@ MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Ciencia', 'items':[
         { 'd':'agenciasinc.es','n':'SINC','type':'digital','sector':'ciencia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['ciencia','publico'],
-          # La portada ya se puede extraer, pero no trae fechas: conservar la hora de GN.
-          'fuentes':[('gn',), ('scrape',)] },
+          # La portada ya se puede extraer, pero no trae fechas: va detrás de GN, que sí da hora.
+          'fuentes':[('rss', 'https://www.agenciasinc.es/feed/Noticias'), ('gn',), ('scrape',)] },
         { 'd':'consalud.es','n':'ConSalud','type':'digital','sector':'ciencia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['salud'],
           'fuentes':[('rss', 'https://www.consalud.es/feed/'), ('scrape',)] },
         { 'd':'diariomedico.com','n':'Diario Médico','type':'digital','sector':'ciencia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['salud','profesional'],
@@ -207,7 +207,7 @@ MEDIA_CATALOG = [
         { 'd':'abc.es','n':'ABC','type':'diario','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','nacional','conservador'],
           'fuentes':[('rss', 'https://www.abc.es/rss/feeds/abc_ultima.xml'), ('scrape',)] },
         { 'd':'antena3.com','n':'Antena 3','type':'tv','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','privado','tv'],
-          'fuentes':[('rss', 'https://www.antena3.com/rss/347795.xml'), ('scrape',)] },
+          'fuentes':[('sitemap', 'https://www.antena3.com/noticias/sitemaps/news.xml'), ('scrape',)] },
         { 'd':'cadenaser.com','n':'Cadena SER','type':'radio','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','radio'],
           'fuentes':[('rss', 'https://cadenaser.com/arc/outboundfeeds/rss/?outputType=xml'), ('scrape',), ('gn',)] },
         { 'd':'cambio16.com','n':'Cambio16','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
@@ -225,7 +225,8 @@ MEDIA_CATALOG = [
         { 'd':'elboletin.com','n':'El Boletín','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
           'fuentes':[('rss', 'https://www.elboletin.com/feed/'), ('rss', 'https://www.elboletin.com/feed/', 'relay-es'), ('scrape',)] },
         { 'd':'elconfidencial.com','n':'El Confidencial','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
-          'fuentes':[('rss', 'https://rss.elconfidencial.com/espana/'), ('scrape',)] },
+          # Su RSS general solo trae 8 destacadas; el listado de última hora, todas las secciones.
+          'fuentes':[('scrape', 'https://www.elconfidencial.com/ultima-hora-en-vivo/'), ('rss', 'https://rss.elconfidencial.com/espana/')] },
         { 'd':'eldebate.com','n':'El Debate','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','conservador'],
           'fuentes':[('rss', 'https://www.eldebate.com/rss/home.xml'), ('scrape',)] },
         { 'd':'eldiario.es','n':'elDiario.es','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','progresista'],
@@ -257,7 +258,7 @@ MEDIA_CATALOG = [
         { 'd':'larazon.es','n':'La Razón','type':'diario','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','nacional','conservador'],
           'fuentes':[('rss', 'https://www.larazon.es/?outputType=xml'), ('scrape',)] },
         { 'd':'lasexta.com','n':'La Sexta','type':'tv','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','privado','tv'],
-          'fuentes':[('rss', 'https://www.lasexta.com/rss/348128.xml'), ('scrape',)] },
+          'fuentes':[('sitemap', 'https://www.lasexta.com/sitemaps/news.xml'), ('rss', 'https://www.lasexta.com/rss/348128.xml'), ('scrape',)] },
         { 'd':'lavanguardia.com','n':'La Vanguardia','type':'diario','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','nacional','catalan'],
           'fuentes':[('rss', 'https://www.lavanguardia.com/rss/home.xml'), ('scrape',)] },
         { 'd':'libertaddigital.com','n':'Libertad Digital','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','liberal'],
@@ -285,7 +286,7 @@ MEDIA_CATALOG = [
         { 'd':'servimedia.es','n':'Servimedia','type':'agencia','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['agencia','social'],
           'fuentes':[('scrape',), ('gn',)] },
         { 'd':'telecinco.es','n':'Telecinco','type':'tv','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','privado','tv'],
-          'fuentes':[('rss', 'https://www.telecinco.es/rss.xml'), ('scrape',), ('gn',)] },
+          'fuentes':[('sitemap', 'https://www.telecinco.es/sitemap_google_news.xml'), ('scrape',), ('gn',)] },
         { 'd':'theobjective.com','n':'The Objective','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
           'fuentes':[('rss', 'https://www.theobjective.com/rss/'), ('scrape',)] },
         { 'd':'vientosur.info','n':'Viento Sur','type':'revista','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['politica','izquierda'],
@@ -321,7 +322,7 @@ MEDIA_CATALOG = [
         { 'd':'granadahoy.com','n':'Granada Hoy','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
           'fuentes':[('rss', 'https://www.granadahoy.com/rss/'), ('scrape',)] },
         { 'd':'huelvaya.es','n':'Huelva Ya','type':'digital','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','huelva'],
-          'fuentes':[('sitemap', 'https://huelvaya.es/sitemap-news.xml'), ('scrape',), ('gn',)] },
+          'fuentes':[('wp',), ('scrape',), ('gn',)] },
         { 'd':'ideal.es','n':'Ideal','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
           'fuentes':[('rss', 'https://www.ideal.es/rss/2.0/?section='), ('scrape',)] },
         { 'd':'laopiniondemalaga.es','n':'La Opinión de Málaga','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
@@ -574,7 +575,7 @@ MEDIA_CATALOG = [
         { 'd':'madridiario.es','n':'Madridiario','type':'digital','sector':'generalista','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','madrid'],
           'fuentes':[('rss', 'https://www.madridiario.es/rss/ultimasNoticias/'), ('scrape',), ('gn',)] },
         { 'd':'telemadrid.es','n':'Telemadrid','type':'tv','sector':'generalista','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','tv','publico'],
-          'fuentes':[('sitemap', 'https://www.telemadrid.es/sitemap_google_news.xml'), ('scrape',), ('gn',)] },
+          'fuentes':[('sitemap', 'https://www.telemadrid.es/telemadrid_sitemap_google_news.xml'), ('scrape',), ('gn',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
@@ -608,7 +609,7 @@ MEDIA_CATALOG = [
         { 'd':'diariovasco.com','n':'Diario Vasco','type':'diario','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','euskadi'],
           'fuentes':[('rss', 'https://www.diariovasco.com/rss/2.0/?section='), ('scrape',)] },
         { 'd':'eitb.eus','n':'EITB','type':'tv','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['eu'],'lang_principal':'eu','tags':['generalista','tv','publico'],
-          'fuentes':[('scrape', 'https://orain.eus/eu/'), ('gn',)] },
+          'fuentes':[('sitemap', 'https://orain.eus/eu/sitemap-news.xml'), ('scrape', 'https://orain.eus/eu/'), ('gn',)] },
         { 'd':'elcorreo.com','n':'El Correo','type':'diario','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','euskadi'],
           'fuentes':[('rss', 'https://www.elcorreo.com/rss/2.0/?section='), ('scrape',)] },
         { 'd':'naiz.eus','n':'Naiz','type':'digital','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','euskadi'],
@@ -642,7 +643,8 @@ MEDIA_CATALOG = [
         { 'd':'clarin.com','n':'Clarín','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'argentina','langs':['es'],'lang_principal':'es','tags':['generalista','argentina'],
           'fuentes':[('rss', 'https://www.clarin.com/rss/lo-ultimo/'), ('scrape',)] },
         { 'd':'infobae.com','n':'Infobae','type':'digital','sector':'generalista','ambito':'internacional','region':None,'pais':'argentina','langs':['es'],'lang_principal':'es','tags':['generalista','argentina'],
-          'fuentes':[('rss', 'https://www.infobae.com/arc/outboundfeeds/rss/category/espana/'), ('scrape',)] },
+          # El RSS general va con cerca de una hora de retraso; el sitemap, al minuto.
+          'fuentes':[('sitemap', 'https://www.infobae.com/arc/outboundfeeds/news-sitemap2/'), ('rss', 'https://www.infobae.com/arc/outboundfeeds/rss/')] },
         { 'd':'lanacion.com.ar','n':'La Nación','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'argentina','langs':['es'],'lang_principal':'es','tags':['generalista','argentina'],
           'fuentes':[('rss', 'https://www.lanacion.com.ar/arc/outboundfeeds/rss/'), ('scrape',)] },
     ]},
@@ -700,7 +702,7 @@ MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Internacional · Chile', 'items':[
         { 'd':'biobiochile.cl','n':'BioBioChile','type':'digital','sector':'generalista','ambito':'internacional','region':None,'pais':'chile','langs':['es'],'lang_principal':'es','tags':['generalista','chile'],
-          'fuentes':[('rss', 'https://feeds.feedburner.com/radiobiobio/NNeJ'), ('scrape',), ('gn',)] },
+          'fuentes':[('rss', 'https://www.biobiochile.cl/static/feed-rss'), ('scrape',)] },
         { 'd':'ciperchile.cl','n':'CIPER Chile','type':'digital','sector':'generalista','ambito':'internacional','region':None,'pais':'chile','langs':['es'],'lang_principal':'es','tags':['investigacion','chile'],
           'fuentes':[('rss', 'https://www.ciperchile.cl/feed/'), ('scrape',)] },
         { 'd':'cooperativa.cl','n':'Cooperativa','type':'radio','sector':'generalista','ambito':'internacional','region':None,'pais':'chile','langs':['es'],'lang_principal':'es','tags':['generalista','chile','radio'],
@@ -860,7 +862,7 @@ MEDIA_CATALOG = [
     { 'group':'Internacional · Honduras', 'items':[
         { 'd':'elheraldo.hn','n':'El Heraldo','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'honduras','langs':['es'],'lang_principal':'es','tags':['generalista','honduras'],
           # Los encabezados envueltos en enlaces no traen hora en la portada.
-          'fuentes':[('gn',), ('scrape',)] },
+          'fuentes':[('sitemap', 'https://www.elheraldo.hn/sitemapforgoogle.xml'), ('gn',), ('scrape',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
@@ -1000,7 +1002,7 @@ MEDIA_CATALOG = [
         { 'd':'dailymail.co.uk','n':'Daily Mail','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['generalista','uk','tabloide'],
           'fuentes':[('rss', 'https://www.dailymail.com/home/index.rss'), ('scrape',)] },
         { 'd':'economist.com','n':'The Economist','type':'revista','sector':'economia','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['economia','internacional'],
-          'fuentes':[('rss', 'https://www.economist.com/the-world-this-week/rss.xml'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.economist.com/latest/rss.xml'), ('scrape',)] },
         { 'd':'ft.com','n':'Financial Times','type':'diario','sector':'economia','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['economia','uk'],
           'fuentes':[('rss', 'https://www.ft.com/?format=rss'), ('scrape',)] },
         { 'd':'independent.co.uk','n':'The Independent','type':'digital','sector':'generalista','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['generalista','uk'],
@@ -1014,7 +1016,7 @@ MEDIA_CATALOG = [
         { 'd':'reuters.com','n':'Reuters','type':'agencia','sector':'generalista','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['agencia','internacional'],
           'fuentes':[('sitemap', 'https://www.reuters.com/arc/outboundfeeds/news-sitemap/?outputType=xml'), ('scrape',), ('gn',)] },
         { 'd':'telegraph.co.uk','n':'The Telegraph','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['generalista','uk'],
-          'fuentes':[('rss', 'https://www.telegraph.co.uk/rss.xml'), ('scrape',), ('gn',)] },
+          'fuentes':[('sitemap', 'https://www.telegraph.co.uk/custom/daily-news/sitemap.xml'), ('rss', 'https://www.telegraph.co.uk/rss.xml'), ('gn',)] },
         { 'd':'theguardian.com','n':'The Guardian','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['generalista','uk'],
           'fuentes':[('rss', 'https://www.theguardian.com/world/rss'), ('scrape',)] },
         { 'd':'thetimes.com','n':'The Times','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'reino-unido','langs':['en'],'lang_principal':'en','tags':['generalista','uk'],
@@ -1026,7 +1028,7 @@ MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Internacional · República Dominicana', 'items':[
         { 'd':'diariolibre.com','n':'Diario Libre','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'republica-dominicana','langs':['es'],'lang_principal':'es','tags':['generalista','republicadominicana'],
-          'fuentes':[('rss', 'https://diariolibre.com/rss/economia.xml'), ('scrape',)] },
+          'fuentes':[('sitemap', 'https://www.diariolibre.com/sitemapnews'), ('rss', 'https://diariolibre.com/rss/actualidad.xml'), ('scrape',)] },
         { 'd':'listindiario.com','n':'Listín Diario','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'republica-dominicana','langs':['es'],'lang_principal':'es','tags':['generalista','republicadominicana'],
           'fuentes':[('rss', 'https://listindiario.com/rss/home.xml'), ('scrape',)] },
     ]},
