@@ -21,8 +21,10 @@ Añadir/editar medios NO requiere tocar la lógica de recolector.py.
 #
 #   ('rss', url)              feed RSS/Atom
 #   ('rss', url, 'relay')     ídem, pedido a través del relay de Deno
+#   ('rss', url, 'relay-es')  ídem, por el Worker de Cloudflare que sale por
+#                             Madrid (host en HOSTS de workers/cf-relay-es)
 #   ('sitemap', url)          sitemap de Google News (news:title + fecha)
-#   ('sitemap', url, 'relay')
+#   ('sitemap', url, 'relay' | 'relay-es')
 #   ('wp',)                   API REST de WordPress (/wp-json/wp/v2/posts)
 #   ('scrape',)               scraping de la home
 #   ('scrape', url)           scraping de un listado concreto
@@ -221,7 +223,7 @@ MEDIA_CATALOG = [
         { 'd':'efe.com','n':'Agencia EFE','type':'agencia','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['agencia','nacional'],
           'fuentes':[('gn',)] },
         { 'd':'elboletin.com','n':'El Boletín','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
-          'fuentes':[('rss', 'https://www.elboletin.com/feed/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.elboletin.com/feed/'), ('rss', 'https://www.elboletin.com/feed/', 'relay-es'), ('scrape',)] },
         { 'd':'elconfidencial.com','n':'El Confidencial','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
           'fuentes':[('rss', 'https://rss.elconfidencial.com/espana/'), ('scrape',)] },
         { 'd':'eldebate.com','n':'El Debate','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','conservador'],
@@ -297,7 +299,7 @@ MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Regional · Andalucía', 'items':[
         { 'd':'andaluciainformacion.es','n':'Andalucía Información','type':'digital','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
-          'fuentes':[('rss', 'https://www.andaluciainformacion.es/rss/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.andaluciainformacion.es/rss/', 'relay-es'), ('scrape',)] },
         { 'd':'cordopolis.eldiario.es','n':'Cordópolis','type':'digital','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','cordoba'],
           'fuentes':[('rss', 'https://cordopolis.eldiario.es/rss/'), ('scrape',)] },
         { 'd':'diariocordoba.com','n':'Diario Córdoba','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
@@ -506,7 +508,7 @@ MEDIA_CATALOG = [
         { 'd':'diariodeferrol.com','n':'Diario de Ferrol','type':'diario','sector':'generalista','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','galicia','ferrol'],
           'fuentes':[('rss', 'https://www.diariodeferrol.com/rss/'), ('scrape',)] },
         { 'd':'diariodepontevedra.es','n':'Diario de Pontevedra','type':'diario','sector':'generalista','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','galicia','pontevedra'],
-          'fuentes':[('rss', 'https://www.diariodepontevedra.es/rss/', 'relay'), ('gn',)] },
+          'fuentes':[('rss', 'https://www.diariodepontevedra.es/rss/', 'relay-es'), ('gn',)] },
         { 'd':'diariodevigo.com','n':'Diario de Vigo','type':'digital','sector':'generalista','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','vigo'],
           'fuentes':[('rss', 'https://diariodevigo.com/feed/'), ('scrape',)] },
         { 'd':'dxtcampeon.com','n':'DxT Campeón','type':'digital','sector':'deportes','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes','galicia','coruña'],
@@ -516,7 +518,7 @@ MEDIA_CATALOG = [
         { 'd':'elidealgallego.com','n':'El Ideal Gallego','type':'diario','sector':'generalista','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','galicia','coruña'],
           'fuentes':[('rss', 'https://www.elidealgallego.com/rss/'), ('scrape',)] },
         { 'd':'elprogreso.es','n':'El Progreso','type':'diario','sector':'generalista','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','galicia','lugo'],
-          'fuentes':[('rss', 'https://www.elprogreso.es/rss/', 'relay'), ('gn',)] },
+          'fuentes':[('rss', 'https://www.elprogreso.es/rss/', 'relay-es'), ('gn',)] },
         { 'd':'farodevigo.es','n':'Faro de Vigo','type':'diario','sector':'generalista','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','galicia'],
           'fuentes':[('rss', 'https://www.farodevigo.es/rss/'), ('scrape',)] },
         { 'd':'ferrol360.es','n':'Ferrol 360','type':'digital','sector':'generalista','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','local','ferrol'],
@@ -1313,7 +1315,7 @@ def _fuente_invalida(f):
     if f[0] in ('rss', 'sitemap') or (f[0] == 'scrape' and args):
         if not str(args[0]).startswith('http'):
             return True
-        opciones = ('relay', 'noverify') if f[0] == 'scrape' else ('relay',)
+        opciones = ('relay', 'noverify') if f[0] == 'scrape' else ('relay', 'relay-es')
         if len(args) == 2 and args[1] not in opciones:
             return True
     return False

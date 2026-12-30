@@ -45,6 +45,8 @@ jobs:
           TIPOS: ${{ inputs.tipos }}
           DOMINIOS: ${{ inputs.dominios }}
           RELAY_CLAVE: ${{ secrets.RELAY_CLAVE }}
+          RELAY_ES_URL: ${{ secrets.RELAY_ES_URL }}
+          RELAY_ES_CLAVE: ${{ secrets.RELAY_ES_CLAVE }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
