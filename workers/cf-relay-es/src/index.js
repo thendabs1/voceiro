@@ -7,16 +7,19 @@
 // caduca a los VENTANA_S segundos. Solo a los hosts de HOSTS, por https.
 
 export const HOSTS = new Set([
+  'apnews.com',
   'www.andaluciainformacion.es',
   'www.diariodepontevedra.es',
   'www.elprogreso.es',
   'www.elboletin.com',
+  'www.faz.net',
 ]);
 const VENTANA_S = 120;
 const ESPERA_MS = 20000;
 const MAX_SALTOS = 3;
+// Agente genérico: uno de Chrome no casa con la huella del Worker, y FAZ lo rechaza con un 302.
 const CABECERAS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+  'User-Agent': 'Mozilla/5.0',
   'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
 };
