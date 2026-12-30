@@ -56,7 +56,8 @@ Para los workers, usa `node scripts/sync-workers.mjs` y
 `python recolector.py` sí recoge y publica datos cuando tiene credenciales.
 Estas se leen del entorno: R2 usa `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
 `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`; el diagnóstico de cosecha usa
-`TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`; el relay usa `RELAY_CLAVE`.
+`TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`; el relay usa `RELAY_CLAVE`,
+y el que sale por Madrid, `RELAY_ES_URL` y `RELAY_ES_CLAVE`.
 La agenda tiene sus propias variables, documentadas en su manual.
 El recolector no carga `.env` automáticamente.
 

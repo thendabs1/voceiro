@@ -1,7 +1,10 @@
 """Extracción y selección de fuentes, con acceso directo o mediante el relay."""
 
+import hashlib
+import hmac
 import os
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, urlparse
 
@@ -47,6 +50,18 @@ SESSION = _crear_sesion()
 # petición al relay, no en la sesión: así nunca llega a los medios.
 _RELAY_CLAVE = os.environ.get('RELAY_CLAVE', '')
 RELAY_HEADERS = {'X-Voceiro-Relay': _RELAY_CLAVE} if _RELAY_CLAVE else None
+
+# Relay con salida por Madrid (workers/cf-relay-es). La dirección no va en el
+# código: sin las dos variables, como en local, la fuente se salta.
+RELAY_ES_URL = os.environ.get('RELAY_ES_URL', '')
+RELAY_ES_CLAVE = os.environ.get('RELAY_ES_CLAVE', '')
+
+
+def _peticion_relay_es(url):
+    """(dirección, cabeceras) de la petición firmada; la firma caduca a los 120 s."""
+    ts = str(int(time.time()))
+    firma = hmac.new(RELAY_ES_CLAVE.encode(), f'{ts}\n{url}'.encode(), hashlib.sha256).hexdigest()
+    return f"{RELAY_ES_URL.rstrip('/')}/?u={quote(url, safe='')}", {'x-ts': ts, 'x-firma': firma}
 
 
 _ORDEN_FECHAS_LXML = ('pubdate', 'published', 'issued', 'date', 'updated')
@@ -136,16 +151,21 @@ def _parse_feed(content):
 
 
 def _get_xml(medio, url, relay, tag):
-    """GET de un feed o sitemap, directo o por el relay de Deno.
+    """GET de un feed o sitemap, directo o por un relay ('relay', 'relay-es').
     Devuelve (respuesta, None) o (None, estado)."""
     # El relay lee el destino con searchParams.get("u"), que decodifica:
     # sin codificar, una URL con &/? propios se cortaría.
-    fetch_url = config.DENO_RELAY_BASE + quote(url, safe='') if relay else url
-    if relay:
+    fetch_url, cabeceras = url, None
+    if relay == 'relay-es':
+        if not (RELAY_ES_URL and RELAY_ES_CLAVE):
+            return None, 'sin relay-es'
+        tag = 'RELAY-ES'
+        fetch_url, cabeceras = _peticion_relay_es(url)
+    elif relay:
         tag = 'RELAY'
+        fetch_url, cabeceras = config.DENO_RELAY_BASE + quote(url, safe=''), RELAY_HEADERS
     try:
-        r = SESSION.get(fetch_url, timeout=config.TIMEOUT,
-                        headers=RELAY_HEADERS if relay else None)
+        r = SESSION.get(fetch_url, timeout=config.TIMEOUT, headers=cabeceras)
     except Exception as e:
         print(f"  [{tag}!] {medio['n']}: {type(e).__name__}: {e}")
         return None, type(e).__name__
@@ -546,10 +566,10 @@ ETIQUETA_FUENTE = {
 
 
 def _probar_fuente(medio, f):
-    """Ejecuta una fuente ('rss', url[, 'relay']),
+    """Ejecuta una fuente ('rss', url[, 'relay' | 'relay-es']),
     ('scrape'[, url[, 'relay' | 'noverify']])…"""
     tipo, args = f[0], f[1:]
-    relay = 'relay' in args[1:]
+    relay = next((a for a in args[1:] if a in ('relay', 'relay-es')), None)
     if tipo == 'rss':
         return _rss(medio, args[0], relay)
     if tipo == 'sitemap':

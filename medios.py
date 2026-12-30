@@ -21,8 +21,10 @@ Añadir/editar medios NO requiere tocar la lógica de recolector.py.
 #
 #   ('rss', url)              feed RSS/Atom
 #   ('rss', url, 'relay')     ídem, pedido a través del relay de Deno
+#   ('rss', url, 'relay-es')  ídem, por el Worker de Cloudflare que sale por
+#                             Madrid (host en HOSTS de workers/cf-relay-es)
 #   ('sitemap', url)          sitemap de Google News (news:title + fecha)
-#   ('sitemap', url, 'relay')
+#   ('sitemap', url, 'relay' | 'relay-es')
 #   ('wp',)                   API REST de WordPress (/wp-json/wp/v2/posts)
 #   ('scrape',)               scraping de la home
 #   ('scrape', url)           scraping de un listado concreto
@@ -221,7 +223,7 @@ MEDIA_CATALOG = [
         { 'd':'efe.com','n':'Agencia EFE','type':'agencia','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['agencia','nacional'],
           'fuentes':[('gn',)] },
         { 'd':'elboletin.com','n':'El Boletín','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
-          'fuentes':[('rss', 'https://www.elboletin.com/feed/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.elboletin.com/feed/'), ('rss', 'https://www.elboletin.com/feed/', 'relay-es'), ('scrape',)] },
         { 'd':'elconfidencial.com','n':'El Confidencial','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
           'fuentes':[('rss', 'https://rss.elconfidencial.com/espana/'), ('scrape',)] },
         { 'd':'eldebate.com','n':'El Debate','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','conservador'],
@@ -624,7 +626,7 @@ MEDIA_CATALOG = [
         { 'd':'dw.com','n':'Deutsche Welle','type':'tv','sector':'generalista','ambito':'internacional','region':None,'pais':'alemania','langs':['de'],'lang_principal':'de','tags':['generalista','alemania','publico'],
           'fuentes':[('rss', 'https://rss.dw.com/xml/rss-de-all'), ('scrape',), ('gn',)] },
         { 'd':'faz.net','n':'FAZ','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'alemania','langs':['de'],'lang_principal':'de','tags':['generalista','alemania'],
-          'fuentes':[('rss', 'https://www.faz.net/rss/aktuell/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.faz.net/rss/aktuell/', 'relay-es'), ('scrape',)] },
         { 'd':'spiegel.de','n':'Der Spiegel','type':'revista','sector':'generalista','ambito':'internacional','region':None,'pais':'alemania','langs':['de'],'lang_principal':'de','tags':['generalista','alemania'],
           'fuentes':[('rss', 'https://www.spiegel.de/schlagzeilen/tops/index.rss'), ('scrape',)] },
         { 'd':'sueddeutsche.de','n':'Süddeutsche Zeitung','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'alemania','langs':['de'],'lang_principal':'de','tags':['generalista','alemania'],
@@ -1313,7 +1315,7 @@ def _fuente_invalida(f):
     if f[0] in ('rss', 'sitemap') or (f[0] == 'scrape' and args):
         if not str(args[0]).startswith('http'):
             return True
-        opciones = ('relay', 'noverify') if f[0] == 'scrape' else ('relay',)
+        opciones = ('relay', 'noverify') if f[0] == 'scrape' else ('relay', 'relay-es')
         if len(args) == 2 and args[1] not in opciones:
             return True
     return False

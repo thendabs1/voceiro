@@ -40,7 +40,7 @@ def probar(medio, fuente, muestras=0):
     fila = {
         'medio': medio['n'], 'dominio': medio['d'], 'configuracion': fuente,
         'fuente': fuentes.ETIQUETA_FUENTE.get(fuente[0], fuente[0])
-                  + (' (relay)' if 'relay' in fuente[2:] else ''),
+                  + ''.join(f' ({o})' for o in fuente[2:] if o in ('relay', 'relay-es')),
         'estado': estado, 'n': 0, 'con_fecha': 0, 'edad_h': None,
         'muestras': (items or [])[:muestras],
     }
