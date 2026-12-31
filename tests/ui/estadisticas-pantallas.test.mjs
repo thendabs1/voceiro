@@ -95,7 +95,10 @@ test('comparar: con menos de dos pide los que faltan; mientras llega uno, espera
 });
 
 test('comparar: sin el índice de medios se puede reintentar; un medio sin fichero no «no da la hora»', () => {
-  for (const f of [{ nulo: true }, { error: true }]) assert.match(comparados(['abc.es'], { 'palabras.json': f }).api.estBarra(), /reintentar-fichero" data-valor="palabras.json"/);
+  assert.match(comparados(['abc.es'], { 'palabras.json': { error: true } }).api.estBarra(), /reintentar-fichero" data-valor="palabras.json"/);
+  // Sin publicar no es un fallo: se dice lo mismo que en «Palabras» y no se pide añadir.
+  const sin = comparados(['abc.es'], { 'palabras.json': { nulo: true } }).api;
+  assert.doesNotMatch(sin.estBarra(), /reintentar-fichero|est-anadir-medio/); assert.match(sin.estPantallaComparar().lista, /Sin palabras calculadas/); assert.doesNotMatch(sin.estPantallaComparar().lista, /Añade otro/);
   const h = comparados(tres, { 'palabras-medio-abc.es.json': { nulo: true } }).api.estPantallaComparar().lista, horas = h.slice(h.indexOf('Hora de'));
   assert.match(texto(columnas(horas)[1]), /Sin datos/); assert.doesNotMatch(columnas(horas)[1], /No da la hora/);
 });

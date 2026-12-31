@@ -96,7 +96,7 @@ function estPantallaComparar(){
   }).join('');
   return { lista: `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml([t('estCompararMedios'), uno ? [...periodos][0] : ''].filter(Boolean).join(' · '))}</h2>
     <div style="--est-n:${Math.max(ids.length, 2)}">${cabeza ? `<div class="est-cols est-cols-cab">${cabeza}</div>` : ''}
-    ${ids.length < 2 ? estNotaDe(ids.length ? 'estFaltaUno' : 'estFaltanDos')
+    ${ids.length < 2 ? estNotaDe(EST_FICHEROS.get('palabras.json')?.datos === null ? 'estSinPalabras' : ids.length ? 'estFaltaUno' : 'estFaltanDos')
       : estCompararPalabras(ids, esperan ? null : estPropiasDe(ficheros)) + (esperan ? '' : estCompararHoras(ids) + estCompararSecciones(ids)) + estCompararDias(ids)}</div>`, detalle: '' };
 }
 // Lo que lleva la barra: volver y añadir. La lista sale de `palabras.json`: solo
@@ -105,7 +105,7 @@ function estBarraComparar(){
   const { comparados } = ESTADISTICAS, indice = EST_FICHEROS.get('palabras.json'), medios = indice?.datos?.medios || {}, grupos = new Map();
   for (const [d, m] of Object.entries(medios)) if (!comparados.includes(d)) grupos.set(m.g, [...(grupos.get(m.g) || []), [d, m.n]]);
   const opciones = [...grupos].sort((a, b) => a[0].localeCompare(b[0])).map(([g, ds]) => `<optgroup label="${escapeHtml(g || t('estSinSeguimiento'))}">${ds.sort((a, b) => a[1].localeCompare(b[1])).map(([d, n]) => `<option value="${escapeHtml(d)}">${escapeHtml(n)}</option>`).join('')}</optgroup>`).join('');
-  return `${estBoton('salir-comparar', `‹ ${t('estTodos')}`)}${comparados.length >= MAX_MEDIOS ? '' : indice?.error || indice?.datos === null ? estReintentar('palabras.json', 'estErrorPalabras')
+  return `${estBoton('salir-comparar', `‹ ${t('estTodos')}`)}${comparados.length >= MAX_MEDIOS ? '' : indice?.datos === null ? '' : indice?.error ? estReintentar('palabras.json', 'estErrorPalabras')
     : `<select id="est-anadir-medio" aria-label="${escapeHtml(t('estAnadirMedio'))}"><option value="">+ ${escapeHtml(t('estAnadirMedio'))}</option>${opciones}</select>`}`;
 }
 
