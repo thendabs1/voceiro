@@ -18,6 +18,9 @@ UNIDADES = {'futbol': 'partidos', 'baloncesto': 'partidos', 'balonmano': 'partid
 # Actos de atletismo que no son una prueba (atletismo_bloque.ACTIVIDADES).
 NO_COMPETICION = {'tecnificacion', 'formacion', 'institucional'}
 SEMANAS_ANTES, SEMANAS = 6, 28
+# Una semana se cierra a los tres días de acabar. Si falta una fuente, se espera hasta 30:
+# la lectura llega 45 días atrás, y quedan nueve de margen por si no hay pasada.
+CIERRE, ESPERA = 3, 30
 JSON_PUBLICO, JSON_HISTORIA = 'estadisticas-agenda.json', 'estadisticas-agenda-historia.json'
 
 
@@ -30,36 +33,12 @@ def _mas(dia, n):
     return (date.fromisoformat(dia) + timedelta(days=n)).isoformat()
 
 
-def _mascara(dias, lunes):
-    """Días de esa semana, un bit por día: el lunes es el 1 y el domingo, el 64."""
-    return sum(1 << i for i in range(7) if _mas(lunes, i) in dias)
-
-
-def _unir(tramos):
-    """Tramos [primer día, último] ordenados y sin solapes."""
-    unidos = []
-    for a, b in sorted(tramos):
-        if unidos and a <= _mas(unidos[-1][1], 1):
-            unidos[-1][1] = max(unidos[-1][1], b)
-        else:
-            unidos.append([a, b])
-    return unidos
-
-
-def _valor(mascaras, lunes, cobertura):
-    """[citas, [lunes..domingo]] de una semana; None si no se conocía ninguno de sus días.
-
-    Un día sin citas solo es cero si alguna pasada tenía calendario para él.
-    """
-    dias = []
-    for i in range(7):
-        n = sum(m >> i & 1 for m in mascaras)
-        dias.append(n if n or any(a <= _mas(lunes, i) <= b for a, b in cobertura) else None)
-    return None if all(n is None for n in dias) else [len(mascaras), dias]
+def _deporte(codigo):
+    return COMPETICIONES.get(codigo, {}).get('deporte')
 
 
 def contar(preparada):
-    """Citas de la lectura: {id: {dias, codigos, fuentes}}, y qué trae de las que no cuentan.
+    """Citas de la lectura, {competición: {id: días}}, y hasta qué día llega cada fuente en cada una.
 
     Solo cuenta lo que pertenece a una competición del catálogo: deja fuera los
     cursos y lo que lleva «deportes» sin más.
@@ -69,177 +48,147 @@ def contar(preparada):
     for evento, tipo, valor in preparada['facetas']:
         if tipo in ('circuito', 'actividad', 'fuente'):
             facetas[evento][tipo].add(valor)
-    dias, activas = defaultdict(set), set()
+    dias = defaultdict(set)
     for zona, desde, hasta, evento in preparada['activos']:
-        activas.add(evento)
         # Un tramo sin fecha es una cita con la fecha pendiente.
-        if desde and zona in ('*', ZONA) and facetas[evento]['circuito'] & COMPETICIONES.keys():
+        if (desde and zona in ('*', ZONA) and facetas[evento]['circuito'] & COMPETICIONES.keys()
+                and not facetas[evento]['actividad'] & NO_COMPETICION):
             # Los tramos llegan a meses enteros; la API, solo de `desde` a `hasta`.
             desde, hasta = max(desde, preparada['desde']), min(hasta, preparada['hasta'])
             while desde < hasta:
                 dias[evento].add(desde)
                 desde = _mas(desde, 1)
-    presentes = {e[0] for e in preparada['eventos']}
-    return {'hoy': hoy, 'desde': preparada['desde'], 'inactivas': presentes - activas,
-            'codigos': {i: facetas[i]['circuito'] for i in presentes if i in facetas},
-            'citas': {i: {'dias': d, 'codigos': facetas[i]['circuito'] & COMPETICIONES.keys(),
-                          'fuentes': facetas[i]['fuente']}
-                      for i, d in dias.items() if d and not facetas[i]['actividad'] & NO_COMPETICION}}
+    citas, fuentes = defaultdict(dict), defaultdict(dict)
+    for evento, x in facetas.items():
+        for c in x['circuito'] & COMPETICIONES.keys():
+            if dias[evento]:
+                citas[c][evento] = dias[evento]
+            # Una fuente que solo trae canceladas no falta: '' si no tiene ninguna cita viva.
+            for f in x['fuente']:
+                fuentes[c][f] = max(fuentes[c].get(f, ''), max(dias[evento], default=''))
+    return {'hoy': hoy, 'desde': preparada['desde'], 'citas': dict(sorted(citas.items())), 'fuentes': dict(fuentes)}
 
 
-def _por_semana(recuento):
-    """{lunes: {competición: {id: [máscara, fuentes]}}}; una prueba de dos federaciones va en las dos."""
-    semanas = defaultdict(lambda: defaultdict(dict))
-    for i, x in recuento['citas'].items():
-        for s in {_lunes(d) for d in x['dias']}:
-            for c in x['codigos']:
-                semanas[s][c][i] = [_mascara(x['dias'], s), sorted(x['fuentes'])]
-    return semanas
+def _cifras(citas, semana, conocidos):
+    """[citas, [lunes..domingo]], con None en los días que no se conocen."""
+    return [len(citas), [sum(d in x for x in citas.values()) if d in conocidos else None for d in semana]]
 
 
-def _conservar(recuento, codigo, lunes, leidas, guardadas):
-    """Las citas de una semana: las leídas o, si la fuente ya no la sirve, las guardadas.
+def _semana(recuento, deporte, lunes):
+    """Cifras de una semana en esta lectura: {total, competiciones}. None si no se conoce ningún día.
 
-    Una cita que sigue en la lectura, cancelada o en otra fecha, no falta: ha cambiado.
+    Un día sin citas solo es cero si la competición tiene citas antes y después. El
+    total se cuenta de una vez: una prueba de dos federaciones está en las dos.
     """
-    faltan = {}
-    for i, (mascara, fuentes) in guardadas.items():
-        if i in leidas or i in recuento['inactivas'] or codigo in recuento['codigos'].get(i, ()):
+    semana = [_mas(lunes, i) for i in range(7)]
+    competiciones, todas, conocidos = {}, {}, set()
+    for c, citas in recuento['citas'].items():
+        if _deporte(c) != deporte:
             continue
-        if i in recuento['citas']:  # Sigue por otra federación: en la fecha que dé.
-            mascara = _mascara(recuento['citas'][i]['dias'], lunes)
-        if mascara:
-            faltan[i] = [mascara, fuentes]
-    # Al cambiar de proveedor los identificadores son otros: juntar las dos listas
-    # contaría dos veces cada partido, así que se queda la más completa.
-    de = {f for _, fuentes in leidas.values() for f in fuentes}
-    otra_fuente = not any(de & set(fuentes) for _, fuentes in faltan.values())
-    return faltan if len(faltan) > len(leidas) and otra_fuente else leidas
+        primero, ultimo = min(map(min, citas.values())), max(map(max, citas.values()))
+        sabidos = {d for d in semana if primero <= d <= ultimo}
+        if sabidos:
+            propias = {i: x for i, x in citas.items() if not x.isdisjoint(semana)}
+            competiciones[c] = _cifras(propias, semana, sabidos)
+            todas.update(propias)
+            conocidos |= sabidos
+    return {'total': _cifras(todas, semana, conocidos), 'competiciones': competiciones} if competiciones else None
 
 
 def _validar(h):
     """Ante una historia que no se entiende, mejor fallar que escribir encima."""
-    def semanas(x):
-        return isinstance(x, dict) and all(isinstance(v, list) and len(v) == 2 and isinstance(v[1], list)
-                                           and len(v[1]) == 7 for v in x.values())
-    if (not isinstance(h, dict) or h.get('version') != 1 or not isinstance(h.get('desde'), str)
-            or not all(isinstance(h.get(k), dict) for k in ('competiciones', 'deportes', 'citas'))
-            or not all(isinstance(x, dict) and {'alta', 'desde', 'visto', 'fuentes', 'cobertura'} <= x.keys()
-                       and semanas(x.get('semanas')) for x in h['competiciones'].values())
-            or not all(isinstance(x, dict) and semanas(x.get('semanas')) for x in h['deportes'].values())):
+    try:
+        fechas = [h['desde'], *h['semanas']]
+        for x in h['competiciones'].values():
+            fechas += [x['alta'], *(d for alta, ultimo in x['fuentes'].values() for d in (alta, ultimo))]
+        for d in fechas:
+            date.fromisoformat(d)
+        bien = h['version'] == 1
+        for s, deportes in h['semanas'].items():
+            for x in deportes.values():
+                cifras = list(x['competiciones'].values())
+                bien = (bien and s == _lunes(s) and x['competiciones'].keys() <= h['competiciones'].keys()
+                        and all(len(dias) == 7 for _, dias in [x['total'], *cifras])
+                        and max(n for n, _ in cifras) <= x['total'][0] <= sum(n for n, _ in cifras))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        bien = False
+    if not bien:
         raise ValueError('Historia de estadísticas ilegible o de otra versión')
 
 
-def _deporte(codigo):
-    return COMPETICIONES.get(codigo, {}).get('deporte')
+def _falta_fuente(fichas, recuento, deporte, lunes):
+    """Si la lectura no trae nada de una fuente que tenía citas de esa semana en adelante."""
+    return any(ultimo >= lunes and f not in recuento['fuentes'].get(c, {})
+               for c, ficha in fichas.items() if _deporte(c) == deporte
+               for f, (_, ultimo) in ficha['fuentes'].items())
 
 
 def actualizar(historia, recuento):
-    """Historia al día hasta la semana actual; no modifica la recibida. None: la primera vez.
+    """Historia con las semanas que toca cerrar; no modifica la recibida. None: la primera vez.
 
-    Se recalculan las semanas que empiezan dentro de los 45 días que la lectura
-    conserva enteros, para recoger cambios tardíos. Las anteriores no se tocan más.
+    Cada semana de un deporte se cierra una vez, con las cifras de esta lectura, y no
+    se vuelve a tocar. Lo que no está cerrado sale siempre de la lectura del día.
     """
     hoy = recuento['hoy']
-    if historia is None:
-        historia = {'version': 1, 'desde': hoy, 'competiciones': {}, 'deportes': {}, 'citas': {}}
-    _validar(historia)
-    if historia['competiciones'] and not recuento['citas']:
+    if not recuento['citas']:
         raise ValueError('La lectura no trae ninguna cita deportiva')
-    nueva = json.loads(json.dumps(historia))
+    nueva = json.loads(json.dumps(historia or {'version': 1, 'desde': hoy, 'competiciones': {}, 'semanas': {}}))
     fichas = nueva['competiciones']
-    for c in sorted({c for x in recuento['citas'].values() for c in x['codigos']}):
-        citas = [x for x in recuento['citas'].values() if c in x['codigos']]
-        primero, ultimo = min(min(x['dias']) for x in citas), max(max(x['dias']) for x in citas)
-        # La primera vez se conoce desde la primera cita; después, lo que hay de hoy en adelante.
-        inicio = hoy if c in fichas else min(hoy, primero)
-        ficha = fichas.setdefault(c, {'alta': hoy, 'desde': hoy, 'visto': hoy, 'fuentes': {},
-                                      'cobertura': [], 'semanas': {}})
-        ficha.update(desde=min(ficha['desde'], primero), visto=hoy)
-        for f in sorted({f for x in citas for f in x['fuentes']}):
-            ficha['fuentes'].setdefault(f, hoy)
-        ayer = _mas(hoy, -1)
-        ficha['cobertura'] = _unir([[a, min(b, ayer)] for a, b in ficha['cobertura'] if a <= ayer]
-                                   + ([[inicio, ultimo]] if inicio <= ultimo else []))
-    for ficha in fichas.values():
-        if ficha['visto'] != hoy:
-            # Ya no se sirve: lo que se sabía vale hasta el final de la última semana vista.
-            tope = _mas(_lunes(ficha['visto']), 6)
-            ficha['cobertura'] = [[a, min(b, tope)] for a, b in ficha['cobertura'] if a <= tope]
-    leidas, nueva['citas'] = _por_semana(recuento), {}
-    deportes = {_deporte(c) for c in fichas} - {None}
+    for c in sorted(recuento['citas']):
+        ficha = fichas.setdefault(c, {'alta': hoy, 'fuentes': {}})
+        for f, ultimo in sorted(recuento['fuentes'].get(c, {}).items()):
+            if ultimo:
+                ficha['fuentes'][f] = [ficha['fuentes'].get(f, [hoy])[0], ultimo]
     s = _lunes(_mas(recuento['desde'], 6))
-    while s <= hoy:
-        guardadas = historia['citas'].get(s, {})
-        citas = {c: x for c in fichas
-                 if (x := _conservar(recuento, c, s, leidas[s][c], guardadas.get(c, {})))}
-        nueva['citas'][s] = citas
-        for c, ficha in fichas.items():
-            _anotar(ficha['semanas'], s, [m for m, _ in citas.get(c, {}).values()], ficha['cobertura'])
-        for d in deportes:
-            _anotar(nueva['deportes'].setdefault(d, {'semanas': {}})['semanas'], s,
-                    _distintas(citas, d), _cobertura(fichas, d))
+    while (domingo := _mas(s, 6)) <= _mas(hoy, -CIERRE):
+        for d in UNIDADES:
+            if d in nueva['semanas'].get(s, {}):
+                continue
+            if domingo > _mas(hoy, -ESPERA) and _falta_fuente(fichas, recuento, d, s):
+                continue
+            if cifras := _semana(recuento, d, s):
+                nueva['semanas'].setdefault(s, {})[d] = cifras
         s = _mas(s, 7)
     return nueva
 
 
-def _anotar(semanas, lunes, mascaras, cobertura):
-    valor = _valor(mascaras, lunes, cobertura)
-    if valor:
-        semanas[lunes] = valor
-    else:
-        semanas.pop(lunes, None)
-
-
-def _distintas(citas, deporte):
-    """Máscaras de las citas de un deporte, sin repetir la que está en dos competiciones."""
-    distintas = defaultdict(int)
-    for c, x in citas.items():
-        if _deporte(c) == deporte:
-            for i, (mascara, _) in x.items():
-                distintas[i] |= mascara
-    return list(distintas.values())
-
-
-def _cobertura(fichas, deporte):
-    return _unir([t for c, x in fichas.items() if _deporte(c) == deporte for t in x['cobertura']])
-
-
 def componer(historia, recuento, generado):
     """JSON de la pantalla «Agenda»: 28 semanas, con null donde no hay calendario."""
-    hoy, fichas = recuento['hoy'], historia['competiciones']
+    hoy, cerradas = recuento['hoy'], historia['semanas']
     inicio = _mas(_lunes(hoy), -7 * SEMANAS_ANTES)
     lunes = [_mas(inicio, 7 * i) for i in range(SEMANAS)]
-    leidas = _por_semana(recuento)
+    # La lectura puede empezar a mitad de la primera semana: a medias no se enseña.
+    semanas = {d: {**{s: _semana(recuento, d, s) for s in lunes if s >= recuento['desde']},
+                   **{s: x[d] for s, x in cerradas.items() if d in x}} for d in UNIDADES}
 
-    def serie(guardadas, cobertura, citas, mascaras):
-        valores = [guardadas.get(s) if s <= hoy else _valor(mascaras(s), s, cobertura) for s in lunes]
-        con = [_mas(s, i) for s, v in guardadas.items() for i, n in enumerate(v[1]) if n]
-        return {'hasta': max(con + [max(x['dias']) for x in citas], default=None),
-                'por_venir': sum(max(x['dias']) >= hoy for x in citas),
+    def serie(cifras, citas):
+        """`cifras`, {lunes: [citas, días]} de todo lo cerrado y lo que se enseña."""
+        conocidos = {_mas(s, i) for s, v in cifras.items() if v for i, n in enumerate(v[1]) if n is not None}
+        # Más allá de las 28 semanas solo se mira la última cita.
+        conocidos |= {ultimo for x in citas.values() if (ultimo := max(x)) >= hoy}
+        valores = [cifras.get(s) for s in lunes]
+        return {'desde': min(conocidos, default=None), 'hasta': max(conocidos, default=None),
+                'por_venir': sum(max(x) >= hoy for x in citas.values()),
                 'semanas': [v and v[0] for v in valores], 'dias': [v and v[1] for v in valores]}
 
     competiciones, deportes = {}, {}
     for c, meta in COMPETICIONES.items():
-        if c not in fichas:
+        if c not in historia['competiciones']:
             continue
-        ficha = fichas[c]
-        x = serie(ficha['semanas'], ficha['cobertura'],
-                  [x for x in recuento['citas'].values() if c in x['codigos']],
-                  lambda s: [m for m, _ in leidas[s][c].values()])
+        ficha = historia['competiciones'][c]
+        x = serie({s: v['competiciones'].get(c) for s, v in semanas[meta['deporte']].items() if v},
+                  recuento['citas'].get(c, {}))
         # Terminada hace tiempo y sin calendario nuevo: no aporta ninguna semana.
         if all(v is None for v in x['semanas']) and not x['por_venir']:
             continue
         competiciones[c] = {'nombre': meta.get('corto') or meta['nombre'], 'deporte': meta['deporte'],
-                            'alta': ficha['alta'], 'fuentes': ficha['fuentes'], 'desde': ficha['desde'], **x}
+                            'alta': ficha['alta'], 'fuentes': {f: alta for f, (alta, _) in ficha['fuentes'].items()}, **x}
     for d, unidad in UNIDADES.items():
         propias = [c for c in competiciones if competiciones[c]['deporte'] == d]
         if propias:
             deportes[d] = {'unidad': unidad, 'competiciones': propias,
-                           'desde': min(competiciones[c]['desde'] for c in propias),
-                           **serie(historia['deportes'][d]['semanas'], _cobertura(fichas, d),
-                                   [x for x in recuento['citas'].values() if d in map(_deporte, x['codigos'])],
-                                   lambda s: _distintas(leidas[s], d))}
+                           **serie({s: v['total'] for s, v in semanas[d].items() if v},
+                                   {i: x for c in propias for i, x in recuento['citas'].get(c, {}).items()})}
     return {'version': 1, 'generado': generado, 'hoy': hoy, 'zona': ZONA, 'historia_desde': historia['desde'],
             'semanas': lunes, 'deportes': deportes, 'competiciones': competiciones}
 
@@ -282,7 +231,7 @@ def _publicar(preparada, cliente):
 
 def publicar(preparada, cliente=None):
     """Sube los dos JSON. Un fallo avisa y no estropea la publicación de la Agenda:
-    la pasada siguiente rehace las semanas de los últimos 45 días."""
+    lo que no se cierre hoy se cierra en la pasada siguiente."""
     try:
         from cosecha import r2
         cliente = cliente or r2._r2_client()

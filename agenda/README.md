@@ -368,10 +368,10 @@ cursos y lo que lleva «deportes» sin competición. Los días, en hora de Madri
 
 Cómo se lee:
 
-- **`null` no es cero.** `null`: no se conocía calendario para ese día o esa semana.
-  `0`: se conocía y no hay citas. Una semana puede traer una cifra y días en `null`
-  (los anteriores a la primera cita conocida o los posteriores a `hasta`): esa cifra
-  es solo de los días conocidos.
+- **`null` no es cero.** `0`: ese día no hay citas, pero la competición las tiene antes
+  y después en la misma lectura. `null`: no se sabe. La lectura llega 45 días atrás, así
+  que en un parón más largo los días sin citas acaban en `null`. Una semana puede traer
+  una cifra y días en `null`: la cifra es solo de los días conocidos.
 - **El total de un deporte es lo conocido:** puede incluir competiciones que aún no
   tienen fechas para esa semana. Se ve en el `null` de cada una.
 - **Las semanas no se suman** para sacar un mes, ni los días para sacar la semana:
@@ -381,22 +381,24 @@ Cómo se lee:
 - **Fuente nueva:** si `alta`, o el día de una de sus `fuentes`, es posterior a
   `historia_desde`, el salto de la serie puede venir de ahí y no de que haya más deporte.
 
-**Historia:** `{version, desde, competiciones, deportes, citas}`.
+**Historia:** `{version, desde, competiciones, semanas}`.
 
-- `competiciones.<id>`: `alta`, `desde`, `visto` (última pasada que la trajo),
-  `fuentes`, `cobertura` (tramos `[primer día, último]` con calendario conocido) y
-  `semanas`, `{lunes: [citas, [siete días]]}`, hasta la actual. `deportes.<id>` solo
-  lleva `semanas`. La semana que falta es un hueco.
-- `citas`: `{lunes: {competición: {id: [días, fuentes]}}}` de las semanas que aún se
-  revisan; `días` es una máscara, con el lunes en el bit 1. Con ella se sabe qué ha
-  cambiado y el total de un deporte no repite ni pierde citas.
-- **Qué se revisa:** cada pasada rehace las semanas que empiezan dentro de los últimos
-  45 días (la retención borra lo anterior) y no toca las demás.
-- **Cancelada, aplazada o movida:** sigue en la lectura, así que su semana se corrige.
-- **Desaparecida de la lectura:** al cambiar de proveedor solo se publican las citas
-  del nuevo, con otros identificadores. Por competición y semana se queda la lista más
-  larga, sin sumarlas. Si la misma fuente sigue sirviendo esa semana, lo que falta se
-  da por retirado.
+- `semanas`: `{lunes: {deporte: {total, competiciones: {id: cifras}}}}`, solo las
+  cerradas. `total` y `cifras` son `[citas, [siete días]]`.
+- `competiciones.<id>`: `alta` y `fuentes`, `{fuente: [alta, día de su última cita]}`.
+- **Lo abierto sale de la lectura de hoy:** la semana en curso, las futuras y las
+  pasadas sin cerrar. No se mezcla con lecturas anteriores.
+- **Cada semana de un deporte se cierra una vez,** tres días después de acabar (el
+  miércoles), con las cifras de esa lectura, y no se vuelve a tocar. La primera pasada
+  cierra de golpe las semanas acabadas que alcanza enteras.
+- **Si falta una fuente, el deporte espera:** cuando la lectura no trae nada, ni
+  cancelado, de una fuente que tenía citas de esa semana en adelante. Se intenta en cada
+  pasada; a los 30 días se cierra con lo que haya, por si la fuente se ha cambiado por
+  otra. Un deporte del que no se sabe nada no se cierra: queda en `null`.
+- **Límites:** lo que se cancele, se mueva o aparezca después del cierre no corrige la
+  semana cerrada; una cita movida entonces a otra semana cuenta en las dos. Si una fuente
+  sigue llegando pero con menos citas, no se nota. Mientras falta una fuente, las semanas
+  abiertas salen sin sus citas.
 - **Ante algo raro no se escribe** y queda un aviso en el registro: historia ilegible,
   de otra versión o ausente cuando ya se había publicado, o lectura sin ninguna cita
   deportiva. La Agenda se publica igual. Para empezar de cero a propósito hay que

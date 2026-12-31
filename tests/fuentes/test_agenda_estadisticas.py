@@ -1,7 +1,7 @@
 """Estadísticas de citas: semanas, huecos, historia y subida, sin red."""
 from copy import deepcopy
 import contextlib
-from datetime import date
+from datetime import date, timedelta
 import io
 import json
 import unittest
@@ -16,10 +16,15 @@ LUNES = '2027-01-04'
 
 
 def lectura(*citas, generado='2027-01-13T10:00:00+00:00', desde='2026-11-29', hasta='2028-01-15', inactivas=()):
-    """Cita: (competiciones, primer día, día siguiente al último, facetas de más). ('id', x) le da identificador."""
+    """Cita: (competiciones, primer día, día siguiente al último, facetas de más).
+
+    ('id', x) le da identificador. Sin ('fuente', x), cada competición trae la suya.
+    """
     p = {'generado': generado, 'desde': desde, 'hasta': hasta, 'eventos': [], 'activos': [], 'facetas': []}
     for n, (codigos, inicio, fin, *extra) in enumerate(citas):
         i = dict(extra).get('id', f'e{n}')
+        if 'fuente' not in dict(extra):
+            extra += [('fuente', f'fuente-{c}') for c in codigos.split()]
         p['eventos'].append([i, '', 0, '{}', '{}'])
         if i not in inactivas:
             p['activos'].append(['*', inicio, fin, i])
@@ -27,19 +32,39 @@ def lectura(*citas, generado='2027-01-13T10:00:00+00:00', desde='2026-11-29', ha
     return p
 
 
-def despues(*citas, dia='2027-01-20', desde='2026-12-06', **k):
-    return lectura(*citas, generado=dia + 'T10:00:00+00:00', desde=desde, **k)
+def el(dia, *citas, **k):
+    """La lectura de ese día, que llega 45 atrás."""
+    return lectura(*citas, generado=dia + 'T10:00:00+00:00', desde=mas(dia, -45), **k)
+
+
+def mas(dia, n):
+    return (date.fromisoformat(dia) + timedelta(days=n)).isoformat()
+
+
+def un_dia(codigos, dia, *extra):
+    return (codigos, dia, mas(dia, 1), *extra)
 
 
 def pasada(p, historia=None):
     r = est.contar(p)
     h = est.actualizar(historia, r)
-    return h, est.componer(h, r, p['generado'])
+    j = est.componer(h, r, p['generado'])
+    # `desde` y `hasta` abarcan siempre todos los días con dato.
+    for x in [*j['deportes'].values(), *j['competiciones'].values()]:
+        dias = [mas(s, i) for s, w in zip(j['semanas'], x['dias']) for i, n in enumerate(w or ()) if n is not None]
+        assert not dias or x['desde'] <= min(dias) and max(dias) <= x['hasta'], (x['desde'], x['hasta'], dias)
+    return h, j
 
 
 def semana(j, grupo, clave, lunes=LUNES):
     i = j['semanas'].index(lunes)
     return j[grupo][clave]['semanas'][i], j[grupo][clave]['dias'][i]
+
+
+def cerradas(h, deporte='futbol', codigo=None):
+    """{lunes: citas} de lo ya cerrado."""
+    return {s: (x[deporte]['competiciones'].get(codigo, [None]) if codigo else x[deporte]['total'])[0]
+            for s, x in h['semanas'].items() if deporte in x}
 
 
 class Recuento(unittest.TestCase):
@@ -53,7 +78,7 @@ class Recuento(unittest.TestCase):
         p = lectura(('dakar', '2027-01-30', '2027-02-01'))
         p['activos'].append(['*', '2027-02-01', '2027-02-03', 'e0'])
         _, j = pasada(p)
-        self.assertEqual(semana(j, 'competiciones', 'dakar', '2027-01-25'), (1, [0, 0, 0, 0, 0, 1, 1]))
+        self.assertEqual(semana(j, 'competiciones', 'dakar', '2027-01-25'), (1, [None] * 5 + [1, 1]))
         self.assertEqual(semana(j, 'competiciones', 'dakar', '2027-02-01'), (1, [1, 1] + [None] * 5))
         self.assertEqual(j['competiciones']['dakar']['por_venir'], 1)
 
@@ -75,7 +100,7 @@ class Recuento(unittest.TestCase):
     def test_solo_los_dias_de_madrid(self):
         p = lectura(('nba', '2027-01-09', '2027-01-10'))
         p['activos'] = [['Europe/Madrid', '2027-01-09', '2027-01-10', 'e0'], ['Atlantic/Canary', '2027-01-08', '2027-01-09', 'e0']]
-        self.assertEqual(est.contar(p)['citas']['e0']['dias'], {'2027-01-09'})
+        self.assertEqual(est.contar(p)['citas'], {'nba': {'e0': {'2027-01-09'}}})
 
     def test_hoy_es_el_de_madrid(self):
         self.assertEqual(est.contar(lectura(generado='2027-01-12T23:30:00+00:00'))['hoy'], '2027-01-13')
@@ -89,7 +114,7 @@ class Recuento(unittest.TestCase):
                               ('atp', '2028-01-13', '2028-01-20'), ('atp', '2028-01-15', '2028-01-16')))
         self.assertEqual(j['competiciones'].keys(), {'atp'})
         self.assertEqual([j['competiciones']['atp'][k] for k in ('desde', 'hasta', 'por_venir')],
-                         ['2026-11-29', '2028-01-14', 1])
+                         ['2026-11-30', '2028-01-14', 1])
 
     def test_torneo_real_y_su_cancelacion(self):
         publica = proyectar(importar('espn-wta'), ['espn-wta'], OBSERVADO)
@@ -104,7 +129,8 @@ class Recuento(unittest.TestCase):
         self.assertEqual(wta['fuentes'].keys(), {'espn-wta'})
         torneo['programacion']['valor']['programacion'] = 'cancelado'
         r = est.contar(preparar(publica))
-        self.assertEqual((r['citas'], r['inactivas']), ({}, {torneo['id']}))
+        # Cancelado no cuenta, pero la fuente sigue estando.
+        self.assertEqual((r['citas'], r['fuentes']), ({}, {'wta': {'espn-wta': ''}}))
 
 
 class Huecos(unittest.TestCase):
@@ -117,9 +143,15 @@ class Huecos(unittest.TestCase):
         # Publicado hasta el lunes: del martes en adelante no se sabe.
         self.assertEqual(semana(j, 'competiciones', 'primera', '2027-01-25'), (1, [1] + [None] * 6))
 
-    def test_desde_que_se_sigue_lo_anterior_a_la_primera_es_cero(self):
+    def test_antes_de_la_primera_cita_no_se_sabe(self):
         _, j = pasada(lectura(('motogp', '2027-02-05', '2027-02-08')))
-        self.assertEqual(j['competiciones']['motogp']['semanas'][4:11], [None, None, 0, 0, 0, 1, None])
+        self.assertEqual(j['competiciones']['motogp']['semanas'][5:11], [None] * 4 + [1, None])
+        self.assertEqual(semana(j, 'competiciones', 'motogp', '2027-02-01'), (1, [None] * 4 + [1, 1, 1]))
+
+    def test_el_deporte_no_sabe_mas_que_sus_competiciones(self):
+        # Entre el final de una y el principio de otra no hay ceros.
+        _, j = pasada(lectura(un_dia('f2', LUNES), un_dia('f1', '2027-01-30')))
+        self.assertEqual(j['deportes']['motor']['semanas'][4:10], [None, 1, None, None, 1, None])
 
     def test_acabada_y_por_venir(self):
         _, j = pasada(lectura(('f2', '2026-12-04', '2026-12-07'), ('f1', '2027-01-13', '2027-01-14')))
@@ -133,97 +165,117 @@ class Huecos(unittest.TestCase):
         self.assertEqual(semana(j, 'deportes', 'futbol'), (1, [1] + [None] * 6))
 
     def test_un_paron_sin_calendario_no_se_rellena_con_ceros(self):
-        h, _ = pasada(lectura(Historia.PARTIDO))
-        _, j = pasada(despues(('primera', '2027-03-20', '2027-03-21'), dia='2027-03-10', desde='2027-01-24'), h)
-        self.assertEqual(j['competiciones']['primera']['semanas'][:9], [None] * 6 + [0, 1, None])
-        # Entre dos temporadas: el calendario nuevo se conoció el día 20.
-        h, _ = pasada(lectura(('f2', '2026-12-04', '2026-12-07')))
-        _, j = pasada(despues(('f2', '2026-12-04', '2026-12-07'), ('f2', '2027-01-30', '2027-01-31')), h)
-        self.assertEqual(j['semanas'][0], '2026-12-07')
-        self.assertEqual(j['competiciones']['f2']['semanas'][:9], [None] * 6 + [0, 1, None])
-        self.assertEqual(semana(j, 'competiciones', 'f2', '2027-01-18')[1], [None, None, 0, 0, 0, 0, 0])
-
-    def test_un_cero_que_se_conocia_se_conserva(self):
-        h, _ = pasada(lectura(('acb', '2027-01-09', '2027-01-10'), ('acb', '2027-01-30', '2027-01-31')))
-        _, j = pasada(despues(('acb', '2027-01-30', '2027-01-31'), ('acb', '2027-01-09', '2027-01-10'), dia='2027-01-27', desde='2026-12-13'), h)
-        self.assertEqual(semana(j, 'competiciones', 'acb', '2027-01-18'), (0, [0] * 7))
+        h, _ = pasada(lectura(un_dia('primera', '2027-01-09')))
+        _, j = pasada(el('2027-03-10', un_dia('primera', '2027-03-20')), h)
+        self.assertEqual(j['competiciones']['primera']['semanas'][:9], [None] * 7 + [1, None])
 
 
 class Historia(unittest.TestCase):
-    PARTIDO = ('primera', '2027-01-09', '2027-01-10', ('fuente', 'fotmob'), ('id', 'x'))
+    """LUNES acaba el domingo 10 de enero: se cierra el miércoles 13."""
+    PARTIDO = un_dia('primera', '2027-01-09', ('id', 'x'))
+    OTROS = (un_dia('primera', '2026-12-05'), un_dia('primera', '2027-04-10'))
 
-    def citas(self, h, codigo='primera', lunes=LUNES):
-        return h['competiciones'][codigo]['semanas'].get(lunes, [None])[0]
-
-    def test_llega_a_la_semana_actual_y_no_cambia_la_recibida(self):
-        h, _ = pasada(lectura(self.PARTIDO, ('primera', '2027-01-12', '2027-01-13'), ('primera', '2027-01-23', '2027-01-24')))
-        self.assertEqual({s: v[0] for s, v in h['competiciones']['primera']['semanas'].items()}, {LUNES: 1, '2027-01-11': 1})
+    def test_se_cierra_a_los_tres_dias_y_no_cambia_la_recibida(self):
+        h, _ = pasada(el('2027-01-12', self.PARTIDO))
+        self.assertEqual(cerradas(h), {})
         copia = deepcopy(h)
-        pasada(despues(self.PARTIDO), h)
+        h2, _ = pasada(el('2027-01-13', self.PARTIDO), h)
+        self.assertEqual(h2['semanas'], {LUNES: {'futbol': {
+            'total': [1, [None] * 5 + [1, None]], 'competiciones': {'primera': [1, [None] * 5 + [1, None]]}}}})
         self.assertEqual(h, copia)
 
-    def test_aplazada_o_cancelada_despues_de_acabar_la_semana(self):
-        h, _ = pasada(lectura(self.PARTIDO))
-        movido = ('primera', '2027-01-16', '2027-01-17', *self.PARTIDO[3:])
-        h2, j = pasada(despues(movido), h)
-        self.assertEqual([self.citas(h2), self.citas(h2, lunes='2027-01-11')], [0, 1])
-        self.assertEqual(semana(j, 'deportes', 'futbol')[0], 0)
-        otro = ('primera', '2027-01-23', '2027-01-24')
-        h2, j = pasada(despues(self.PARTIDO, otro, inactivas={'x'}), h)
-        self.assertEqual((self.citas(h2), semana(j, 'deportes', 'futbol')[0]), (0, 0))
-        # Adelantado a una semana que ya había acabado.
-        h2, _ = pasada(despues(('primera', '2026-12-30', '2026-12-31', *self.PARTIDO[3:])), h)
-        self.assertEqual([self.citas(h2), self.citas(h2, lunes='2026-12-28')], [0, 1])
+    def test_la_primera_vez_cierra_todo_lo_acabado_que_alcanza_entero(self):
+        # La lectura empieza el domingo 29 de noviembre: su semana no llega entera.
+        h, _ = pasada(lectura(un_dia('primera', '2026-11-29'), self.PARTIDO, un_dia('primera', '2027-01-16')))
+        self.assertEqual(cerradas(h), {'2026-11-30': 0, '2026-12-07': 0, '2026-12-14': 0,
+                                       '2026-12-21': 0, '2026-12-28': 0, LUNES: 1})
 
-    def test_congela_las_semanas_que_la_lectura_ya_no_trae_enteras(self):
-        h, _ = pasada(lectura(self.PARTIDO, ('primera', '2027-01-10', '2027-01-11')))
-        fijo = deepcopy(h['competiciones']['primera']['semanas'][LUNES])
-        h, _ = pasada(despues(self.PARTIDO, ('primera', '2027-02-27', '2027-02-28'), dia='2027-02-19', desde='2027-01-05'), h)
-        self.assertEqual(h['competiciones']['primera']['semanas'][LUNES], fijo)
-        self.assertEqual(h['deportes']['futbol']['semanas'][LUNES], fijo)
-        self.assertEqual(min(h['citas']), '2027-01-11')
+    def test_la_semana_que_la_lectura_alcanza_a_medias_es_null(self):
+        # Domingo 17 de enero: se enseña desde el lunes 30 y la lectura empieza el jueves 3.
+        h, j = pasada(el('2027-01-17', un_dia('primera', '2026-12-05'), self.PARTIDO))
+        self.assertEqual((j['semanas'][0], j['deportes']['futbol']['semanas'][:2]), ('2026-11-30', [None, 0]))
+        self.assertNotIn('2026-11-30', cerradas(h))
 
-    def test_si_la_fuente_deja_de_servirla_no_se_pierde(self):
-        fca, rfea = ('fuente', 'fca'), ('fuente', 'rfea')
-        h, _ = pasada(lectura(('atletismo-fca atletismo-rfea', '2027-01-09', '2027-01-10', fca, rfea, ('id', 'dos')),
-                              ('atletismo-fca', '2027-01-10', '2027-01-11', fca, ('id', 'c')),
-                              ('atletismo-rfea', '2027-01-08', '2027-01-09', rfea, ('id', 'r'))))
-        self.assertEqual(h['deportes']['atletismo']['semanas'][LUNES][0], 3)
-        solo = [('atletismo-rfea', '2027-01-09', '2027-01-10', rfea, ('id', 'dos')),
-                ('atletismo-rfea', '2027-01-08', '2027-01-09', rfea, ('id', 'r'))]
-        for quedan in (solo, [('primera', '2027-01-23', '2027-01-24')]):
-            # Dos pasadas: lo conservado se vuelve a conservar.
-            h2, _ = pasada(lectura(*quedan), h)
-            h2, j = pasada(lectura(*quedan), h2)
-            self.assertEqual(semana(j, 'competiciones', 'atletismo-fca'), (2, [None] * 5 + [1, 1]))
-            self.assertEqual(semana(j, 'deportes', 'atletismo'), (3, [None] * 4 + [1, 1, 1]))
-            self.assertEqual(j['competiciones']['atletismo-fca']['hasta'], '2027-01-10')
+    def test_cancelada_o_movida_antes_del_cierre_se_corrige(self):
+        h, _ = pasada(el('2027-01-12', self.PARTIDO, *self.OTROS))
+        movida = un_dia('primera', '2027-01-16', ('id', 'x'))
+        h2, j = pasada(el('2027-01-13', movida, *self.OTROS), h)
+        self.assertEqual([semana(j, g, c, s)[0] for g, c in (('competiciones', 'primera'), ('deportes', 'futbol'))
+                          for s in (LUNES, '2027-01-11')], [0, 1, 0, 1])
+        self.assertEqual(cerradas(h2)[LUNES], 0)
+        h2, _ = pasada(el('2027-01-13', self.PARTIDO, *self.OTROS, inactivas={'x'}), h)
+        self.assertEqual(cerradas(h2)[LUNES], 0)
 
-    def test_lo_que_desaparece_y_lo_nuevo_suman_en_el_deporte(self):
-        h, _ = pasada(lectura(*[('primera', '2027-01-09', '2027-01-10', ('id', i)) for i in 'ab']))
-        _, j = pasada(despues(*[('segunda', '2027-01-10', '2027-01-11', ('id', i)) for i in 'cde']), h)
-        self.assertEqual(semana(j, 'deportes', 'futbol'), (5, [None] * 5 + [2, 3]))
+    def test_cerrada_no_se_toca(self):
+        # El límite aceptado: lo que se cancele, se mueva o aparezca después no la corrige.
+        h, _ = pasada(el('2027-01-13', self.PARTIDO, *self.OTROS))
+        nueva = un_dia('segunda', '2027-01-10')
+        for citas, fuera in (((un_dia('primera', '2027-01-23', ('id', 'x')), *self.OTROS), ()),
+                             ((self.PARTIDO, *self.OTROS), {'x'}), ((self.PARTIDO, nueva, *self.OTROS), ()),
+                             ((nueva,), ()), ((un_dia('acb', '2027-01-30'),), ())):
+            h2, j = pasada(el('2027-01-20', *citas, inactivas=fuera), h)
+            self.assertEqual(h2['semanas'][LUNES]['futbol'], h['semanas'][LUNES]['futbol'])
+            if 'futbol' in j['deportes']:
+                self.assertEqual(semana(j, 'deportes', 'futbol')[0], 1)
 
-    def test_cambio_de_proveedor_no_cuenta_dos_veces(self):
-        def de(fuente, *dias):
-            return [('primera', f'2027-01-{d:02}', f'2027-01-{d + 1:02}', ('fuente', fuente), ('id', f'{fuente}{d}')) for d in dias]
-        h, _ = pasada(lectura(*de('laliga', 7, 8, 9)))
-        self.assertEqual(self.citas(pasada(lectura(*de('fotmob', 7, 8, 9)), h)[0]), 3)
-        # El nuevo solo trae una parte de lo ya jugado: vale la lista completa.
-        self.assertEqual(self.citas(pasada(lectura(*de('fotmob', 9)), h)[0]), 3)
-        # La misma fuente retira dos: es una corrección.
-        self.assertEqual(self.citas(pasada(lectura(*de('laliga', 9)), h)[0]), 1)
+    def test_el_total_se_cuenta_de_una_vez(self):
+        h, _ = pasada(lectura(un_dia('atletismo-fca atletismo-rfea', '2027-01-09'), un_dia('atletismo-fca', '2027-01-10'),
+                              un_dia('atletismo-rfea', '2027-01-08')))
+        self.assertEqual([cerradas(h, 'atletismo', c)[LUNES] for c in ('atletismo-fca', 'atletismo-rfea', None)], [2, 2, 3])
+        # Lo que entra antes del cierre suma con lo que había.
+        citas = [un_dia('primera', '2027-01-09')] * 2 + [un_dia('segunda', '2027-01-10')] * 3
+        h, _ = pasada(el('2027-01-12', *citas[:2]))
+        self.assertEqual(cerradas(pasada(el('2027-01-13', *citas), h)[0]), {LUNES: 5})
 
-    def test_al_dejar_de_verse_no_inventa_ceros(self):
-        h, _ = pasada(lectura(self.PARTIDO, ('primera', '2027-01-16', '2027-01-17'), ('primera', '2027-02-20', '2027-02-21')))
-        _, j = pasada(despues(('acb', '2027-01-23', '2027-01-24'), dia='2027-01-27', desde='2026-12-13'), h)
-        self.assertEqual(semana(j, 'competiciones', 'primera', '2027-01-11'), (1, [0, 0, 0, 0, 0, 1, 0]))
-        self.assertIsNone(semana(j, 'competiciones', 'primera', '2027-01-18')[0])
+    def test_si_falta_una_fuente_el_deporte_espera(self):
+        def de(fuente, n):
+            return [un_dia('primera', d, ('fuente', fuente)) for d in ['2027-01-09'] * n + ['2027-01-30']]
+        acb = un_dia('acb', '2027-01-09')
+        for en_a, en_b in ((3, 1), (3, 4)):
+            a, b = de('a', en_a), de('b', en_b)
+            h, _ = pasada(el('2027-01-12', *a, *b, acb))
+            for dia in ('2027-01-13', '2027-01-14', '2027-01-15'):  # También el segundo día y los siguientes.
+                h, _ = pasada(el(dia, *a, acb), h)
+                self.assertEqual((cerradas(h), cerradas(h, 'baloncesto')), ({}, {LUNES: 1}))
+            h, _ = pasada(el('2027-01-16', *a, *b, acb), h)
+            self.assertEqual(cerradas(h), {LUNES: en_a + en_b})
+
+    def test_si_falta_una_competicion_o_el_deporte_entero_espera(self):
+        segunda, acb = un_dia('segunda', '2027-01-10'), un_dia('acb', '2027-01-09')
+        h, _ = pasada(el('2027-01-12', self.PARTIDO, segunda, acb))
+        for quedan in ([segunda, acb], [acb]):
+            h2, _ = pasada(el('2027-01-13', *quedan), h)
+            self.assertEqual(cerradas(h2), {})
+            self.assertEqual(cerradas(pasada(el('2027-01-14', self.PARTIDO, segunda, acb), h2)[0]), {LUNES: 2})
+
+    def test_una_fuente_que_no_vuelve_no_bloquea_mas_de_treinta_dias(self):
+        def de(fuente):
+            return [un_dia('primera', d, ('fuente', fuente)) for d in ('2027-01-09', '2027-01-10', '2027-05-01')]
+        h, _ = pasada(el('2027-01-12', *de('laliga')))
+        h, j = pasada(el('2027-02-08', *de('fotmob')), h)
+        self.assertEqual((cerradas(h), semana(j, 'deportes', 'futbol')[0]), ({}, 2))  # Se enseña lo de hoy, sin duplicar.
+        self.assertEqual(cerradas(pasada(el('2027-02-09', *de('fotmob')), h)[0]), {LUNES: 2})
+
+    def test_una_competicion_acabada_no_bloquea(self):
+        citas = [un_dia('f2', '2026-12-06'), un_dia('f1', '2026-12-06'), un_dia('f1', '2027-03-07')]
+        h, _ = pasada(lectura(*citas))
+        h, _ = pasada(el('2027-01-20', *citas), h)
+        h, _ = pasada(el('2027-01-27', un_dia('f1', '2027-01-18'), citas[2]), h)
+        self.assertEqual(cerradas(h, 'motor')['2027-01-18'], 1)
+
+    def test_lo_abierto_sale_solo_de_la_lectura_de_hoy(self):
+        # La semana en curso y `por_venir` no se contradicen, y lo cerrado sigue igual.
+        acb = un_dia('acb', '2027-01-23')
+        h, _ = pasada(el('2027-01-13', *self.OTROS, un_dia('primera', '2027-01-16'), acb))
+        h, j = pasada(el('2027-01-14', acb), h)
+        x = j['competiciones']['primera']
+        self.assertEqual((x['por_venir'], semana(j, 'competiciones', 'primera', '2027-01-11')), (0, (None, None)))
+        self.assertEqual((semana(j, 'competiciones', 'primera'), x['hasta']), ((0, [0] * 7), '2027-01-10'))
 
     def test_se_nota_cuando_entra_una_fuente_o_una_competicion(self):
-        h, _ = pasada(lectura(self.PARTIDO))
-        otro = ('primera', '2027-01-16', '2027-01-17', ('fuente', 'laliga'))
-        _, j = pasada(despues(self.PARTIDO, otro, ('segunda', '2027-01-09', '2027-01-10', ('fuente', 'fotmob'))), h)
+        p = un_dia('primera', '2027-01-09', ('fuente', 'fotmob'))
+        h, _ = pasada(lectura(p))
+        _, j = pasada(el('2027-01-20', p, un_dia('primera', '2027-01-16', ('fuente', 'laliga')), un_dia('segunda', '2027-01-16')), h)
         self.assertEqual(j['historia_desde'], '2027-01-13')
         self.assertEqual(j['competiciones']['primera']['alta'], '2027-01-13')
         self.assertEqual(j['competiciones']['primera']['fuentes'], {'fotmob': '2027-01-13', 'laliga': '2027-01-20'})
@@ -261,30 +313,73 @@ class Subida(unittest.TestCase):
         cliente = R2Falso()
         self.publicar(lectura(Historia.PARTIDO), cliente)
         self.assertEqual(cliente.orden, [est.JSON_HISTORIA, est.JSON_PUBLICO])
-        self.publicar(despues(('acb', '2027-02-27', '2027-02-28'), dia='2027-02-24', desde='2027-01-10'), cliente)
+        self.publicar(el('2027-02-24', un_dia('acb', '2027-02-20')), cliente)
         h = json.loads(cliente.objetos[est.JSON_HISTORIA])
-        self.assertEqual((h['desde'], h['competiciones']['primera']['semanas'][LUNES][0]), ('2027-01-13', 1))
+        self.assertEqual((h['desde'], cerradas(h), cerradas(h, 'baloncesto')), ('2027-01-13', {LUNES: 1}, {'2027-02-15': 1}))
 
     def test_ante_una_historia_o_una_lectura_rara_no_escribe(self):
         cliente = R2Falso()
+        # Sin citas no hay nada que escribir, tampoco la primera vez.
+        self.assertIn('ninguna cita', self.publicar(lectura(), cliente))
+        self.assertEqual(cliente.orden, [])
         self.publicar(lectura(Historia.PARTIDO), cliente)
         buena = cliente.objetos[est.JSON_HISTORIA]
-        cortada = json.loads(buena)
-        cortada['competiciones']['primera']['semanas'][LUNES] = [1]
-        malas = [b'null', b'', b'{}', b'[]', buena[:-9], b'{"version":1}', json.dumps(cortada).encode(),
-                 json.dumps({**json.loads(buena), 'version': 2}).encode()]
+
+        def con(cambio):
+            h = json.loads(buena)
+            cambio(h, h['semanas'][LUNES]['futbol'])
+            return json.dumps(h).encode()
+        malas = [b'null', b'', b'{}', b'[]', buena[:-9], b'{"version":1}',
+                 con(lambda h, f: h.update(version=2)), con(lambda h, f: h.pop('semanas')),
+                 con(lambda h, f: h.update(competiciones={})), con(lambda h, f: f.update(competiciones={})),
+                 con(lambda h, f: f.update(total=[1])), con(lambda h, f: f.update(total=[2, [0] * 7])),
+                 con(lambda h, f: h['semanas'][LUNES].update(futbol=None))]
         for mala in malas:
-            with self.subTest(mala=mala[:30]):
+            with self.subTest(mala=mala[-60:]):
                 cliente.objetos[est.JSON_HISTORIA] = mala
                 cliente.orden.clear()
                 self.assertIn('::warning::', self.publicar(lectura(Historia.PARTIDO), cliente))
                 self.assertEqual((cliente.orden, cliente.objetos[est.JSON_HISTORIA]), ([], mala))
         cliente.objetos[est.JSON_HISTORIA] = buena
-        self.assertIn('ninguna cita', self.publicar(despues(), cliente))
+        self.assertIn('ninguna cita', self.publicar(el('2027-01-20'), cliente))
         # Falta la historia, pero ya se había publicado.
         del cliente.objetos[est.JSON_HISTORIA]
         self.assertIn('falta', self.publicar(lectura(Historia.PARTIDO), cliente))
         self.assertEqual(cliente.orden, [])
+
+    def test_sesenta_dias_con_una_caida_y_un_aplazado(self):
+        """Primera: dos partidos por semana. Segunda y ACB, de otras fuentes: uno."""
+        def calendario(hoy):
+            citas = []
+            for n in range(26):
+                sabado = mas('2026-12-05', 7 * n)
+                if not '2027-02-09' <= hoy <= '2027-02-13':  # Cinco días sin la fuente de Primera.
+                    # El del 20 de febrero se aplaza al 3 de marzo; se sabe el lunes 22.
+                    dia = '2027-03-03' if sabado == '2027-02-20' and hoy >= '2027-02-22' else sabado
+                    citas += [un_dia('primera', dia, ('id', f'p{n}')), un_dia('primera', mas(sabado, 1), ('id', f'q{n}'))]
+                citas += [un_dia('segunda', mas(sabado, 1), ('id', f's{n}')), un_dia('acb', sabado, ('id', f'b{n}'))]
+            return [x for x in citas if x[1] >= mas(hoy, -45)]
+        cliente, antes = R2Falso(), {}
+        for n in range(60):
+            hoy = mas('2027-01-13', n)
+            self.assertNotIn('::warning::', self.publicar(el(hoy, *calendario(hoy)), cliente))
+            h = json.loads(cliente.objetos[est.JSON_HISTORIA])
+            for s, x in antes.items():  # Lo cerrado no cambia nunca.
+                self.assertEqual(x, {d: h['semanas'][s][d] for d in x})
+            antes = h['semanas']
+            if hoy in ('2027-02-10', '2027-02-13'):
+                self.assertNotIn('2027-02-01', cerradas(h))
+                self.assertEqual(cerradas(h, 'baloncesto')['2027-02-01'], 1)
+            if hoy == '2027-02-14':
+                self.assertEqual(cerradas(h)['2027-02-01'], 3)
+        semanas = [mas('2026-11-30', 7 * n) for n in range(14)]
+        self.assertEqual(hoy, '2027-03-13')
+        self.assertEqual(cerradas(h, codigo='primera'), {**dict.fromkeys(semanas, 2), '2027-02-15': 1, '2027-03-01': 3})
+        self.assertEqual(cerradas(h), {**dict.fromkeys(semanas, 3), '2027-02-15': 2, '2027-03-01': 4})
+        self.assertEqual(cerradas(h, 'baloncesto'), dict.fromkeys(semanas, 1))
+        j = json.loads(cliente.objetos[est.JSON_PUBLICO])
+        self.assertEqual(j['deportes']['futbol']['semanas'][:9], [3, 3, 3, 2, 3, 4, 3, 3, 3])
+        self.assertEqual(semana(j, 'competiciones', 'primera', '2027-03-01'), (3, [0, 0, 1, 0, 0, 1, 1]))
 
     def test_si_no_se_puede_leer_la_historia_no_se_pisa(self):
         cliente = R2Falso('InternalError')
