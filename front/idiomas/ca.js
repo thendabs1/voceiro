@@ -110,7 +110,7 @@ export default {
   "estDiferencia": "Diferència",
   "estDifHabitual": "Diferència amb l’habitual",
   "estMayorDiferencia": "Diferència més gran amb l’habitual",
-  "estSinComparar": "Sense comparació (habitual < {n})",
+  "estSinComparar": "Sense comparació (sense habitual o < {n})",
   "estEjeHabitual": "habitual aquell dia de la setmana",
   "estComparados": "Mitjans comparats",
   "estDiaFuera": "{de}: fora dels 30 dies · Obert: {a}",

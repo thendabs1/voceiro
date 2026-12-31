@@ -92,6 +92,10 @@ marca de lo habitual sobre cada barra, que se desplaza por su cuenta
 - Un grupo compara los mismos medios en los dos lados: los leídos ese día que
   tienen habitual. Lo habitual del grupo es la suma de lo habitual de cada uno,
   y el detalle dice cuántos entran.
+- Leído es con alguna lectura buena. Los titulares rescatados sin ninguna suman en
+  el total y no entran en la mediana ni en la comparación. «Sin leer», en las
+  cifras, cuenta también los medios sin pasadas ese día, menos los que no tienen
+  nada en toda la ventana.
 - El color de cada casilla sale de esa diferencia; los tramos y la leyenda, de
   `EST_TRAMOS`. De menos se queda abajo y de más, arriba: nunca solo color. Con
   un habitual menor de 10 (`EST_MINIMO`) no hay diferencia, color ni puesto.

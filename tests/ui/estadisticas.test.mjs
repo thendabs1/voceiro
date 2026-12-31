@@ -24,7 +24,7 @@ function contexto(){
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
   c.movil = false; c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal }; pintarEstadisticas = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
   const s = c.api.s;
   s.abierto = true; s.fecha = '2026-10-23';
   return c;
@@ -345,7 +345,7 @@ test('el detalle: barras de 30 días con el consultado marcado, y solo él en el
 test('horas, secciones y recogida salen del fichero del día elegido, sin contadores a cero', () => {
   const c = ventana({ 'a.es': serieDe(() => 10), 'b.es': serieDe(() => 5) }), porHora = h => Array.from({ length: 24 }, (_, i) => i === h ? 3 : 0);
   c.api.s.dia = { fecha: TREINTA[29], medios: { 'b.es': { pub: { titulares: 3, por_hora: porHora(9) } },
-    'a.es': { pub: { titulares: 5, fechas: { con_hora: 3 }, por_hora: porHora(14), primera: '06:55', ultima: '22:50', retraso_min: { p50: 54 }, secciones: { deportes: 2, 'mi-zona': 3 } },
+    'a.es': { pub: { titulares: 3, fechas: { con_hora: 1 }, por_hora: porHora(14), primera: '06:55', ultima: '22:50', retraso_min: { p50: 54 }, secciones: { deportes: 2, 'mi-zona': 3 } },
       runs: { pasadas: 48, ok: 46, rescates: 0, racha_fallos_min: 0, errores: { 'HTTP 503': 2 }, ultimo_estado: 'fallo' } } } };
   const ficha = () => c.api.estDetalle('m:a.es');
   assert.match(ficha(), /estPorHora · mar, 29 dic<\/span><span>estMaximo\{&quot;n&quot;:&quot;3 \(14 h\)&quot;\}[\s\S]*estHoraEstimada<\/dt><dd>2</);
@@ -448,4 +448,73 @@ test('la hoja del móvil, que tapa la barra, lleva sus propias flechas de día',
   const c = ventana({ 'a.es': serieDe(() => 10) });
   assert.match(c.api.estDetalle('m:a.es', true), new RegExp(`id="est-hoja-anterior"[^>]*data-valor="${TREINTA[28]}"`));
   assert.match(c.api.estDetalle('m:a.es', true), /id="est-hoja-titulo"/); assert.doesNotMatch(c.api.estDetalle('m:a.es'), /est-hoja/);
+});
+
+// ── Revisión de 308c2807 ──
+test('el mínimo y el % salen de la mediana sin redondear, y la mitad se enseña', () => {
+  // Los martes de referencia: 9 y 10 dan 9,5; 10 y 11, 10,5.
+  const martes = (a, b, hoy) => serieDe(i => ({ 1: a, 8: b, 29: hoy })[i] ?? null, { pasadas: i => [1, 8, 29].includes(i) ? 77 : 0, ok: i => [1, 8, 29].includes(i) ? 77 : 0 });
+  const { api } = ventana({ 'a.es': martes(9, 10, 40), 'b.es': martes(10, 11, 16) });
+  assert.equal(api.estDatos(['a.es'])[29].tono, 'sin-comparar'); assert.equal(api.estDatos(['a.es'])[29].habitual, 9.5);
+  assert.equal(api.estDatos(['b.es'])[29].diferencia, 52); assert.equal(api.estDatos(['b.es'])[29].tono, 'alta');
+  assert.deepEqual(copia(api.estMayorDiferencia(['a.es', 'b.es'], 29)), ['b.es']);
+  assert.match(api.estDetalle('m:b.es'), /<dd>10,5<\/dd>/);
+});
+
+test('titulares rescatados de un medio sin ninguna pasada: suman en el total, pero no cuentan como leídos', () => {
+  const sin = dias => ({ pasadas: i => dias.includes(i) ? null : 77, ok: i => dias.includes(i) ? null : 77 });
+  const { api } = ventana({ 'a.es': serieDe(i => i === 29 ? 5 : 100, sin([29])), 'b.es': serieDe(i => i === 8 ? 2 : i === 15 ? 2 : 100, sin([8, 15])), 'c.es': serieDe(() => 100) });
+  const [a, b, todos] = [['a.es'], ['b.es'], ['a.es', 'b.es', 'c.es']].map(ds => api.estDatos(ds)[29]);
+  assert.equal(a.diferencia, null); assert.equal(a.tono, 'sin-leer'); assert.equal(b.habitual, 100);
+  assert.equal(todos.titulares, 205); assert.equal(todos.habitual, 200); assert.equal(todos.comparados, 2);
+});
+
+test('lo que faltó por leer cuenta también los medios sin pasadas, no los que no tienen nada en toda la ventana', () => {
+  const nunca = serieDe(() => null, { ok: () => null, pasadas: () => null });
+  const c = ventana({ 'a.es': serieDe(() => 100), 'b.es': serieDe(i => i === 22 ? null : 50, { pasadas: i => i === 22 ? null : 77, ok: i => i === 22 ? null : 77 }), 'viejo.es': nunca });
+  assert.match(c.api.estParrilla(), /estSemanaAntes, mar, 22 dic · estsinleer: 1<\/dt><dd>100</);
+  assert.doesNotMatch(c.api.estParrilla(), /estMediosSinLeer/);
+});
+
+test('índice y día cuadran también en lecturas buenas y horas; un recuento que falta es un cero', () => {
+  const { api } = contexto(), medio = (ok, con_hora) => ({ fecha: '2026-10-23', medios: { 'a.es': { pub: { titulares: 5, fechas: con_hora == null ? {} : { con_hora } }, runs: { pasadas: 20, ok } } } });
+  const ix = (ok, con_hora) => ({ serie_dias: ['2026-10-23'], serie: { 'a.es': { titulares: [5], pasadas: [20], ok: [ok], con_hora: [con_hora] }, 'b.es': { titulares: [null], pasadas: [null], ok: [null], con_hora: [null] } } });
+  assert.equal(api.estCuadran(ix(15, 4), medio(15, 4)), true); assert.equal(api.estCuadran(ix(15, 0), medio(15)), true);
+  assert.equal(api.estCuadran(ix(0, 4), medio(15, 4)), false); assert.equal(api.estCuadran(ix(15, 4), medio(15, 3)), false);
+});
+
+test('si el día sale de la ventana entre las dos peticiones del índice, se abre el último del nuevo y se dice', async () => {
+  const c = html(contexto()), pedidos = [];
+  const viejo = { ...indice(), dias: ['2026-10-23', '2026-10-22'].map(fecha => ({ fecha })) };
+  const nuevo = { ...indice(), generado: '2026-10-25T04:00:00+02:00', dias: [{ fecha: '2026-10-24' }, { fecha: '2026-10-23' }], serie_dias: ['2026-10-23', '2026-10-24'], serie: { 'a.es': { titulares: [0, 0] }, 'b.es': { titulares: [3, 4] } } };
+  c.api.s.fecha = '2026-10-22'; c.api.s.indice = viejo;
+  c.fetch = async url => { pedidos.push(url.split('/').at(-1)); return { ok: true, json: async () => url.endsWith('estadisticas.json') ? nuevo
+    : url.includes('2026-10-22') ? { fecha: '2026-10-22', medios: { 'b.es': { pub: { titulares: 9 } } } } : dia('2026-10-24') }; };
+  await c.api.cargarEstadisticas();
+  assert.equal(c.api.s.error, false); assert.equal(c.api.s.fecha, '2026-10-24'); assert.equal(c.api.s.dia.fecha, '2026-10-24'); assert.equal(c.api.s.salto, '2026-10-22');
+  assert.deepEqual(pedidos, ['estadisticas-dia-2026-10-22.json', 'estadisticas.json', 'estadisticas-dia-2026-10-24.json']);
+});
+
+test('con la hoja del móvil abierta, el fallo de una renovación y su reintento están dentro de ella', () => {
+  const c = ventana({ 'a.es': serieDe(() => 10) }), partes = {}, parte = k => partes[k] ??= { style: {}, open: k === '.est-hoja', scrollTop: 0, showModal(){}, close(){} };
+  const panel = { querySelector: parte, contains: () => false, setAttribute(){} };
+  c.document = { getElementById: id => id === 'estadisticas-panel' ? panel : { value: '', setAttribute(){} }, body: { classList: { toggle(){} } } };
+  c.renderTotalR2 = () => {}; c.movil = true;
+  c.PRESETS.lista = [{ id: 'p', nombre: 'P', grupos: [], palabras: ['vivienda'] }];
+  Object.assign(c.api.s, { ambito: 'modo:p', sel: 'm:a.es', error: true, dia: { fecha: TREINTA[29], medios: {} } });
+  c.api.pintar();
+  assert.match(partes['.est-hoja'].innerHTML, /estErrorCarga.*data-est="reintentar"/);
+});
+
+test('la fila y la barra dicen «sin comparación» también sin ver el color', () => {
+  const { api } = ventana({ 'a.es': serieDe(() => 5) });
+  assert.match(api.estFilas(), /class="est-v">5<span class="sr-only"> estSinComparar/);
+  assert.match(api.estDetalle('m:a.es'), /aria-label="mar, 29 dic: 5 esttitulares · esthabitualcorto: 5 · estsincomparar/);
+});
+
+test('solo cuentan como hora estimada los titulares que están en el gráfico', () => {
+  const { api } = ventana({ 'a.es': serieDe(() => 3) }), por_hora = Array(24).fill(0);
+  por_hora[9] = 2; // tres titulares: uno con hora, otro con la de recogida y otro sin ninguna
+  api.s.dia = { fecha: TREINTA[29], medios: { 'a.es': { pub: { titulares: 3, fechas: { con_hora: 1, sin_fecha: 2 }, por_hora } } } };
+  assert.match(api.estHoras(['a.es']), /estHoraEstimada<\/dt><dd>1</);
 });

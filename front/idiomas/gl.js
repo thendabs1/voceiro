@@ -110,7 +110,7 @@ export default {
   "estDiferencia": "Diferenza",
   "estDifHabitual": "Diferenza co habitual",
   "estMayorDiferencia": "Maior diferenza co habitual",
-  "estSinComparar": "Sen comparación (habitual < {n})",
+  "estSinComparar": "Sen comparación (sen habitual ou < {n})",
   "estEjeHabitual": "habitual ese día da semana",
   "estComparados": "Medios comparados",
   "estDiaFuera": "{de}: fóra dos 30 días · Aberto: {a}",

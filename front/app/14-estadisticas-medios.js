@@ -3,7 +3,8 @@
    rótulos, sin frases. Todo sale del índice salvo horas, secciones y
    recogida, que vienen en el fichero del día. */
 
-const estSinLeer = (s, i) => s?.pasadas?.[i] > 0 && !(s.ok?.[i] > 0);
+// Ninguna lectura buena: también si hay titulares rescatados y ni una pasada.
+const estSinLeer = (s, i) => !(s?.ok?.[i] > 0) && (s?.pasadas?.[i] > 0 || Number.isFinite(s?.titulares?.[i]));
 // Leído y sin titulares es un cero; sin lecturas buenas ni titulares, un hueco.
 function estValor(s, i){
   const n = s?.titulares?.[i];
@@ -58,13 +59,16 @@ function estDatos(dominios){
       suma += h; conHabitual++;
       if (leido){ suyos += v; comparados++; }
     }
-    const habitual = conHabitual ? Math.round(suma) : null;
+    // Sin redondear: con 9,5 no se llega al mínimo, y 16 frente a 10,5 es un +52 %.
+    const habitual = conHabitual ? suma : null;
     const diferencia = comparados && habitual >= EST_MINIMO ? Math.round((suyos / habitual - 1) * 100) || 0 : null;
     const tono = sinLeer && sinLeer === medios.length ? 'sin-leer' : titulares == null ? 'hueco'
       : diferencia == null ? 'sin-comparar' : EST_TRAMOS.find(([, , hasta]) => diferencia <= hasta)[0];
     return { titulares, habitual, diferencia, comparados, tono };
   });
 }
+// Una mediana de dos días puede acabar en ,5: en cifras pequeñas se nota.
+const estCifraHabitual = h => h == null ? null : estNumero(h < 100 ? h : Math.round(h));
 const estTitularesEn = (dominios, i) => dominios.reduce((total, d) => { const v = estMedio(d).valores[i]; return v == null ? total : total + v; }, null);
 
 // ── Parrilla ───────────────────────────────────────────────────────────────
@@ -77,9 +81,10 @@ function estVentana(){
 }
 const estRango = () => { const [a, b] = estVentana(); return Array.from({ length: b - a }, (_, k) => a + k); };
 const estAlto = (n, max) => `${n ? Math.max(2, n / max * 100) : 0}%`;
+const estSinComparar = () => t('estSinComparar', { n: EST_MINIMO });
 const estTexto = ({ titulares, habitual, diferencia, tono }, i) => {
   const partes = [titulares == null ? '' : `${estNumero(titulares)} ${t('estTitulares')}`, tono === 'sin-leer' ? t('estSinLeer') : titulares == null ? t('estSinDatos') : '',
-    habitual == null ? '' : `${t('estHabitualCorto')}: ${estNumero(habitual)}`, estPorcentaje(diferencia)];
+    habitual == null ? '' : `${t('estHabitualCorto')}: ${estCifraHabitual(habitual)}`, tono === 'sin-comparar' ? estSinComparar() : estPorcentaje(diferencia)];
   return `${estFecha(ESTADISTICAS.indice.serie_dias[i], true)}: ${partes.filter(Boolean).join(' · ').toLowerCase()}`;
 };
 const estDiaCorto = () => estFecha(ESTADISTICAS.fecha, true);
@@ -102,7 +107,7 @@ function estFila(clave, nombre, { clase = '', abierta = null, zona = 'arbol' } =
   return `<button type="button" class="est-fila ${clase}" data-est="sel" data-valor="${escapeHtml(clave)}" data-zona="${zona}"${abierta == null ? '' : ` aria-expanded="${abierta}"`}${ESTADISTICAS.sel === clave ? ' aria-current="true"' : ''}>
     <span class="est-n">${escapeHtml(nombre)}</span>
     <span class="est-tira" aria-hidden="true">${estRango().map(j => `<i class="est-c ${datos[j].tono}${j === i ? ' est-hoy' : ''}"></i>`).join('')}</span>
-    <span class="est-v">${estNumero(hoy.titulares)}</span>
+    <span class="est-v">${estNumero(hoy.titulares)}${hoy.tono === 'sin-comparar' ? `<span class="sr-only"> ${escapeHtml(estSinComparar())}</span>` : ''}</span>
     ${diferencia ? `<span class="est-p">${escapeHtml(diferencia)}</span>` : ''}</button>`;
 }
 const estFilaMedio = (d, opciones) => estFila('m:' + d, estNombre(d), opciones);
@@ -151,7 +156,7 @@ function estTramo(ids, clave, tope, zona){
 }
 function estLeyenda(){
   const tramo = ([c, de, a]) => [c, de === -Infinity ? `≤ ${estPorcentaje(a)}` : a === Infinity ? `≥ ${estPorcentaje(de)}` : `${estPorcentaje(de)} … ${estPorcentaje(a)}`];
-  return `<ul class="est-ley"><li>${escapeHtml(t('estDifHabitual'))}</li>${[...EST_TRAMOS.map(tramo), ['sin-leer', t('estSinLeer')], ['sin-comparar', t('estSinComparar', { n: EST_MINIMO })], ['hueco', t('estSinDatos')]]
+  return `<ul class="est-ley"><li>${escapeHtml(t('estDifHabitual'))}</li>${[...EST_TRAMOS.map(tramo), ['sin-leer', t('estSinLeer')], ['sin-comparar', estSinComparar()], ['hueco', t('estSinDatos')]]
     .map(([c, texto]) => `<li><i class="est-c ${c}" aria-hidden="true"></i>${escapeHtml(texto)}</li>`).join('')}</ul>`;
 }
 // Medios sin ninguna lectura buena ese día; antes los que más suelen publicar.
@@ -178,16 +183,22 @@ function estFilas(){
     + (orden.length ? `<h3 class="est-sec">${escapeHtml(t('estMayorDiferencia'))}</h3>` + estTramo(orden, 'diferencia', 10, 'diferencia') : '')
     + `<h3 class="est-sec">${escapeHtml(t('estPorGrupo'))}</h3>` + estArbol(ids, i);
 }
+// Los que no se leyeron ese día, también si no hubo pasadas. No cuentan los que no
+// tienen nada en toda la ventana: ya no se siguen.
+function estFaltan(dominios, i){
+  const algo = v => v?.some(n => n != null);
+  return dominios.map(estSerie).filter(s => s && !(s.ok?.[i] > 0) && (algo(s.pasadas) || algo(s.titulares))).length;
+}
 // El total y el de una semana antes, cada uno con los medios que faltaron.
 function estTotales(){
   const { indice, fecha } = ESTADISTICAS, i = estIndiceDia(), ids = estDominios();
   const j = indice.serie_dias.indexOf(new Date(Date.parse(fecha) - 7 * 864e5).toISOString().slice(0, 10));
-  const faltaban = j < 0 ? 0 : estSinLeerEn(ids, j).length;
+  const faltaban = j < 0 ? 0 : estFaltan(ids, j);
   return `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml([t('estGuardados'), estNombreSeleccion(), estDiaCorto()].join(' · '))}</h2>` + estCifras([
     [t('estTitulares'), estTitularesEn(ids, i) ?? t('estSinDatos')],
     [`${t('estSemanaAntes')}, ${j < 0 ? '' : estFecha(indice.serie_dias[j], true)}${faltaban ? ` · ${t('estSinLeer').toLowerCase()}: ${estNumero(faltaban)}` : ''}`, j < 0 ? null : estTitularesEn(ids, j)],
     [t('estConTitulares'), ids.filter(d => estValor(estSerie(d), i) > 0).length],
-    [t('estMediosSinLeer'), estSinLeerEn(ids, i).length || null],
+    [t('estMediosSinLeer'), estFaltan(ids, i) || null],
   ]);
 }
 function estParrilla(){
@@ -214,9 +225,10 @@ function estHoras(dominios){
     const p = estDatoDia()?.medios[d]?.pub;
     if (!p) continue;
     (p.por_hora || []).slice(0, 24).forEach((n, h) => { if (Number.isFinite(n)) porHora[h] += n; });
-    sinHora += p.titulares - (p.fechas?.con_hora || 0);
+    sinHora -= p.fechas?.con_hora || 0;
   }
   if (!porHora.some(n => n > 0)) return '';
+  sinHora += porHora.reduce((a, b) => a + b, 0);
   const max = Math.max(...porHora), maximo = `${estNumero(max)} (${porHora.indexOf(max)} h)`, unidad = t('estTitulares').toLowerCase();
   return `${estTitulo('estPorHora', estDiaCorto(), maximo)}
     <div class="est-barras est-horas" role="img" aria-label="${escapeHtml(`${t('estPorHora')}, ${t('estMaximo', { n: maximo })}`)}">${porHora.map((n, h) => `<span style="--est-valor:${estAlto(n, max)}" title="${h} h: ${estNumero(n)} ${escapeHtml(unidad)}"><i></i></span>`).join('')}</div>
@@ -260,13 +272,13 @@ function estDetalleDia(dominios, dominio){
 function estDetalle(clave, hoja = false){
   const s = ESTADISTICAS, dominio = clave.startsWith('m:') ? clave.slice(2) : '', dominios = estDominiosDe(clave);
   if (!dominios.length) return '';
-  const i = estIndiceDia(), datos = estDatos(dominios), { titulares: y, habitual, diferencia, comparados, tono } = datos[i], sinLeer = estSinLeerEn(dominios, i).length;
+  const i = estIndiceDia(), datos = estDatos(dominios), { titulares: y, habitual, diferencia, comparados, tono } = datos[i], sinLeer = estFaltan(dominios, i);
   const nombre = dominio ? estNombre(dominio) : clave ? clave.slice(2) : estNombreSeleccion();
   const fuentes = Object.keys(estDatoDia()?.medios[dominio]?.pub?.fuentes || {}).join(', ');
   const sub = dominio ? [dominio, estGrupoDe(dominio), fuentes].filter(Boolean).join(' · ') : t('estNMedios', { n: estNumero(dominios.length) });
   return `${hoja ? estPasos('est-hoja') : ''}<div class="est-det-cab"><div><h2 id="${hoja ? 'est-hoja' : 'est-detalle'}-titulo" tabindex="-1">${escapeHtml(nombre)}</h2><p class="est-nota">${escapeHtml(sub)}</p></div>
     ${clave ? `<button type="button" class="est-ico" data-est="total" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
-    ${estCifras([[`${t('estTitulares')}, ${estDiaCorto()}`, y ?? t(tono === 'sin-leer' ? 'estSinLeer' : 'estSinDatos')], [t('estHabitual', { dia: estSemana(s.fecha) }), habitual], [t('estDiferencia'), estPorcentaje(diferencia) || null]])}${estLista(dominio ? [[t('estLectura'), sinLeer && y != null ? t('estSinLeer') : null]]
+    ${estCifras([[`${t('estTitulares')}, ${estDiaCorto()}`, y ?? t(tono === 'sin-leer' ? 'estSinLeer' : 'estSinDatos')], [t('estHabitual', { dia: estSemana(s.fecha) }), estCifraHabitual(habitual)], [t('estDiferencia'), estPorcentaje(diferencia) || null]])}${estLista(dominio ? [[t('estLectura'), sinLeer && y != null ? t('estSinLeer') : null]]
       : [[t('estComparados'), habitual == null ? null : t('estNDe', { n: estNumero(comparados), total: estNumero(dominios.length) })], [t('estMediosSinLeer'), sinLeer || null]])}
     ${estBarras(datos)}${estDetalleDia(dominios, dominio)}`;
 }

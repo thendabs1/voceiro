@@ -110,7 +110,7 @@ export default {
   "estDiferencia": "Aldea",
   "estDifHabitual": "Ohikoarekiko aldea",
   "estMayorDiferencia": "Ohikoarekiko alderik handiena",
-  "estSinComparar": "Konparaziorik gabe (ohikoa < {n})",
+  "estSinComparar": "Konparaziorik gabe (ohikorik ez edo < {n})",
   "estEjeHabitual": "ohikoa asteko egun horretan",
   "estComparados": "Alderatutako hedabideak",
   "estDiaFuera": "{de}: 30 egunetatik kanpo · Irekita: {a}",

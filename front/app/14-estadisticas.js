@@ -154,10 +154,12 @@ function pintarEstadisticas(){
   if (listo && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
   const enHoja = !!(listo && s.sel && estMovil());
   const detalle = listo ? estDetalle(enHoja ? '' : s.sel) : '';
-  estPoner(parte('.est-estado'), estEstado(detalle));
+  // La hoja tapa el resto y no deja pulsarlo: abierta, el aviso va dentro.
+  const ficha = enHoja ? estDetalle(s.sel, true) : '', estado = estEstado(enHoja ? ficha : detalle);
+  estPoner(parte('.est-estado'), estado);
   estPoner(parte('.est-lista'), listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
   estPonerDetalle(parte('.est-detalle'), detalle);
-  estPonerDetalle(hoja, enHoja ? estDetalle(s.sel, true) : '');
+  estPonerDetalle(hoja, ficha && estado ? `<p class="est-estado" role="status">${estado}</p>${ficha}` : ficha);
   if (enHoja && !hoja.open) hoja.showModal();
   else if (!enHoja && hoja.open) hoja.close();
   estPoner(parte('.est-generado'), s.indice ? escapeHtml(t('estGenerado', { fecha: estGenerado(s.indice.generado) })) : '');
@@ -189,9 +191,12 @@ async function pedirEstadisticas(nombre, signal){
 // Índice y día se publican en ficheros sueltos: entre las dos peticiones puede
 // salir otra revisión. Si no cuadran, el total sería de una y las horas de otra.
 function estCuadran(indice, dia){
-  const i = indice.serie_dias.indexOf(dia.fecha), igual = (a, b) => (a ?? null) === (b ?? null);
-  return Object.keys(dia.medios).every(d => indice.serie[d]) && Object.entries(indice.serie).every(([d, s]) =>
-    igual(dia.medios[d]?.pub?.titulares, s.titulares[i]) && (!s.pasadas || igual(dia.medios[d]?.runs?.pasadas, s.pasadas[i])));
+  const i = indice.serie_dias.indexOf(dia.fecha), igual = (serie, b) => !serie || (serie[i] ?? null) === (b ?? null);
+  return Object.keys(dia.medios).every(d => indice.serie[d]) && Object.entries(indice.serie).every(([d, s]) => {
+    const { pub, runs } = dia.medios[d] || {};
+    // El fichero del día no guarda los recuentos a cero; el índice, sí.
+    return igual(s.titulares, pub?.titulares) && igual(s.con_hora, pub && (pub.fechas?.con_hora ?? 0)) && igual(s.pasadas, runs?.pasadas) && igual(s.ok, runs?.ok);
+  });
 }
 async function pedirDiaEstadisticas(fecha, signal){
   const dia = await pedirEstadisticas(`estadisticas-dia-${fecha}.json`, signal);
@@ -209,23 +214,25 @@ async function cargarEstadisticas(renovar = false){
     indice = renovar || !s.indice ? validarIndiceEstadisticas(await pedirEstadisticas('estadisticas.json', controller.signal)) : s.indice;
     // Sin día elegido, o si ya salió de la ventana, el último calculado: el de
     // hoy nunca lo está. Quien miraba el último sigue en el último.
-    const seguia = s.indice && indice !== s.indice && s.fecha === estUltimoDia(s.indice);
-    fecha = !seguia && estDias(indice).includes(s.fecha) ? s.fecha : estUltimoDia(indice) || '';
+    const seguia = () => s.indice && indice !== s.indice && s.fecha === estUltimoDia(s.indice);
+    const elegir = () => !seguia() && estDias(indice).includes(s.fecha) ? s.fecha : estUltimoDia(indice) || '';
+    fecha = elegir();
     let dia = fecha && !renovar && s.cache.get(indice.generado + '/' + fecha) || null;
     if (fecha && !dia){
       dia = await pedirDiaEstadisticas(fecha, controller.signal);
       if (!estCuadran(indice, dia)){
-        const nuevo = validarIndiceEstadisticas(await pedirEstadisticas('estadisticas.json', controller.signal));
-        // Con el índice nuevo, el día también puede haber cambiado.
-        if (nuevo.generado !== indice.generado) dia = await pedirDiaEstadisticas(fecha, controller.signal);
-        if (!nuevo.serie_dias.includes(fecha) || !estCuadran(nuevo, dia)) throw new Error('revisiones distintas');
-        indice = nuevo;
+        const { generado } = indice;
+        indice = validarIndiceEstadisticas(await pedirEstadisticas('estadisticas.json', controller.signal));
+        // Con el índice nuevo, el día puede haber cambiado o haber salido de la ventana.
+        fecha = elegir();
+        if (fecha && (indice.generado !== generado || fecha !== dia.fecha)) dia = await pedirDiaEstadisticas(fecha, controller.signal);
+        if (!fecha || !estCuadran(indice, dia)) throw new Error('revisiones distintas');
       }
     }
     if (secuencia !== s.secuencia || !s.abierto) return;
     // Publicar juntos índice y detalle: un fallo conserva el resultado anterior.
     if (indice !== s.indice) s.cargadoEn = Date.now();
-    if (!seguia && s.fecha && s.fecha !== fecha) s.salto = s.fecha;
+    if (!seguia() && s.fecha && s.fecha !== fecha) s.salto = s.fecha;
     s.indice = indice; s.dia = dia; s.fecha = fecha;
     if (dia){ if (s.cache.size >= 30) s.cache.clear(); s.cache.set(indice.generado + '/' + fecha, dia); }
     estIrADestino();
@@ -337,7 +344,7 @@ function wireEstadisticas(){
     if (!b) return;
     const { est: accion, valor } = b.dataset;
     if (accion === 'cerrar') return cerrarEstadisticas();
-    if (accion === 'reintentar') return void cargarEstadisticas(!s.indice || !!estDatoDia());
+    if (accion === 'reintentar') return void cargarEstadisticas(true);
     if (accion === 'total') return estVolverTotal();
     if (accion === 'sel') return estSeleccionar(valor, b.dataset.zona);
     if (accion === 'fecha'){ s.fecha = valor; return void cargarEstadisticas(); }
