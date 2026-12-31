@@ -301,8 +301,9 @@ function _vistoTitular(n){
 // El medio cambió el titular de esta URL: el histórico guarda cada titular
 // como entrada propia y aquí se unen por URL. Se queda el que se vio más
 // tarde (antes, el primero en llegar: en un fichero, el primero por orden
-// alfabético si las horas empataban). Publicación, recogida y orden no
-// cambian: la tarjeta no sube por cambiar de titular. Devuelve si cambió.
+// alfabético si las horas empataban). Publicación, recogida y hora de orden no
+// cambian: la tarjeta solo puede moverse entre las de su misma hora. Devuelve
+// si cambió.
 let _titularesCambiados = 0;
 function _adoptarTitularMasReciente(n, otra){
   if (!otra.t || otra.t === n.t) return false;
