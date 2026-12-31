@@ -762,10 +762,11 @@ test('«Palabras» pide lo justo: sin elegir en el móvil, solo el índice; la l
   const c = conPalabras({ 'palabras-b-000.json': null, 'palabras-t-000.json': null }), piden = () => copia(c.api.estFicherosQueTocan());
   c.movil = true; assert.deepEqual(piden(), ['palabras.json']); assert.equal(c.api.estPantallaPalabras().detalle, '');
   c.api.s.escribe = true; assert.deepEqual(piden(), ['palabras.json', 'palabras-lista.json', 'palabras-temas-2026-12-29.json']);
-  c.api.s.escribe = false; c.movil = false; assert.deepEqual(piden(), ['palabras.json', 'palabras-lista.json', 'palabras-b-000.json']);
-  c.api.ficheros.set('palabras-b-000.json', { datos: TROZO }); assert.deepEqual(piden(), ['palabras.json', 'palabras-lista.json', 'palabras-b-000.json', 'palabras-t-000.json']);
+  // Con la ficha al lado se abre la primera sugerencia; la lista sigue sin pedirse.
+  c.api.s.escribe = false; c.movil = false; assert.deepEqual(piden(), ['palabras.json', 'palabras-b-000.json']);
+  c.api.ficheros.set('palabras-b-000.json', { datos: TROZO }); assert.deepEqual(piden(), ['palabras.json', 'palabras-b-000.json', 'palabras-t-000.json']);
   // Al comparar no hay lista de titulares.
-  c.api.s.palabras = [{ k: 'cuba', t: 'Cuba' }, { k: 'trump', t: 'Trump' }]; assert.deepEqual(piden(), ['palabras.json', 'palabras-lista.json', 'palabras-b-000.json']);
+  c.api.s.palabras = [{ k: 'cuba', t: 'Cuba' }, { k: 'trump', t: 'Trump' }]; assert.deepEqual(piden(), ['palabras.json', 'palabras-b-000.json']);
   // Sin saber aún qué hay, solo el índice.
   c.api.ficheros.delete('palabras.json'); assert.deepEqual(piden(), ['palabras.json']);
 });
@@ -835,16 +836,18 @@ test('al desplegar titulares el foco va al sexto y al plegar vuelve al botón', 
 
 test('el recorte solo cruza cifras de la misma noche', () => {
   const corta = ['eeuu a cuba', 'EEUU a Cuba', 431], larga = ['ataque de eeuu a cuba', 'Ataque de EEUU a Cuba', 422];
-  for (const [madre, lista] of [['noche 0', 'noche 1'], ['noche 1', 'noche 0'], ['noche 1', 'noche 1']]){
+  for (const [madre, lista, escrito] of [['noche 0', 'noche 1', 'cuba'], ['noche 1', 'noche 0', 'cuba'], ['noche 1', 'noche 1', 'cuba'], ['noche 0', 'noche 1', ''], ['noche 1', 'noche 0', '']]){
     const c = conPalabras({
-      'palabras.json': { ...INDICE_PALABRAS, sugerencias: [['cuba', 'Cuba'], corta] },
+      'palabras.json': { ...INDICE_PALABRAS, sugerencias: [['cuba', 'Cuba', 500], corta] },
       'palabras-b-000.json': { ...TROZO, generado: madre, p: { cuba: fichaDe('Cuba', 500, { x: [larga] }) } },
-      'palabras-lista.json': { generado: lista, palabras: [corta] },
+      'palabras-lista.json': { generado: lista, palabras: [['cuba', 'Cuba', 500], corta] },
     });
-    const html = abrir(c, 'cuba').lista;
-    assert.equal(html.includes('data-valor="eeuu a cuba"'), madre !== lista);
+    c.api.s.escrito = escrito;
+    // Las sugerencias son del índice: siempre de esta noche.
+    const html = abrir(c, 'cuba').lista, deHoy = !escrito || lista === 'noche 1', sale = !(madre === 'noche 1' && deHoy);
+    assert.equal(html.includes('data-valor="eeuu a cuba"'), sale);
     assert.equal(html.includes('>422<'), madre === 'noche 1');
-    assert.equal(html.includes('>431<'), madre !== lista && lista === 'noche 1');
+    assert.equal(html.includes('>431<'), sale && deHoy);
   }
 });
 
@@ -938,19 +941,22 @@ test('la lista solo lleva cifras de la noche de su periodo', () => {
   const lista = { generado: 'noche 1', palabras: [['reyes magos', 'Reyes Magos', 6], ['reyes', 'reyes', 40]] };
   const ver = (mas, escrito = '') => { const c = conPalabras(mas); c.api.s.escrito = escrito; return abrir(c, 'cuba').lista; };
   const cifra = n => new RegExp(`<span aria-hidden="true">${n}</span>`);
-  assert.match(ver({ 'palabras-lista.json': lista }), cifra(6)); assert.match(ver({ 'palabras-lista.json': lista }, 'reyes'), cifra(40));
+  assert.match(ver({ 'palabras-lista.json': lista }, 'reyes'), cifra(40)); assert.match(ver({ 'palabras-lista.json': lista }, 'reyes'), cifra(6));
   const vieja = { ...lista, generado: 'noche 0' };
-  assert.doesNotMatch(ver({ 'palabras-lista.json': vieja }), cifra(6)); assert.doesNotMatch(ver({ 'palabras-lista.json': vieja }, 'reyes'), cifra(40));
+  assert.doesNotMatch(ver({ 'palabras-lista.json': vieja }, 'reyes'), cifra('(6|40)'));
   // La de la abierta y las de sus expresiones salen de su trozo.
   assert.match(ver(), cifra(30)); assert.match(ver(), cifra(5));
   const otro = ver({ 'palabras-b-000.json': { ...TROZO, generado: 'noche 0' } }); assert.doesNotMatch(otro, cifra('\\d+')); assert.match(otro, /data-valor="cuba libre"/);
 });
 
-test('las sugerencias llevan su cifra al llegar la lista, y si falla siguen sin ella y sin aviso', () => {
-  const c = conPalabras(), ver = () => c.api.estPantallaPalabras().lista, cifra = /Reyes Magos<\/b> <small>estExpresion<\/small> <span class="sr-only">estNTitulares[^<]*<\/span><span aria-hidden="true">6</;
-  assert.doesNotMatch(ver(), cifra);
-  c.api.ficheros.set('palabras-lista.json', { datos: { generado: 'noche 1', palabras: [['reyes magos', 'Reyes Magos', 6]] } }); assert.match(ver(), cifra);
-  c.api.ficheros.set('palabras-lista.json', { error: true }); assert.doesNotMatch(ver(), cifra); assert.doesNotMatch(ver(), /reintentar|estCargando/);
+test('las sugerencias llevan la cifra del índice, en móvil y al lado; si falta, van sin ella y sin un 0', () => {
+  const c = conPalabras({ 'palabras.json': { ...INDICE_PALABRAS, sugerencias: [['cuba', 'Cuba', 5288], ['reyes magos', 'Reyes Magos', 612], ['dgt', 'DGT']] }, 'palabras-b-000.json': null });
+  for (const movil of [false, true]){
+    c.movil = movil; const { lista } = c.api.estPantallaPalabras(), cifra = k => lista.match(new RegExp(`data-valor="${k}".*?</button>`, 's'))[0].match(/<span.*<\/span>/)?.[0];
+    assert.equal(cifra('cuba'), '<span class="sr-only">estNTitulares{&quot;n&quot;:&quot;5.288&quot;}</span><span aria-hidden="true">5.288</span>');
+    assert.match(cifra('reyes magos'), />612</); assert.equal(cifra('dgt'), undefined);
+    assert.doesNotMatch(lista, /reintentar|estCargando/); assert.ok(!c.api.estFicherosQueTocan().includes('palabras-lista.json'));
+  }
 });
 
 test('un medio que el índice conoce y el trozo no, no sale en la ficha con un cero', () => {

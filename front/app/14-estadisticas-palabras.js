@@ -27,12 +27,10 @@ function estPalabraMadre(){
   if (!una || otra) return !una && estMovil() ? madre : null;
   return madre && estSaber(madre.k).ficha?.x?.some(([k]) => k === una.k) ? madre : una;
 }
-// La lista de completar trae también las cifras de las sugerencias: con sitio para la
-// ficha se pide al entrar; en móvil, al ir a escribir. Los trozos, al elegir.
+// La lista de completar pesa: solo al ir a escribir. Los trozos, al elegir.
 function estFicherosPalabras(){
   const s = ESTADISTICAS, ficheros = ['palabras.json'], elegidas = estPalabras() ? estElegidas() : [];
-  if (s.escribe || estPalabras() && !estMovil()) ficheros.push('palabras-lista.json');
-  if (s.escribe) ficheros.push(estFicheroTemas());
+  if (s.escribe) ficheros.push('palabras-lista.json', estFicheroTemas());
   const madre = estPalabras() && estPalabraMadre();
   for (const { k } of madre ? [...elegidas, madre] : elegidas) ficheros.push(...estSaber(k).trozos.map(estTrozoIndice));
   const sola = elegidas.length === 1 && estSaber(elegidas[0].k);
@@ -47,7 +45,7 @@ const estEntre = ([a, b]) => `${estFecha(a)} – ${estFecha(b)}`;
 function estFilaPalabra({ k, t: texto, n, tema, dentro }){
   const tipo = t(tema ? 'estTema' : k.includes(' ') ? 'estExpresion' : 'estPalabra');
   const abierta = !tema && estElegidas().some(x => x.k === k);
-  // Una menos usada no trae cifra en la lista: la tiene su ficha, si está abierta.
+  // La que no trae cifra la tiene en su ficha, si está abierta.
   if (abierta && n == null){ const { ficha, trozo } = estSaber(k); if (estMismaNoche(trozo)) n = ficha?.n; }
   return `<button type="button" class="est-sug${dentro ? ' est-sug-x' : ''}" ${tema ? `data-est="ver-tema" data-valor="${escapeHtml(tema.id)}"` : `data-est="palabra" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}"${abierta ? ' aria-current="true"' : ''}`}>
     <b>${escapeHtml(tema ? estNombreTema(tema) : texto)}</b> <small>${escapeHtml(tipo)}</small> ${n || tema ? `<span class="sr-only">${escapeHtml(estCuentaTitulares(tema ? tema.titulares : n))}</span><span aria-hidden="true">${estNumero(tema ? tema.titulares : n)}</span>` : ''}</button>`;
@@ -69,8 +67,8 @@ function estListaPalabras(){
   if (EST_FICHEROS.get('palabras.json')?.error) return titulo(t('estPalabras')) + estReintentar('palabras.json', 'estErrorPalabras');
   if (!p) return `${titulo(t('estPalabras'))}<p class="est-nota">${escapeHtml(t(p === null ? 'estSinPalabras' : 'estCargando'))}</p>`;
   const lista = EST_FICHEROS.get('palabras-lista.json'), temas = EST_FICHEROS.get(estFicheroTemas()), escrito = !!estClave(s.escrito);
-  const vale = estMismaNoche(lista?.datos), cifras = escrito || !vale ? null : new Map(lista.datos.palabras.map(([k, , n]) => [k, n]));
-  const filas = escrito ? estSugerir(s.escrito, lista?.datos?.palabras, temas?.datos?.temas).map(x => x.tema || vale ? x : { ...x, n: null }) : p.sugerencias.map(([k, texto]) => ({ k, t: texto, n: cifras?.get(k) }));
+  const vale = estMismaNoche(lista?.datos);
+  const filas = escrito ? estSugerir(s.escrito, lista?.datos?.palabras, temas?.datos?.temas).map(x => x.tema || vale ? x : { ...x, n: null }) : p.sugerencias.map(([k, texto, n]) => ({ k, t: texto, n }));
   const fallan = escrito ? [['palabras-lista.json', lista], [estFicheroTemas(), temas]].filter(([, f]) => f?.error).map(([n]) => n) : [];
   return `${s.sumar ? `<p class="est-aviso">${escapeHtml(t('estCompararCon', { palabra: estElegidas().map(x => x.t).join(', ') }))} ${estBoton('no-comparar', t('estCancelar'))}</p>` : ''}
     ${titulo(t(escrito ? 'estCoincidencias' : 'estSugerencias'))}
