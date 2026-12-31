@@ -431,13 +431,29 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
 - Nivel II enlaza con una cita guardada mediante `decision: equivalencia` y
   una conciliación con su ID editorial (Ourense y Ordes, 12/12).
 - `atletismo_revision --issues` corre al final del workflow cuando hubo escrituras
-  en Turso o venció el reloj de publicación (siempre en ejecución manual): un issue
-  por par estable de IDs (marcador oculto, abiertos y cerrados), cinco
-  escrituras como máximo por pasada. Cerrar un issue no fusiona datos; una
-  huella de lo que usa el comparador (incluidas modalidades y enlaces, sin su versión) comenta
-  los datos nuevos y lo reabre si cambian; el cuerpo conserva lo escrito a mano.
-  Los abiertos cuya pareja ya no sale se comentan y se cierran, dentro del mismo
-  límite; si vuelve a salir, se reabren. Los que no llevan huella no se tocan.
+  en Turso o venció el reloj de publicación (siempre en ejecución manual) y mantiene
+  **un solo issue** con la lista de casos. Un caso es una competición con todas sus
+  fichas, no una pareja. Apartados: grupos propuestos, con el bloque que hay que pegar en
+  `atletismo-conciliaciones.json`; conflictos de citas ya unidas; problemas dentro de una
+  fuente; y WA, plegada. Lo registrado no sale, aunque la base aún no lo haya aplicado.
+  - Los grupos salen del comparador y de `atletismo_propuestas`, que solo propone: un
+    único Campeonato de España propio de RFEA en unas fechas exactas, uno de FCA y uno de
+    FGA, los dos reflejo de RFEA, de la misma modalidad conocida y sin contradicciones; o
+    una ficha que enlaza a la de otra federación (también por el «Sitio oficial» de RFEA)
+    con las mismas fechas. No une sola porque depende de que la recogida esté completa:
+    sin una de las dos copas de Ourense, y sin su separación, propondría un grupo falso.
+  - No se ofrece bloque para pegar si una fuente aporta dos fichas o si dos de las
+    fichas no se parecen entre sí.
+  - Cada caso tiene una casilla para no volver a verlo mientras no cambie la huella de
+    sus parejas (lo que usa el comparador, sin su versión). Calla el aviso; no registra que
+    sean citas distintas. Cuenta igual que haber cerrado a mano, con los mismos datos, un
+    issue por pareja de los de antes.
+  - Sin cambios no escribe. Al cambiar reescribe lo que hay entre sus dos marcas y
+    conserva el resto; los casos nuevos se avisan en un comentario. Se cierra al quedarse
+    vacía y se reabre con un caso nuevo. Sin las tres federaciones en el núcleo no toca nada.
+  - Los issues por pareja que sigan abiertos no los toca la pasada: `atletismo_revision
+    --cerrar-antiguos --repo OWNER/REPO [--simular]` los cierra una vez exista la lista,
+    sin que cuenten como decididos.
 
 ## Recogida
 

@@ -1,0 +1,399 @@
+"""La lista única de casos por revisar: agrupación por competición y escritura en GitHub."""
+from copy import deepcopy
+import json
+import unittest
+from unittest.mock import patch
+
+from agenda import atletismo_coincidencias as c, atletismo_revision as revision
+from test_atletismo_coincidencias import entrada
+from test_atletismo_uniones import cita, guardar
+
+HOY = '2026-12-31'
+REPO = 'thendabs1/voceiro'
+PRUEBA = {'superficie': 'ficha', 'url': 'https://example.org/a', 'localizador': 'organizador', 'literal': 'RFEA'}
+RUTA = {'rfea': 'Campeonato de España Ruta', 'fca': 'Campionat d’Espanya en Ruta (Mitja Marató, 5 Km i Milla)',
+        'fga': 'Campionato de España de Milla – 5 Km. – Medio Maratón 2027'}
+
+
+def ruta(fuente, **cambios):
+    origen = {'relacion': 'propio'} if fuente == 'rfea' else {'relacion': 'reflejo', 'de': 'rfea'}
+    return cita(fuente, sede='A Coruña', **{'nombre': RUTA[fuente], 'inicio': '2027-02-27', 'fin': '2027-02-28',
+                'metadatos': {'fuente': {**origen, 'evidencia': PRUEBA}, 'modalidad_literal': 'Ruta'}, **cambios})
+
+
+def trio():
+    return guardar(*map(ruta, ('rfea', 'fca', 'fga')))
+
+
+def discrepancia():
+    """Tres fichas en una identidad; la gallega pone un día de más."""
+    n = guardar(cita('rfea'), cita('fca'), cita('fga', fin='2027-02-15'), separadas=True)
+    destino = next(r['destino'] for r in n['referencias'].values() if r['tipo_externo'] == 'competicion')
+    for r in n['referencias'].values():
+        if r['tipo_externo'] == 'competicion':
+            r['destino'] = destino
+    return n
+
+
+class GitHub:
+    """Lo justo de la API, con estado y con fallos a la enésima escritura."""
+    def __init__(self, *issues):
+        self.issues, self.escrituras, self.comentarios = list(issues), [], []
+        self.falla_antes = self.falla_despues = None
+
+    def __call__(self, argumentos, cuerpo=None):
+        if '--paginate' in argumentos:
+            return json.dumps([self.issues[:1], self.issues[1:]])
+        if '--method' not in argumentos:
+            return json.dumps(self.buscar(argumentos[1]))
+        metodo, ruta, datos = argumentos[2], argumentos[3], json.loads(cuerpo)
+        self.escrituras.append((metodo, ruta))
+        if self.falla_antes == len(self.escrituras):
+            raise RuntimeError('Sin conexión')
+        if ruta.endswith('/comments'):
+            self.comentarios.append(datos['body'])
+            r = {}
+        elif metodo == 'POST':
+            r = issue(len(self.issues) + 1, datos['body'], title=datos['title'])
+            self.issues.append(r)
+        else:
+            r = self.buscar(ruta)
+            r.update(datos)
+        if self.falla_despues == len(self.escrituras):
+            raise RuntimeError('Respuesta perdida')
+        return json.dumps(r)
+
+    def buscar(self, ruta):
+        return next(i for i in self.issues if i['number'] == int(ruta.rsplit('/', 1)[1]))
+
+
+def issue(numero, cuerpo, estado='open', autor='github-actions[bot]', **otros):
+    return {'number': numero, 'html_url': f'https://github.com/issue/{numero}', 'state': estado, 'body': cuerpo,
+            'title': 'otro', 'user': {'login': autor}, 'author_association': 'NONE', **otros}
+
+
+def antiguo(numero, pareja, estado='closed', huella=None, **otros):
+    return issue(numero, revision.marcador(pareja['clave']) + '\n'
+                 + revision.marcador_huella(huella or revision.huella(pareja)) + '\nTexto', estado, **otros)
+
+
+class Casos(unittest.TestCase):
+    def test_tres_fichas_son_un_caso_con_lo_que_hay_que_pegar(self):
+        n = trio()
+        antes = deepcopy(n)
+        caso, = revision.casos(n)
+        self.assertEqual(n, antes)
+        self.assertEqual((caso['apartado'], caso['reglas'], len(caso['parejas'])), ('grupo', ['autoridad'], 3))
+        self.assertEqual([x['fuente'] for x in caso['citas']], ['rfea', 'fga', 'fca'])
+        bloque = json.loads(revision.registro(caso, HOY).split('```json\n')[1].split('\n```')[0])
+        self.assertEqual(bloque['referencias'], {'rfea': 'rfea', 'fga': 'fga', 'fca': 'fca'})
+        self.assertEqual((bloque['conservar'], bloque['revision']['fecha']), ('rfea', HOY))
+        # Pegado en el registro, el caso desaparece aunque la base no lo haya aplicado aún.
+        with patch.object(c, 'revisiones_identidad', return_value=[bloque]):
+            self.assertEqual(revision.casos(n), [])
+
+    def test_la_clave_de_una_pareja_propuesta_es_la_del_comparador(self):
+        n = guardar(cita('rfea'), cita('fca'), separadas=True)
+        esperada, = c.incidencias(n)
+        a, b = c.vigentes(n)
+        for x, y in ((a, b), (b, a)):
+            p = revision._pareja(x, y, 'otro')
+            self.assertEqual((p['clave'], [z['fuente'] for z in p['citas']]),
+                             (esperada['clave'], [z['fuente'] for z in esperada['citas']]))
+
+    def test_un_conflicto_de_una_cita_ya_unida_sale_una_vez(self):
+        caso, = revision.casos(discrepancia())
+        self.assertEqual((caso['apartado'], len(caso['citas']), len(caso['parejas']), caso['unir']), ('conflicto', 3, 2, []))
+        self.assertNotIn('```json', revision.texto_caso(caso, HOY))
+
+    def test_si_ya_hay_una_entrada_con_una_de_las_fichas_se_amplia_esa(self):
+        n = trio()
+        entrada_previa = {'id': 'ruta-2027', 'referencias': {'rfea': 'rfea', 'fga': 'fga'}, 'conservar': 'rfea', 'revision': {}}
+        with patch.object(c, 'revisiones_identidad', return_value=[entrada_previa]):
+            caso, = revision.casos(n)
+            texto = revision.registro(caso, HOY)
+        self.assertIn('añade `"fca": "fca"` a las referencias de `ruta-2027`', texto)
+        self.assertNotIn('```', texto)
+
+    def test_si_no_se_parecen_todas_entre_si_no_hay_nada_que_pegar(self):
+        n = guardar(cita('rfea', '69226'), cita('fca', '87404'), cita('fga', 'x'), separadas=True)
+        citas = {x['fuente']: x for x in c.vigentes(n)}
+        self.assertTrue(c.relacion_revisada(citas['rfea'], citas['fca']))
+        caso, = revision.casos(n)
+        self.assertEqual((len(caso['citas']), len(caso['parejas'])), (3, 2))
+        texto = revision.registro(caso, HOY)
+        self.assertIn('RFEA 69226 y FCA 87404', texto)
+        self.assertNotIn('```', texto)
+
+    def test_dos_fichas_de_una_fuente_no_dan_nada_que_pegar(self):
+        n = guardar(cita('rfea', 'a'), cita('rfea', 'b'), cita('fca'), separadas=True)
+        caso, = revision.casos(n)
+        texto = revision.texto_caso(caso, HOY)
+        self.assertIn('Hay más de una ficha de RFEA', texto)
+        self.assertNotIn('```json', texto)
+
+    def test_wa_va_aparte_y_no_junta_dos_casos(self):
+        solo_wa = guardar(cita('wa', nombre='Cross de Lugo Internacional'),
+                          cita('rfea', nombre='Cross de Lugo Internacional'), separadas=True)
+        caso, = revision.casos(solo_wa)
+        self.assertEqual(caso['apartado'], 'wa')
+        # Con un caso de las federaciones, se cuelga de él y no entra en lo que se pega.
+        juntas = guardar(cita('rfea'), cita('fca'), cita('wa', nombre='Campeonato de España Sub16 ST'), separadas=True)
+        caso, = revision.casos(juntas)
+        self.assertEqual((caso['apartado'], [x['fuente'] for x in caso['unir']]), ('grupo', ['rfea', 'fca']))
+        self.assertIn('La ficha de WA solo se parece', revision.texto_caso(caso, HOY))
+
+    def test_una_ficha_de_wa_parecida_a_dos_casos_no_los_junta(self):
+        n = guardar(cita('rfea', 'a'), cita('fca', 'b'), cita('rfea', 'c', fin='2027-02-13'),
+                    cita('fca', 'd', fin='2027-02-13'), cita('wa', 'w', nombre='Spanish U16 Championships'), separadas=True)
+        citas = {x['id']: x for x in c.vigentes(n)}
+        parejas = [revision._pareja(citas[x], citas[y], 'se parecen') for x, y in ('ab', 'cd', 'aw', 'cw')]
+        with patch.object(c, 'incidencias', return_value=parejas):
+            lista = revision.casos(n)
+        self.assertEqual(sorted(''.join(sorted(x['id'] for x in caso['citas'] if x['fuente'] != 'wa'))
+                                for caso in lista), ['ab', 'cd'])
+        self.assertEqual(sum(len(caso['parejas']) for caso in lista), 4)
+        # Tampoco si WA ya comparte identidad con una de ellas.
+        citas['w']['destino'] = citas['b']['destino']
+        parejas = [revision._pareja(citas[x], citas[y], 'se parecen') for x, y in ('ab', 'cd', 'cw')]
+        with patch.object(c, 'incidencias', return_value=parejas):
+            lista = revision.casos(n)
+        self.assertEqual(sorted(''.join(sorted(x['id'] for x in caso['citas'] if x['fuente'] != 'wa'))
+                                for caso in lista), ['ab', 'cd'])
+
+    def test_una_entrada_que_contradice_una_separacion_no_calla_nada(self):
+        n = guardar(cita('rfea', '64834'), cita('fca', '80239'), separadas=True)
+        entrada_mala = {'id': 'mal', 'referencias': {'rfea': '64834', 'fca': '80239'}, 'conservar': 'rfea', 'revision': {}}
+        with patch.object(c, 'revisiones_identidad', return_value=[entrada_mala]):
+            destinos = {r['destino']['id'] for r in revision._con_registro(n)['referencias'].values()
+                        if r['tipo_externo'] == 'competicion'}
+        self.assertEqual(len(destinos), 2)
+
+    def test_una_ficha_retirada_no_cuenta_para_proponer(self):
+        n = trio()
+        n['fuentes'].setdefault('fca', {})['ausencias'] = {'ids': {'fca': {'motivo': 'ficha retirada (HTTP 403)'}}}
+        self.assertEqual(revision.casos(n), [])
+
+    def test_el_texto_de_una_fuente_no_escapa_de_su_celda(self):
+        malo = 'A | B `x` <!-- voceiro:atletismo-lista:fin -->\n@alguien #12 [z](http://x)'
+        texto = revision.plano(malo)
+        for trozo in ('<!--', '\n', '@a', '#1', ' | '):
+            self.assertNotIn(trozo, texto)
+
+
+class Lista(unittest.TestCase):
+    def pasada(self, gh, n, hoy=HOY, **opciones):
+        antes = len(gh.escrituras)
+        with patch.object(revision, '_gh', side_effect=gh):
+            r = revision.enviar(revision.casos(n), REPO, hoy, **opciones)
+        return r['estado'], gh.escrituras[antes:]
+
+    def test_crea_una_sola_lista_y_sin_cambios_no_escribe(self):
+        gh, n = GitHub(), trio()
+        self.assertEqual(self.pasada(gh, n), ('creada', [('POST', f'repos/{REPO}/issues')]))
+        for hoy in (HOY, '2027-01-20'):  # La fecha propuesta no es un cambio.
+            self.assertEqual(self.pasada(gh, n, hoy), ('sin cambios', []))
+        # GitHub devuelve CRLF si alguien edita el texto desde la web.
+        gh.issues[0]['body'] = gh.issues[0]['body'].replace('\n', '\r\n')
+        self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
+        self.assertEqual(gh.issues[0]['body'].count('### '), 1)
+
+    def test_sin_casos_ni_lista_no_crea_nada(self):
+        gh = GitHub()
+        self.assertEqual(self.pasada(gh, guardar(cita('rfea'))), ('sin casos', []))
+
+    def test_un_caso_resuelto_desaparece_y_la_lista_vacia_se_cierra(self):
+        gh, n = GitHub(), trio()
+        self.pasada(gh, n)
+        caso, = revision.casos(n)
+        bloque = json.loads(revision.registro(caso, HOY).split('```json\n')[1].split('\n```')[0])
+        with patch.object(c, 'revisiones_identidad', return_value=[bloque]):
+            estado, escrituras = self.pasada(gh, n)
+            self.assertEqual((estado, [m for m, _ in escrituras]), ('actualizada', ['PATCH']))
+            self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
+        self.assertEqual(gh.issues[0]['state'], 'closed')
+        self.assertNotIn('### ', gh.issues[0]['body'])
+        # Si vuelve a haber un caso, la misma lista se reabre y avisa con un comentario.
+        self.pasada(gh, n)
+        self.assertEqual((len(gh.issues), gh.issues[0]['state'], len(gh.comentarios)), (1, 'open', 1))
+        self.assertIn('Campeonato de España Ruta', gh.comentarios[0])
+
+    def test_un_fallo_a_medias_no_duplica_la_lista(self):
+        n = trio()
+        for momento in ('falla_antes', 'falla_despues'):
+            with self.subTest(momento):
+                gh = GitHub()
+                setattr(gh, momento, 1)
+                with self.assertRaises(RuntimeError):
+                    self.pasada(gh, n)
+                gh.falla_antes = gh.falla_despues = None
+                self.pasada(gh, n)
+                self.pasada(gh, n)
+                self.assertEqual(len(gh.issues), 1)
+        # Perdido el comentario, la lista ya está al día y no se repite.
+        gh = GitHub()
+        self.pasada(gh, guardar(cita('rfea'), cita('fca', fin='2027-02-15'), separadas=True))
+        gh.falla_antes = 3
+        with self.assertRaises(RuntimeError):
+            self.pasada(gh, n)
+        self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
+
+    def test_lo_escrito_a_mano_se_conserva_y_la_casilla_quita_el_caso(self):
+        gh, n = GitHub(), trio()
+        self.pasada(gh, n)
+        texto = 'Aviso de arriba.\n' + gh.issues[0]['body'] + 'Pendiente de la circular.\n'
+        gh.issues[0]['body'] = texto.replace('- [ ]', '- [x]')
+        self.pasada(gh, n)
+        cuerpo = gh.issues[0]['body']
+        self.assertTrue(cuerpo.startswith('Aviso de arriba.\n' + revision.INICIO))
+        self.assertTrue(cuerpo.endswith('Pendiente de la circular.\n'))
+        self.assertNotIn('### ', cuerpo)
+        self.assertIn('Vistos: 1', cuerpo)
+        self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
+        # Desmarcarla lo devuelve.
+        gh.issues[0]['body'] = cuerpo.replace('- [x]', '- [ ]')
+        self.pasada(gh, n)
+        self.assertIn('### ', gh.issues[0]['body'])
+
+    def test_lo_visto_vuelve_solo_si_cambian_sus_datos(self):
+        gh, n = GitHub(), discrepancia()
+        self.pasada(gh, n)
+        gh.issues[0]['body'] = gh.issues[0]['body'].replace('- [ ]', '- [x]')
+        self.pasada(gh, n)
+        # Una lectura en la que no sale no olvida la decisión.
+        self.pasada(gh, guardar(cita('rfea')))
+        self.pasada(gh, n)
+        self.assertNotIn('### ', gh.issues[0]['body'])
+        with patch.object(c, 'vigentes', side_effect=lambda n, real=c.vigentes: [
+                {**x, 'fin': '2027-02-16'} if x['fuente'] == 'fga' else x for x in real(n)]):
+            self.pasada(gh, n)
+        self.assertIn('### ', gh.issues[0]['body'])
+
+    def test_si_alguien_borra_las_marcas_no_se_pierde_su_texto_ni_nace_otra_lista(self):
+        gh, n = GitHub(), trio()
+        self.pasada(gh, n)
+        gh.issues[0]['body'] = gh.issues[0]['body'].replace(revision.INICIO, 'Mi nota')
+        self.pasada(gh, n)
+        cuerpo = gh.issues[0]['body']
+        self.assertEqual((len(gh.issues), cuerpo.count(revision.INICIO), cuerpo.count(revision.FIN)), (1, 1, 1))
+        self.assertGreater(cuerpo.index('Mi nota'), cuerpo.index(revision.FIN))
+        self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
+
+    def test_se_relee_antes_de_escribir(self):
+        gh, n = GitHub(), trio()
+        self.pasada(gh, guardar(cita('rfea'), cita('fca', fin='2027-02-15'), separadas=True))
+        real = gh.buscar
+
+        def otra_mano(ruta):
+            i = real(ruta)
+            if 'Nota de última hora' not in i['body']:
+                i['body'] += 'Nota de última hora'
+            return i
+        gh.buscar = otra_mano
+        self.pasada(gh, n)
+        self.assertIn('Nota de última hora', gh.issues[0]['body'])
+
+    def test_cerrada_a_mano_sigue_cerrada_hasta_que_haya_algo_nuevo(self):
+        gh, n = GitHub(), trio()
+        self.pasada(gh, n)
+        gh.issues[0]['state'] = 'closed'
+        self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
+        self.pasada(gh, guardar(*map(ruta, ('rfea', 'fca', 'fga')), cita('rfea', 'x'), cita('fca', 'y', fin='2027-02-15')))
+        self.assertEqual(gh.issues[0]['state'], 'open')
+
+    def test_el_issue_de_un_extraño_no_es_la_lista_ni_decide(self):
+        n = trio()
+        parejas = revision.casos(n)[0]['parejas']
+        gh = GitHub(issue(1, revision.INICIO + revision.FIN, autor='alguien'),
+                    antiguo(2, parejas[0], autor='alguien'))
+        self.assertEqual(self.pasada(gh, n)[0], 'creada')
+        self.assertEqual(gh.issues[0]['body'], revision.INICIO + revision.FIN)
+
+    def test_simular_no_escribe(self):
+        gh, n = GitHub(), trio()
+        self.assertEqual(self.pasada(gh, n, simular=True), ('creada', []))
+
+    def test_muchos_casos_caben_en_un_issue(self):
+        caso, = revision.casos(trio())
+        cuerpo, pendientes, _ = revision.componer([caso] * 80, None, {}, HOY)
+        self.assertLess(len(cuerpo), 65536)
+        self.assertEqual(len(pendientes), 80)
+        self.assertRegex(cuerpo, r'No caben \d+ casos más')
+
+
+class Antiguos(unittest.TestCase):
+    """Los issues por pareja de antes de la lista."""
+    def pasada(self, gh, n):
+        with patch.object(revision, '_gh', side_effect=gh):
+            return revision.enviar(revision.casos(n), REPO, HOY)
+
+    def test_lo_que_alguien_decidio_cerrando_su_issue_no_vuelve(self):
+        n = discrepancia()
+        parejas = revision.casos(n)[0]['parejas']
+        gh = GitHub(*(antiguo(i, p) for i, p in enumerate(parejas, 1)))
+        self.assertEqual(self.pasada(gh, n)['estado'], 'sin casos')
+        # Decidida solo una, el caso sale con la otra.
+        gh = GitHub(antiguo(1, parejas[0]))
+        self.assertEqual(self.pasada(gh, n)['estado'], 'creada')
+        self.assertNotIn(parejas[0]['clave'], gh.issues[1]['body'])
+        self.assertIn(parejas[1]['clave'], gh.issues[1]['body'])
+
+    def test_abierto_cerrado_por_la_pasada_o_con_otros_datos_no_decide(self):
+        n = discrepancia()
+        a, b = revision.casos(n)[0]['parejas']
+        gh = GitHub(antiguo(1, a, 'open'), antiguo(2, a, huella=revision.CERRADO), antiguo(3, b, huella='1' * 24))
+        self.pasada(gh, n)
+        self.assertIn(a['clave'], gh.issues[3]['body'])
+        self.assertIn(b['clave'], gh.issues[3]['body'])
+        self.assertEqual([m for m, _ in gh.escrituras], ['POST'])
+
+    def test_no_insiste_en_proponer_un_grupo_con_una_pareja_ya_decidida(self):
+        n = guardar(ruta('rfea'), ruta('fca'), ruta('fga', nombre='Campeonato de España Ruta A Coruña Galicia Milla'),
+                    separadas=True)
+        caso, = revision.casos(n)
+        duda = next(p for p in caso['parejas'] if not p['motivo'].startswith(revision.PROPUESTA))
+        cuerpo, pendientes, _ = revision.componer([caso], None, {duda['clave']: revision.huella(duda)}, HOY)
+        self.assertEqual(pendientes, [])
+        self.assertIn('No se proponen, porque alguien cerró', cuerpo)
+
+    def cerrar(self, gh, **opciones):
+        with patch.object(revision, '_gh', side_effect=gh):
+            return revision.cerrar_antiguos(REPO, **opciones)
+
+    def test_cerrar_los_abiertos_se_pide_aparte_y_no_decide_nada(self):
+        n = discrepancia()
+        a, b = revision.casos(n)[0]['parejas']
+        a_mano = issue(3, revision.marcador('d' * 24) + '\nAbierto a mano')
+        gh = GitHub(antiguo(1, a, 'open'), antiguo(2, b, 'open'), a_mano)
+        with self.assertRaisesRegex(ValueError, 'tiene que existir la lista'):
+            self.cerrar(gh)
+        self.pasada(gh, n)
+        self.assertEqual({i['state'] for i in gh.issues}, {'open'})
+        self.assertEqual((len(self.cerrar(gh, simular=True)['se cerrarían']), len(gh.escrituras)), (2, 1))
+        self.assertEqual(self.cerrar(gh, limite=1)['quedan'], 1)
+        self.cerrar(gh)
+        self.assertEqual([i['state'] for i in gh.issues], ['closed', 'closed', 'open', 'open'])
+        self.assertIn('#4', gh.comentarios[0])
+        self.assertIn('Texto', gh.issues[0]['body'])
+        self.assertEqual(self.pasada(gh, n)['estado'], 'sin cambios')
+        self.assertEqual(self.cerrar(gh)['cerrados'], [])
+
+
+class Huella(unittest.TestCase):
+    def caso(self, **cambios):
+        return {'clave': 'a' * 24, 'motivo': 'Sede diferente', 'comparacion': {'estado': 'revisar'},
+                'citas': [{'fuente': 'rfea', **entrada('rfea', **cambios)['eventos'][0]}]}
+
+    def test_cambia_con_los_datos_y_no_con_la_version_del_comparador(self):
+        base = revision.huella(self.caso())
+        self.assertNotEqual(base, revision.huella(self.caso(fin='2026-12-06')))
+        self.assertNotEqual(base, revision.huella(self.caso(metadatos={'modalidad_literal': 'Trail Running'})))
+
+        def con(**k):
+            return revision.huella({**self.caso(), 'comparacion': {'estado': 'revisar', **k}})
+        self.assertEqual(con(version=5), con(version=c.VERSION))
+        self.assertNotEqual(con(version=5), con(version=5, misma_sede=True))
+
+
+if __name__ == '__main__':
+    unittest.main()
