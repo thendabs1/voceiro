@@ -108,6 +108,7 @@ export default {
   "estErrores": "Read errors",
   "estSemanaAntes": "A week earlier",
   "estLeyBarra": "Height: headlines, scaled per row",
+  "estDiaFuera": "{de}: outside the 30 days · Open: {a}",
   "estGuardados": "Headlines stored",
   "estPorDia": "Headlines per day",
   "estMaximo": "max. {n}",

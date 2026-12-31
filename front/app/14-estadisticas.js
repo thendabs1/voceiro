@@ -3,8 +3,8 @@
    día, no artículos únicos por publicación. La pantalla «Medios» está en
    14-estadisticas-medios.js. */
 const ESTADISTICAS = {
-  // sel: '' (el total), 'g:<grupo o familia>' o 'm:<dominio>'.
-  abierto: false, fecha: '', ambito: '', sel: '', consulta: '', destino: null,
+  // sel: '' (el total), 'f:<familia>', 'g:<grupo>' o 'm:<dominio>'; selZona, la lista de la que se abrió.
+  abierto: false, fecha: '', ambito: '', sel: '', selZona: '', salto: null, consulta: '', destino: null,
   indice: null, dia: null, cargando: false, error: false, abiertos: new Set(), secuencia: 0,
   controller: null, cache: new Map(), cargadoEn: 0, origen: null, scroll: 0,
 };
@@ -31,7 +31,8 @@ const estMovil = () => matchMedia('(max-width:760px)').matches;
 const estModo = ambito => ambito?.startsWith('modo:') ? PRESETS.lista.find(p => 'modo:' + p.id === ambito) || null : null;
 function estAmbito(){
   const a = ESTADISTICAS.ambito;
-  if (a && (!a.startsWith('modo:') || estModo(a))) return a;
+  // Un modo borrado o un grupo que ya no está en el catálogo no dejan la pantalla vacía.
+  if (a.startsWith('modo:') ? estModo(a) : a && (!a.startsWith('grupo:') || !ESTADISTICAS.indice || seleccionEstadisticas(ESTADISTICAS.indice.medios, a).length)) return a;
   return PRESET_ACTIVO && estModo('modo:' + PRESETS.activo) ? 'modo:' + PRESETS.activo : 'todos';
 }
 // Los temas y palabras de un modo no amplían este conjunto. ignore gana a su grupo.
@@ -80,18 +81,24 @@ function estNombreSeleccion(){
   const a = estAmbito();
   return a.startsWith('grupo:') ? a.slice(6) : estModo(a)?.nombre || t('estTodos');
 }
+// Hasta el cuarto día la cosecha puede reescribir sus titulares.
+const estProvisional = () => ESTADISTICAS.indice?.dias.find(d => d.fecha === ESTADISTICAS.fecha)?.cerrado === false;
+// ‹ día ›, en la barra y en la hoja del móvil, que la tapa.
+function estPasos(id){
+  const { fecha, indice } = ESTADISTICAS, dias = indice ? estDias(indice) : [];
+  const paso = (lado, valor, clave, icono) => `<button type="button" id="${id}-${lado}" class="est-ico" data-est="fecha" data-valor="${valor || ''}"${valor ? '' : ' disabled'} aria-label="${escapeHtml(t(clave))}" title="${escapeHtml(t(clave))}">${ico(icono)}</button>`;
+  return `<div class="est-dia">${paso('anterior', dias.filter(f => f < fecha).at(-1), 'estDiaAnterior', 'chevron-left')}
+    <b aria-live="polite">${fecha ? escapeHtml(estFecha(fecha, true)) : '—'}</b>
+    ${paso('siguiente', dias.find(f => f > fecha), 'estDiaSiguiente', 'chevron-right')}${estProvisional() ? `<span class="est-revisable">${escapeHtml(t('estRevisable'))}</span>` : ''}</div>`;
+}
 // ‹ día ›, selección, buscar y cerrar. Con más de una pantalla, sus pestañas
 // van aquí delante; hoy solo está «Medios» y no hace falta elegir.
 function estBarra(){
-  const s = ESTADISTICAS, ambito = estAmbito(), catalogo = s.indice?.medios || {}, dias = s.indice ? estDias(s.indice) : [];
+  const s = ESTADISTICAS, ambito = estAmbito(), catalogo = s.indice?.medios || {};
   const option = (valor, texto) => `<option value="${escapeHtml(valor)}"${ambito === valor ? ' selected' : ''}>${escapeHtml(texto)}</option>`;
   // Las familias con varios grupos («Regional») van delante de los suyos.
   const grupos = [...new Set(Object.values(catalogo).flatMap(m => m.g.includes(' · ') ? [m.g, m.g.split(' · ')[0]] : [m.g]))].sort((a, b) => a.localeCompare(b));
-  const paso = (id, valor, clave, icono) => `<button type="button" id="${id}" class="est-ico" data-est="fecha" data-valor="${valor || ''}"${valor ? '' : ' disabled'} aria-label="${escapeHtml(t(clave))}" title="${escapeHtml(t(clave))}">${ico(icono)}</button>`;
-  const cerrado = s.indice?.dias.find(d => d.fecha === s.fecha)?.cerrado;
-  return `<div class="est-dia">${paso('est-dia-anterior', dias.filter(f => f < s.fecha).at(-1), 'estDiaAnterior', 'chevron-left')}
-    <b aria-live="polite">${s.fecha ? escapeHtml(estFecha(s.fecha, true)) : '—'}</b>
-    ${paso('est-dia-siguiente', dias.find(f => f > s.fecha), 'estDiaSiguiente', 'chevron-right')}${cerrado === false ? `<span class="est-revisable">${escapeHtml(t('estRevisable'))}</span>` : ''}</div>
+  return `${estPasos('est-dia')}
     <select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
     ${PRESETS.lista.length ? `<optgroup label="${escapeHtml(t('estModos'))}">${PRESETS.lista.map(p => option('modo:' + p.id, p.nombre)).join('')}</optgroup>` : ''}
     ${grupos.length ? `<optgroup label="${escapeHtml(t('estGrupos'))}">${grupos.map(g => option('grupo:' + g, g)).join('')}</optgroup>` : ''}</select>
@@ -109,6 +116,14 @@ function estPonerDetalle(el, html){
   const y = el.estY ?? el.scrollTop;
   estPoner(el, html);
   el.scrollTop = y; el.estY = ESTADISTICAS.cargando ? y : null;
+}
+// El fallo de un día se cuenta en el detalle, junto a lo que falta; si el detalle
+// no lo dice (selección vacía, renovación fallida), se dice aquí.
+function estEstado(detalle){
+  const s = ESTADISTICAS;
+  if (s.error) return detalle.includes('data-est="reintentar"') ? '' : `${escapeHtml(t('estErrorCarga'))} ${estBoton('reintentar', t('estReintentar'))}`;
+  if (s.cargando && !s.indice) return escapeHtml(t('estCargando'));
+  return s.salto ? escapeHtml(t('estDiaFuera', { de: estFecha(s.salto), a: estFecha(s.fecha) })) : '';
 }
 const estClaveFoco = el => el?.id || (el?.dataset?.est ? [el.dataset.est, el.dataset.valor, el.dataset.zona].join('|') : '');
 function pintarEstadisticas(){
@@ -132,12 +147,13 @@ function pintarEstadisticas(){
   estPoner(parte('.est-cabecera'), estBarra());
   const buscar = document.getElementById('est-buscar-medio');
   if (buscar.value !== s.consulta) buscar.value = s.consulta;
-  // El fallo de un día concreto se cuenta en el detalle, junto a lo que falta.
-  estPoner(parte('.est-estado'), s.error && (!s.indice || estDatoDia()) ? `${escapeHtml(t('estErrorCarga'))} ${estBoton('reintentar', t('estReintentar'))}`
-    : s.cargando && !s.indice ? escapeHtml(t('estCargando')) : '');
-  const listo = s.indice && s.fecha, enHoja = !!(listo && s.sel && estMovil());
+  const listo = s.indice && s.fecha;
+  if (listo && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
+  const enHoja = !!(listo && s.sel && estMovil());
+  const detalle = listo ? estDetalle(enHoja ? '' : s.sel) : '';
+  estPoner(parte('.est-estado'), estEstado(detalle));
   estPoner(parte('.est-lista'), listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
-  estPonerDetalle(parte('.est-detalle'), listo ? estDetalle(enHoja ? '' : s.sel) : '');
+  estPonerDetalle(parte('.est-detalle'), detalle);
   estPonerDetalle(hoja, enHoja ? estDetalle(s.sel, true) : '');
   if (enHoja && !hoja.open) hoja.showModal();
   else if (!enHoja && hoja.open) hoja.close();
@@ -150,7 +166,7 @@ function estEnfocar(clave){
   const panel = document.getElementById('estadisticas-panel'), hoja = panel.querySelector('.est-hoja');
   const el = [...(hoja.open ? hoja : panel).querySelectorAll('[id],[data-est]')].find(e => estClaveFoco(e) === clave && !e.disabled && e.getClientRects().length)
     // Al llegar al primer o último día la flecha se desactiva: el foco pasa a la otra.
-    || (clave.startsWith('est-dia-') ? panel.querySelector('.est-dia button:not(:disabled)') : null)
+    || (/-(anterior|siguiente)$/.test(clave) ? (hoja.open ? hoja : panel).querySelector('.est-dia button:not(:disabled)') : null)
     || document.getElementById(hoja.open ? 'est-hoja-titulo' : 'est-vista-titulo');
   el?.focus({ preventScroll: true });
 }
@@ -167,11 +183,24 @@ async function pedirEstadisticas(nombre, signal){
   }
   throw error;
 }
+// Índice y día se publican en ficheros sueltos: entre las dos peticiones puede
+// salir otra revisión. Si no cuadran, el total sería de una y las horas de otra.
+function estCuadran(indice, dia){
+  const i = indice.serie_dias.indexOf(dia.fecha), igual = (a, b) => (a ?? null) === (b ?? null);
+  return Object.keys(dia.medios).every(d => indice.serie[d]) && Object.entries(indice.serie).every(([d, s]) =>
+    igual(dia.medios[d]?.pub?.titulares, s.titulares[i]) && (!s.pasadas || igual(dia.medios[d]?.runs?.pasadas, s.pasadas[i])));
+}
+async function pedirDiaEstadisticas(fecha, signal){
+  const dia = await pedirEstadisticas(`estadisticas-dia-${fecha}.json`, signal);
+  if (dia.fecha !== fecha || !dia.medios || typeof dia.medios !== 'object' || Array.isArray(dia.medios)
+      || !Object.values(dia.medios).every(m => m && (!m.pub || Number.isFinite(m.pub.titulares) && m.pub.titulares >= 0))) throw new Error('formato');
+  return dia;
+}
 async function cargarEstadisticas(renovar = false){
   const s = ESTADISTICAS, secuencia = ++s.secuencia;
   s.controller?.abort();
   const controller = s.controller = new AbortController();
-  s.cargando = true; s.error = false; pintarEstadisticas();
+  s.cargando = true; s.error = false; s.salto = null; pintarEstadisticas();
   let indice, fecha;
   try {
     indice = renovar || !s.indice ? validarIndiceEstadisticas(await pedirEstadisticas('estadisticas.json', controller.signal)) : s.indice;
@@ -179,18 +208,23 @@ async function cargarEstadisticas(renovar = false){
     // hoy nunca lo está. Quien miraba el último sigue en el último.
     const seguia = s.indice && indice !== s.indice && s.fecha === estUltimoDia(s.indice);
     fecha = !seguia && estDias(indice).includes(s.fecha) ? s.fecha : estUltimoDia(indice) || '';
-    let dia = null;
-    const cacheKey = indice.generado + '/' + fecha;
-    if (fecha){
-      dia = !renovar && s.cache.get(cacheKey) || await pedirEstadisticas(`estadisticas-dia-${fecha}.json`, controller.signal);
-      if (dia.fecha !== fecha || !dia.medios || typeof dia.medios !== 'object' || Array.isArray(dia.medios)
-          || !Object.values(dia.medios).every(m => m && (!m.pub || Number.isFinite(m.pub.titulares) && m.pub.titulares >= 0))) throw new Error('formato');
+    let dia = fecha && !renovar && s.cache.get(indice.generado + '/' + fecha) || null;
+    if (fecha && !dia){
+      dia = await pedirDiaEstadisticas(fecha, controller.signal);
+      if (!estCuadran(indice, dia)){
+        const nuevo = validarIndiceEstadisticas(await pedirEstadisticas('estadisticas.json', controller.signal));
+        // Con el índice nuevo, el día también puede haber cambiado.
+        if (nuevo.generado !== indice.generado) dia = await pedirDiaEstadisticas(fecha, controller.signal);
+        if (!nuevo.serie_dias.includes(fecha) || !estCuadran(nuevo, dia)) throw new Error('revisiones distintas');
+        indice = nuevo;
+      }
     }
     if (secuencia !== s.secuencia || !s.abierto) return;
     // Publicar juntos índice y detalle: un fallo conserva el resultado anterior.
     if (indice !== s.indice) s.cargadoEn = Date.now();
+    if (!seguia && s.fecha && s.fecha !== fecha) s.salto = s.fecha;
     s.indice = indice; s.dia = dia; s.fecha = fecha;
-    if (dia){ if (s.cache.size >= 30) s.cache.clear(); s.cache.set(cacheKey, dia); }
+    if (dia){ if (s.cache.size >= 30) s.cache.clear(); s.cache.set(indice.generado + '/' + fecha, dia); }
     estIrADestino();
   } catch (e){
     if (secuencia !== s.secuencia || controller.signal.aborted) return;
@@ -272,23 +306,24 @@ function sugerenciasEstadisticas(raw){
     ...MEDIOS_UNICOS.map(m => ({ value: m.dominio, label: m.medio || m.dominio, meta: m.dominio }))];
   return items.filter(x => normalize(x.label + ' ' + x.value).includes(q)).slice(0, 8).map(x => ({ ...x, kind: 'estadisticas', tipo: t('estTitulo') }));
 }
-function estSeleccionar(clave){
-  const s = ESTADISTICAS, grupo = clave.startsWith('g:'), abierto = s.abiertos.has(clave);
+function estSeleccionar(clave, zona = ''){
+  const s = ESTADISTICAS, grupo = /^[fg]:/.test(clave), abierto = s.abiertos.has(clave);
   s.destino = null;
   // Un grupo se despliega y, si el detalle está al lado, también se enseña. Uno
   // ya abierto que no era el del detalle solo se enseña: no se pliega sin querer.
   if (grupo && (estMovil() || !abierto || s.sel === clave)) abierto ? s.abiertos.delete(clave) : s.abiertos.add(clave);
   if (grupo && estMovil()) return pintarEstadisticas();
   const cambia = s.sel !== clave;
-  s.sel = clave; pintarEstadisticas();
+  s.sel = clave; s.selZona = zona; pintarEstadisticas();
   if (cambia) for (const c of ['.est-detalle', '.est-hoja']) Object.assign(document.querySelector(c), { scrollTop: 0, estY: null });
 }
-// Cerrar el detalle devuelve el foco a la fila que lo abrió, si sigue a la vista.
+// Cerrar el detalle devuelve el foco a la fila que lo abrió: un medio sin leer
+// también está en el árbol. Si esa ya no está, a la otra, y a la vista.
 function estVolverTotal(){
-  const clave = ESTADISTICAS.sel;
+  const { sel, selZona } = ESTADISTICAS;
   ESTADISTICAS.sel = ''; pintarEstadisticas();
-  const fila = [...document.querySelectorAll('.est-lista [data-est="sel"]')].find(b => b.dataset.valor === clave);
-  (fila || document.getElementById('est-vista-titulo'))?.focus({ preventScroll: !!fila });
+  const filas = [...document.querySelectorAll('.est-lista [data-est="sel"]')].filter(b => b.dataset.valor === sel);
+  (filas.find(b => b.dataset.zona === selZona) || filas[0] || document.getElementById('est-vista-titulo'))?.focus();
 }
 function wireEstadisticas(){
   const s = ESTADISTICAS, p = document.getElementById('estadisticas-panel');
@@ -301,7 +336,7 @@ function wireEstadisticas(){
     if (accion === 'cerrar') return cerrarEstadisticas();
     if (accion === 'reintentar') return void cargarEstadisticas(!s.indice || !!estDatoDia());
     if (accion === 'total') return estVolverTotal();
-    if (accion === 'sel') return estSeleccionar(valor);
+    if (accion === 'sel') return estSeleccionar(valor, b.dataset.zona);
     if (accion === 'fecha'){ s.fecha = valor; return void cargarEstadisticas(); }
     if (accion === 'mas'){ s.abiertos.has(valor) ? s.abiertos.delete(valor) : s.abiertos.add(valor); pintarEstadisticas(); }
   });

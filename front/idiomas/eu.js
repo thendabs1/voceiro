@@ -108,6 +108,7 @@ export default {
   "estErrores": "Irakurketa-erroreak",
   "estSemanaAntes": "Astebete lehenago",
   "estLeyBarra": "Altuera: titularrak, eskala lerroka",
+  "estDiaFuera": "{de}: 30 egunetatik kanpo · Irekita: {a}",
   "estGuardados": "Gordetako titularrak",
   "estPorDia": "Titularrak eguneko",
   "estMaximo": "geh. {n}",

@@ -24,7 +24,7 @@ function contexto(){
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
   c.movil = false; c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estParrilla, estFilas, estDetalle, estHabitual, estSinLeerEn, estRango, estSuma, estSeleccionar, estVolverTotal }; pintarEstadisticas = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estHabitual, estSinLeerEn, estRango, estSuma, estSeleccionar, estVolverTotal }; pintarEstadisticas = () => {};', c);
   const s = c.api.s;
   s.abierto = true; s.fecha = '2026-10-23';
   return c;
@@ -231,7 +231,7 @@ test('el total del día va junto al de una semana antes, cada uno con lo que fal
   assert.match(p, /<h2[^>]*>estGuardados · estTodos · mar, 29 dic<\/h2>/);
   assert.match(p, /<dt>estTitulares<\/dt><dd>140<\/dd><\/div><div><dt>estSemanaAntes, mar, 22 dic · estsinleer: 1<\/dt><dd>100<\/dd><\/div><div><dt>estConTitulares<\/dt><dd>2<\/dd><\/div><\/dl>/);
   const v = [...p.matchAll(/data-valor="(|g:[^"]+)"[\s\S]*?class="est-v">([^<]+)</g)].map(m => [m[1], m[2]]);
-  assert.deepEqual(v, [['', '140'], ['g:Nacional', '80'], ['g:Regional', '60'], ['g:estSinSeguimiento', '0']]);
+  assert.deepEqual(v, [['', '140'], ['g:Nacional', '80'], ['g:Regional · Galicia', '60'], ['g:estSinSeguimiento', '0']]);
   // La primera semana de la ventana no tiene otra detrás.
   c.api.s.fecha = TREINTA[3]; assert.doesNotMatch(c.api.estParrilla(), /estSemanaAntes/);
 });
@@ -251,19 +251,19 @@ test('el árbol va de familia a grupo y medio, plegado y de más a menos titular
   const c = ventana({ 'a.es': serieDe(() => 10), 'b.gal': serieDe(() => 20), 'c.cat': serieDe(() => 30), 'd.cat': serieDe(() => 40) },
     { 'b.gal': 'Regional · Galicia', 'c.cat': 'Regional · Cataluña', 'd.cat': 'Regional · Cataluña' });
   const filas = () => [...c.api.estFilas().matchAll(/data-valor="([^"]+)" data-zona="arbol"/g)].map(m => m[1]);
-  assert.deepEqual(filas(), ['g:Regional', 'g:Nacional']);
+  assert.deepEqual(filas(), ['f:Regional', 'g:Nacional']);
   c.document = { querySelector: () => ({}) };
-  c.api.estSeleccionar('g:Regional');
-  assert.equal(c.api.s.sel, 'g:Regional');
-  assert.deepEqual(filas(), ['g:Regional', 'g:Regional · Cataluña', 'g:Regional · Galicia', 'g:Nacional']);
+  c.api.estSeleccionar('f:Regional');
+  assert.equal(c.api.s.sel, 'f:Regional');
+  assert.deepEqual(filas(), ['f:Regional', 'g:Regional · Cataluña', 'g:Regional · Galicia', 'g:Nacional']);
   c.api.estSeleccionar('g:Regional · Cataluña'); c.api.estSeleccionar('g:Nacional');
-  assert.deepEqual(filas(), ['g:Regional', 'g:Regional · Cataluña', 'm:d.cat', 'm:c.cat', 'g:Regional · Galicia', 'g:Nacional', 'm:a.es']);
+  assert.deepEqual(filas(), ['f:Regional', 'g:Regional · Cataluña', 'm:d.cat', 'm:c.cat', 'g:Regional · Galicia', 'g:Nacional', 'm:a.es']);
   // Volver a un grupo abierto lo enseña; otra pulsación lo pliega.
-  c.api.estSeleccionar('g:Regional'); assert.ok(c.api.s.abiertos.has('g:Regional'));
-  c.api.estSeleccionar('g:Regional'); assert.ok(!c.api.s.abiertos.has('g:Regional'));
+  c.api.estSeleccionar('f:Regional'); assert.ok(c.api.s.abiertos.has('f:Regional'));
+  c.api.estSeleccionar('f:Regional'); assert.ok(!c.api.s.abiertos.has('f:Regional'));
   // En móvil el grupo solo se despliega: la hoja es para los medios.
   c.movil = true; c.api.s.sel = '';
-  c.api.estSeleccionar('g:Regional'); assert.equal(c.api.s.sel, ''); assert.ok(c.api.s.abiertos.has('g:Regional'));
+  c.api.estSeleccionar('f:Regional'); assert.equal(c.api.s.sel, ''); assert.ok(c.api.s.abiertos.has('f:Regional'));
 });
 
 test('buscar filtra por nombre o dominio dentro de la selección, sin tocar el campo', () => {
@@ -346,4 +346,71 @@ test('nombres, secciones, fuentes y errores del JSON se escapan', () => {
   c.api.s.dia = { fecha: TREINTA[29], medios: { 'a.es': { pub: { titulares: 4, secciones: { [malo]: 3, b: 1 }, fuentes: { [malo]: 4 } }, runs: { pasadas: 2, ok: 1, errores: { [malo]: 1 } } } } };
   const todo = c.api.estDetalle('m:a.es') + c.api.estParrilla() + c.api.estBarra();
   assert.doesNotMatch(todo, /<img/); assert.ok(todo.match(/&lt;img/g).length >= 6);
+});
+
+// ── Revisión de bc67efed ──
+test('si entre las dos peticiones sale otra revisión, se vuelve a pedir el índice; si siguen sin cuadrar, no se mezclan', async () => {
+  const c = html(contexto()), pedidos = [];
+  const nuevo = { ...indice(), generado: '2026-10-24T05:00:00+02:00', serie: { ...indice().serie, 'b.es': { titulares: [2, 9] } } };
+  const diaNuevo = { ...dia('2026-10-23'), medios: { ...dia('2026-10-23').medios, 'b.es': { pub: { titulares: 9 } } } };
+  c.fetch = async url => { pedidos.push(url); const n = pedidos.filter(u => u.endsWith('estadisticas.json')).length;
+    return { ok: true, json: async () => url.endsWith('estadisticas.json') ? (n > 1 ? nuevo : indice()) : diaNuevo }; };
+  await c.api.cargarEstadisticas();
+  assert.equal(c.api.s.indice.serie['b.es'].titulares[1], 9); assert.equal(c.api.s.dia.medios['b.es'].pub.titulares, 9); assert.equal(c.api.s.error, false);
+  assert.equal(pedidos.length, 4);
+  // El otro lado va retrasado y no se pone al día: la parrilla sigue, sin horas de otra revisión.
+  const d = html(contexto());
+  d.fetch = async url => ({ ok: true, json: async () => url.endsWith('estadisticas.json') ? indice() : diaNuevo });
+  await d.api.cargarEstadisticas();
+  assert.equal(d.api.s.dia, null); assert.equal(d.api.s.error, true); assert.match(d.api.estParrilla(), /g:Nacional/);
+});
+
+test('con la selección vacía el fallo se dice arriba, y un grupo que ya no existe no la deja vacía', () => {
+  const c = ventana({ 'a.es': serieDe(() => 10) });
+  c.PRESETS.lista = [{ id: 'p', nombre: 'P', grupos: [], palabras: ['vivienda'] }];
+  c.api.s.ambito = 'modo:p'; c.api.s.error = true;
+  assert.match(c.api.estEstado(c.api.estDetalle('')), /estErrorCarga.*data-est="reintentar"/);
+  c.api.s.ambito = 'grupo:Borrado';
+  assert.equal(c.api.estAmbito(), 'todos');
+  // Con detalle, lo dice él y no se repite.
+  assert.match(c.api.estDetalle(''), /data-est="reintentar"/); assert.equal(c.api.estEstado(c.api.estDetalle('')), '');
+});
+
+test('una familia y un grupo que se llaman igual son filas distintas; si solo hay un grupo, se ve su nombre entero', () => {
+  const c = ventana({ 'a.es': serieDe(() => 10), 'b.gal': serieDe(() => 5) }, { 'a.es': 'Regional', 'b.gal': 'Regional · Galicia' });
+  c.document = { querySelector: () => ({}) };
+  c.api.estSeleccionar('f:Regional');
+  const claves = () => [...c.api.estFilas().matchAll(/data-valor="([^"]+)" data-zona="arbol"/g)].map(m => m[1]);
+  assert.deepEqual(claves(), ['f:Regional', 'g:Regional', 'g:Regional · Galicia']);
+  assert.deepEqual(copia(c.api.estDominiosDe('f:Regional')), ['a.es', 'b.gal']); assert.deepEqual(copia(c.api.estDominiosDe('g:Regional')), ['a.es']);
+  c.api.estSeleccionar('g:Regional'); assert.deepEqual(claves(), ['f:Regional', 'g:Regional', 'm:a.es', 'g:Regional · Galicia']);
+  c.api.s.ambito = 'grupo:Regional · Galicia';
+  assert.match(c.api.estFilas(), /data-zona="arbol"[^>]*>\s*<span class="est-n">Regional · Galicia</);
+});
+
+test('si el día elegido salió de la ventana, se dice cuál y qué día se abre', async () => {
+  const c = html(contexto());
+  c.api.s.fecha = '2026-09-01';
+  c.fetch = async url => ({ ok: true, json: async () => url.endsWith('estadisticas.json') ? indice() : dia('2026-10-23') });
+  await c.api.cargarEstadisticas();
+  assert.match(c.api.estEstado(''), /estDiaFuera\{&quot;de&quot;:&quot;1 sept?&quot;,&quot;a&quot;:&quot;23 oct&quot;\}/);
+  await c.api.cargarEstadisticas();
+  assert.equal(c.api.estEstado(''), '');
+});
+
+test('cerrar el detalle devuelve el foco a la fila desde la que se abrió, y a la vista', () => {
+  const c = contexto(); let foco;
+  const fila = zona => ({ dataset: { valor: 'm:b.es', zona }, focus: o => { foco = [zona, o]; } });
+  let filas = [fila('sin-leer'), fila('arbol')];
+  c.document = { querySelector: () => ({}), querySelectorAll: () => filas, getElementById: () => null };
+  c.api.estSeleccionar('m:b.es', 'arbol'); c.api.estVolverTotal();
+  assert.equal(c.api.s.sel, ''); assert.equal(foco[0], 'arbol'); assert.ok(!foco[1]?.preventScroll);
+  c.api.estSeleccionar('m:b.es', 'arbol'); filas = [fila('sin-leer')]; c.api.estVolverTotal();
+  assert.equal(foco[0], 'sin-leer');
+});
+
+test('la hoja del móvil, que tapa la barra, lleva sus propias flechas de día', () => {
+  const c = ventana({ 'a.es': serieDe(() => 10) });
+  assert.match(c.api.estDetalle('m:a.es', true), new RegExp(`id="est-hoja-anterior"[^>]*data-valor="${TREINTA[28]}"`));
+  assert.match(c.api.estDetalle('m:a.es', true), /id="est-hoja-titulo"/); assert.doesNotMatch(c.api.estDetalle('m:a.es'), /est-hoja/);
 });

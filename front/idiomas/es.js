@@ -186,6 +186,7 @@ export default {
   "estErrores": "Errores de lectura",
   "estSemanaAntes": "Una semana antes",
   "estLeyBarra": "Altura: titulares, escala por fila",
+  "estDiaFuera": "{de}: fuera de los 30 días · Abierto: {a}",
   "estGuardados": "Titulares guardados",
   "estPorDia": "Titulares por día",
   "estMaximo": "máx. {n}",

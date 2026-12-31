@@ -37,6 +37,7 @@
 .est-tit span+span{font-weight:400;white-space:nowrap}
 /* Parrilla: nombre, 30 días, titulares y lo habitual como referencia. */
 .estadisticas-panel .est-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px) 3.6em 4.6em;gap:10px;align-items:center;width:100%;padding:0 6px;border-radius:4px;font-variant-numeric:tabular-nums}
+.estadisticas-panel .est-fila{scroll-margin:calc(var(--est-barra,0px) + 8px) 0 8px}
 .estadisticas-panel .est-fila[aria-current],.estadisticas-panel .est-fila[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
 .est-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .est-v,.est-p{text-align:right}
@@ -95,6 +96,8 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .estadisticas-panel .est-fila{min-height:25px}.estadisticas-panel .est-mas{min-height:28px}
   .estadisticas-panel .est-cab{min-height:20px}
 }
+/* Con el dedo no se acierta un día en el eje: están ‹ › y la hoja. */
+@media(pointer:coarse){.est-ejes{pointer-events:none}}
 @media(max-width:760px){
   .estadisticas-panel{font-size:.82em}
   .est-cabecera{gap:6px 8px}
@@ -106,5 +109,5 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .estadisticas-panel .est-fila{grid-template-columns:minmax(0,1fr) 112px 3.2em;gap:7px}
   .estadisticas-panel .est-fila:not(.est-cab){min-height:44px}
   .est-fila .est-p,.est-cab .est-v{display:none}
-  .est-ejes{pointer-events:none}
+  .est-hoja .est-dia{margin:-6px 0 4px -10px}
 }
