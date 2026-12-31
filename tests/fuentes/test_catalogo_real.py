@@ -21,6 +21,7 @@ HOSTS_DE_FUENTE_EXTERNOS = {
     ('libertaddigital.com', 'feeds.feedburner.com'): 'Agregador FeedBurner',
     ('elnuevoherald.com', 'feeds.mcclatchy.com'): 'Feed de McClatchy',
     ('bbc.com', 'feeds.bbci.co.uk'): 'Feed de BBC',
+    ('capgros.com', 'capgros.elnacional.cat'): 'Feed en la red de El Nacional',
     ('324.cat', 'api.3cat.cat'): 'API de 3Cat',
     ('invertia.com', 'www.elespanol.com'): 'Sección de El Español',
     ('elandroidelibre.elespanol.com', 'www.elespanol.com'): 'Sección de El Español',
@@ -70,7 +71,7 @@ class CatalogoReal(unittest.TestCase):
                         self.assertLessEqual(len(args), 1)
                         self.assertTrue(all(isinstance(q, str) and q.strip() for q in args))
                     else:
-                        self.assertLessEqual(len(args), 2)
+                        self.assertLessEqual(len(args), 3 if tipo == 'scrape' else 2)
                         if tipo != 'scrape':
                             self.assertTrue(args)
                         if args:
@@ -80,8 +81,8 @@ class CatalogoReal(unittest.TestCase):
                             self.assertTrue(url.hostname)
                             self.assertIsNone(url.username)
                             self.assertIsNone(url.password)
-                        if len(args) == 2:
-                            self.assertIn(args[1], {'relay', 'noverify', 'fechadas'} if tipo == 'scrape' else {'relay', 'relay-es'})
+                        self.assertLessEqual(set(args[1:]), {'relay', 'relay-es'} | (
+                            {'noverify', 'fechadas'} if tipo == 'scrape' else set()))
 
     def test_hosts_de_fuente_coherentes_con_d_o_excepcion_explicita(self):
         excepciones_usadas = set()

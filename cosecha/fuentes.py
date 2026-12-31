@@ -187,6 +187,10 @@ def _log_vacio(medio, tag, r):
 _FEEDS_SOLO_DIA = {'carm.es', 'consellodacultura.gal'}
 
 
+# Las publican una a una en el feed, mezcladas con las noticias.
+_ESQUELAS_RE = re.compile(r'/llista-de-difunts/|/esquelas-')
+
+
 def _rss(medio, url, relay=False):
     r, estado = _get_xml(medio, url, relay, 'RSS')
     if r is None:
@@ -198,6 +202,8 @@ def _rss(medio, url, relay=False):
             # una hora que permita justificar una publicación adelantada.
             hoy = datetime.now(config.TZ_MADRID).date().isoformat()
             items = [it for it in items if not it.get('dia_pub') or it['dia_pub'] <= hoy]
+        elif medio['d'] in ('diaridesabadell.com', 'infobierzo.com'):
+            items = [it for it in items if not _ESQUELAS_RE.search(it['enlace'])]
         elif medio['d'] in _FEEDS_SOLO_DIA:
             for it in items:
                 if it['fecha_pub'][11:19] == '00:00:00':
@@ -289,11 +295,18 @@ def _news_sitemap(medio, url, relay=False):
 def _scrape(medio, url=None, relay=False, verify=True, fechadas=False):
     url = url or f"https://{medio['d']}"
     # Por el relay, `url` sigue siendo la base para resolver los enlaces
-    fetch_url = config.DENO_RELAY_BASE + quote(url, safe='') if relay else url
-    tag = 'SCRAPE RELAY' if relay else 'SCRAPE'
+    fetch_url, cabeceras, tag = url, None, 'SCRAPE'
+    if relay == 'relay-es':
+        if not (RELAY_ES_URL and RELAY_ES_CLAVE):
+            return None, 'sin relay-es'
+        tag = 'SCRAPE RELAY-ES'
+        fetch_url, cabeceras = _peticion_relay_es(url)
+    elif relay:
+        tag = 'SCRAPE RELAY'
+        fetch_url, cabeceras = config.DENO_RELAY_BASE + quote(url, safe=''), RELAY_HEADERS
     try:
         r = SESSION.get(fetch_url, timeout=config.TIMEOUT, allow_redirects=True,
-                        verify=verify, headers=RELAY_HEADERS if relay else None)
+                        verify=verify, headers=cabeceras)
         if r.status_code != 200:
             print(f"  [{tag} {r.status_code}] {medio['n']}")
             return None, f'HTTP {r.status_code}'
@@ -625,7 +638,7 @@ ETIQUETA_FUENTE = {
 
 def _probar_fuente(medio, f):
     """Ejecuta una fuente ('rss', url[, 'relay' | 'relay-es']),
-    ('scrape'[, url[, 'relay' | 'noverify' | 'fechadas']])…"""
+    ('scrape'[, url[, 'relay' | 'relay-es' | 'noverify' | 'fechadas'…])…"""
     tipo, args = f[0], f[1:]
     relay = next((a for a in args[1:] if a in ('relay', 'relay-es')), None)
     if tipo == 'rss':

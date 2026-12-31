@@ -46,6 +46,6 @@ test('devuelve la respuesta del medio con su estado y no sigue redirecciones fue
 
 test('los hosts del Worker son los que piden relay-es en medios.py', () => {
   const medios = readFileSync(new URL('../../medios.py', import.meta.url), 'utf8');
-  const usados = [...medios.matchAll(/'(https:[^']+)', 'relay-es'\)/g)].map((m) => new URL(m[1]).hostname);
+  const usados = [...medios.matchAll(/'(https:[^']+)'(?:, 'fechadas')?, 'relay-es'\)/g)].map((m) => new URL(m[1]).hostname);
   assert.deepEqual([...new Set(usados)].sort(), [...HOSTS].sort());
 });

@@ -40,7 +40,7 @@ test('catálogo real: grupo:deportes incluye medios sin tag:futbol; nacional no 
 });
 
 test('catálogo real: medio: admite prefijos y nombres, no es un dominio exacto', () => {
-  assert.deepEqual(dominios('medio:as'), ['actualidad.asturias.es', 'apnews.com', 'as.com', 'lavozdeasturias.es']);
+  assert.deepEqual(dominios('medio:as'), ['actualidad.asturias.es', 'apnews.com', 'as.com', 'asturiasmundial.com', 'lavozdeasturias.es']);
   assert.deepEqual(dominios('medio:"el país"'), ['elpais.com', 'elpais.com.uy']);
   assert.deepEqual(dominios('medio:"mundo deportivo"'), ['mundodeportivo.com']);
   assert.deepEqual(dominios('web:as.com'), ['as.com']);

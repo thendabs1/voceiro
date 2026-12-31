@@ -9,8 +9,18 @@
 // caduca a los VENTANA_S segundos. Solo a los hosts de HOSTS, por https.
 
 export const HOSTS = new Set([
+  'actualidad.asturias.es',
+  'concellodelugo.gal',
+  'fedme.es',
+  'rfep.es',
+  'www.depo.gal',
   'www.elboletin.com',
   'www.faz.net',
+  'www.flleida.cat',
+  'www.navarra.es',
+  'www.parlamentodegalicia.gal',
+  'www.rfebm.com',
+  'www.xunta.gal',
 ]);
 const VENTANA_S = 120;
 const ESPERA_MS = 20000;

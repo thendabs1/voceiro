@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from cosecha import fechas, fuentes, texto
+from cosecha import config, fechas, fuentes, texto
 from test_recolector import TITULO, respuesta
 
 
@@ -83,6 +83,29 @@ class Tarjetas(unittest.TestCase):
         self.assertEqual(leer('otro.es', medianoche), [('2026-12-30T00:00:00+01:00', '')])
         self.assertEqual(leer('culturagalega.gal', 'Thu, 01 Jan 1970 00:00:00 +0100', tarde),
                          [('', ''), ('2026-12-30T17:05:00+01:00', '')])
+
+    def test_feed_sin_esquelas(self):
+        xml = '<rss version="2.0"><channel>' + ''.join(
+            f'<item><title>{TITULO}</title><link>https://www.diaridesabadell.com/{r}</link></item>'
+            for r in ('obituaris/llista-de-difunts/obituari-x', 'ca/noticia/a')) + '</channel></rss>'
+        with patch.object(fuentes.SESSION, 'get', return_value=respuesta(xml.encode())):
+            items, _ = fuentes._rss({'d': 'diaridesabadell.com', 'n': 'x'}, 'https://www.diaridesabadell.com/feed_rss/')
+        self.assertEqual([i['enlace'] for i in items], ['https://www.diaridesabadell.com/ca/noticia/a'])
+
+    def test_listado_fechado_por_los_dos_relays(self):
+        url, html = 'https://concello.gal/novas', f'<li>30/12/2025 <a href="/n/a">{TITULO}</a></li>'.encode()
+        for via in ('relay', 'relay-es'):
+            with self.subTest(via=via), patch.object(fuentes, 'RELAY_ES_URL', 'https://madrid.test'), \
+                    patch.object(fuentes, 'RELAY_ES_CLAVE', 'clave'), \
+                    patch.object(fuentes.SESSION, 'get', return_value=respuesta(html)) as pedir:
+                items, _ = fuentes._probar_fuente({'d': 'concello.gal', 'n': 'x'}, ('scrape', url, 'fechadas', via))
+                self.assertEqual([(i['enlace'], i['dia_pub']) for i in items], [('https://concello.gal/n/a', '2025-12-30')])
+                destino = pedir.call_args.args[0]
+                self.assertTrue(destino.startswith('https://madrid.test/' if via == 'relay-es' else config.DENO_RELAY_BASE))
+                self.assertEqual('x-firma' in (pedir.call_args.kwargs['headers'] or {}), via == 'relay-es')
+        with patch.object(fuentes, 'RELAY_ES_URL', ''):
+            self.assertEqual(fuentes._probar_fuente({'d': 'concello.gal', 'n': 'x'}, ('scrape', url, 'fechadas', 'relay-es')),
+                             (None, 'sin relay-es'))
 
     def test_viejo_topo_dia_de_firma_sin_autor_categoria_ni_otra_tarjeta(self):
         html = f'''<div>
