@@ -106,21 +106,26 @@ function estPasos(id){
     <b aria-live="polite">${!actual ? '—' : escapeHtml(agenda ? estLapso(actual) : estFecha(fecha, true))}</b>
     ${paso('siguiente', dias.find(f => f > actual), agenda ? 'estSemanaSiguiente' : 'estDiaSiguiente', 'chevron-right')}${!agenda && estProvisional() ? `<span class="est-revisable">${escapeHtml(t('estRevisable'))}</span>` : ''}</div>`;
 }
-// Las pantallas, ‹ día › y cerrar; en «Medios», también la selección y buscar.
+// Las pantallas, ‹ día › y cerrar: igual en las cuatro. Lo propio de cada una va encima de su lista.
 function estBarra(){
-  const s = ESTADISTICAS, ambito = estAmbito(), catalogo = s.indice?.medios || {};
-  const option = (valor, texto) => `<option value="${escapeHtml(valor)}"${ambito === valor ? ' selected' : ''}>${escapeHtml(texto)}</option>`;
-  // Las familias con varios grupos («Regional») van delante de los suyos.
-  const grupos = [...new Set(Object.values(catalogo).flatMap(m => m.g.includes(' · ') ? [m.g, m.g.split(' · ')[0]] : [m.g]))].sort((a, b) => a.localeCompare(b));
+  const s = ESTADISTICAS;
   const actual = { comparar: 'medios', comunidades: s.deGrupo ? 'medios' : 'palabras' }[s.vista] || s.vista;
   const pantalla = (vista, clave) => `<button type="button" data-est="vista" data-valor="${vista}"${actual === vista ? ' aria-current="page"' : ''}>${escapeHtml(t(clave))}</button>`;
   return `<nav class="est-vistas" aria-label="${escapeHtml(t('estTitulo'))}">${pantalla('temas', 'estTemas')}${pantalla('medios', 'estMedios')}${pantalla('palabras', 'estPalabras')}${pantalla('agenda', 'calAgenda')}</nav>
     ${s.vista === 'comparar' ? estBarraComparar() : s.vista === 'comunidades' ? s.deGrupo ? estBoton('salir-comunidades', `‹ ${s.deGrupo.slice(2)}`) : estBoton('ver-palabra', `‹ «${estPalabraComunidades()?.t || t('estPalabras')}»`) : estPasos('est-dia')}
-    ${actual !== s.vista || s.vista === 'agenda' ? '' : s.vista !== 'medios' ? `<span class="est-nota">${escapeHtml(t(s.vista === 'temas' ? 'estTemasAmbito' : 'estPrensaEspana'))}</span>` : `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
+    ${s.vista === 'palabras' ? `<span class="est-nota">${escapeHtml(t('estPrensaEspana'))}</span>` : ''}
+    <button type="button" class="est-ico est-cerrar" data-est="cerrar" aria-label="${escapeHtml(t('estCerrar'))}" title="${escapeHtml(t('estCerrar'))}">${ico('x')}</button>`;
+}
+// Encima de la lista de «Medios»: la selección, buscar y comparar.
+function estFiltrosMedios(){
+  const ambito = estAmbito(), catalogo = ESTADISTICAS.indice?.medios || {};
+  const option = (valor, texto) => `<option value="${escapeHtml(valor)}"${ambito === valor ? ' selected' : ''}>${escapeHtml(texto)}</option>`;
+  // Las familias con varios grupos («Regional») van delante de los suyos.
+  const grupos = [...new Set(Object.values(catalogo).flatMap(m => m.g.includes(' · ') ? [m.g, m.g.split(' · ')[0]] : [m.g]))].sort((a, b) => a.localeCompare(b));
+  return `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
     ${PRESETS.lista.length ? `<optgroup label="${escapeHtml(t('estModos'))}">${PRESETS.lista.map(p => option('modo:' + p.id, p.nombre)).join('')}</optgroup>` : ''}
     ${grupos.length ? `<optgroup label="${escapeHtml(t('estGrupos'))}">${grupos.map(g => option('grupo:' + g, g)).join('')}</optgroup>` : ''}</select>
-    <input type="search" id="est-buscar-medio" placeholder="${escapeHtml(t('estBuscarMedio'))}" aria-label="${escapeHtml(t('estBuscarMedio'))}" autocomplete="off">${estBoton('comparar-medios', t('estComparar'))}`}
-    <button type="button" class="est-ico est-cerrar" data-est="cerrar" aria-label="${escapeHtml(t('estCerrar'))}" title="${escapeHtml(t('estCerrar'))}">${ico('x')}</button>`;
+    <input type="search" id="est-buscar-medio" placeholder="${escapeHtml(t('estBuscarMedio'))}" aria-label="${escapeHtml(t('estBuscarMedio'))}" autocomplete="off">${estBoton('comparar-medios', t('estComparar'))}`;
 }
 // Solo se repinta lo que cambia: recrear el campo cierra el teclado del móvil, y
 // recrear el detalle lo devuelve arriba.
@@ -178,8 +183,6 @@ function pintarEstadisticas(){
   estPedirFicheros(estFicherosQueTocan());
   panel.setAttribute('aria-busy', String(s.cargando || estFicherosQueTocan().some(n => EST_FICHEROS.get(n)?.controller)));
   estPoner(parte('.est-cabecera'), estBarra());
-  const buscar = document.getElementById('est-buscar-medio');
-  if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
   if (listo && medios && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
   const enHoja = !!(pantalla ? pantalla.ficha : listo && medios && s.sel && estMovil()), enPagina = !!(pantalla?.detalle && estMovil());
   const detalle = pantalla ? pantalla.detalle : listo ? estDetalle(enHoja ? '' : s.sel) : '';
@@ -190,9 +193,11 @@ function pintarEstadisticas(){
   parte('.est-detalle').hidden = !detalle;
   estVigilarAtras(enPagina);
   // La caja, aparte de lo que cambia al teclear: rehacerla cierra el teclado del móvil.
-  estPoner(parte('.est-caja'), ['palabras', 'comunidades'].includes(s.vista) ? `<label for="est-buscar-palabra">${escapeHtml(t('estBuscarPalabra'))}</label><input type="search" id="est-buscar-palabra" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">` : '');
+  estPoner(parte('.est-caja'), medios ? estFiltrosMedios() : ['palabras', 'comunidades'].includes(s.vista) ? `<label for="est-buscar-palabra">${escapeHtml(t('estBuscarPalabra'))}</label><input type="search" id="est-buscar-palabra" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">` : '');
   const caja = document.getElementById('est-buscar-palabra');
   if (caja && caja.value !== s.escrito) caja.value = s.escrito;
+  const buscar = document.getElementById('est-buscar-medio');
+  if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
   estPoner(parte('.est-contenido'), pantalla ? pantalla.lista : listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
   estPonerDetalle(parte('.est-detalle'), detalle);
   estPonerDetalle(hoja, ficha && estado ? `<p class="est-estado" role="status">${estado}</p>${ficha}` : ficha);

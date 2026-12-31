@@ -76,7 +76,8 @@ conservando sus estados. El total del archivo está en Estadísticas.
 de ellas salen «Comparar medios» (`14-estadisticas-comparar.js`) y «Por comunidad»
 (`14-estadisticas-comunidades.js`), sin pestaña propia. Se
 abre siempre en «Temas», o en «Medios» si se pide un medio. La barra tiene las pantallas,
-‹ día › (en «Agenda», ‹ semana ›) y cerrar; en «Medios», también la selección y el buscador. La selección
+‹ día › (en «Agenda», ‹ semana ›) y cerrar, igual en las cuatro; en «Medios», la selección, el buscador y
+«Comparar» van en una fila encima de la lista. La selección
 es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
 o familia; sin elegirla, sigue al modo activo.
 

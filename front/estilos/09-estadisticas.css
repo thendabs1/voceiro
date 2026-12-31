@@ -10,7 +10,7 @@
 .est-nota,.est-estado{font-size:.86em;color:var(--muted)}
 .est-estado:empty{display:none}
 .estadisticas-panel [data-est="reintentar"]{color:var(--accent);text-decoration:underline;padding:0 6px}
-/* Barra: pantallas, ‹ día ›, selección, buscar y cerrar. */
+/* Barra: pantallas, ‹ día › y cerrar. */
 .est-cabecera{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:4px 0 8px;border-bottom:1px solid var(--border)}
 .est-vistas{display:flex;gap:2px}
 .estadisticas-panel .est-vistas button{padding:0 10px}
@@ -19,9 +19,8 @@
 .est-dia b{min-width:8.5em;text-align:center;font-size:1.05em}
 .estadisticas-panel .est-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;font-size:1.1em}
 .est-revisable{font-size:.8em;color:var(--muted);border:1px solid var(--btn-border);border-radius:9px;padding:0 7px;margin-left:4px}
-.est-cabecera :is(select,input){font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--btn-border);border-radius:6px;min-height:44px;padding:0 8px;min-width:0}
+:is(.est-cabecera,.est-caja) select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--btn-border);border-radius:6px;min-height:44px;padding:0 8px;min-width:0}
 .est-cabecera select{max-width:19em}
-.est-cabecera input{flex:1;max-width:17em}
 .est-cerrar{margin-left:auto}
 /* Lista a la izquierda y detalle a la derecha. El detalle se desplaza por su
    cuenta, con su propia altura, y la lista sigue a la vista. Sin bajar la página,
@@ -135,6 +134,11 @@
 .est-caja{display:grid;gap:2px;margin-top:10px;max-width:32em}
 .est-caja label{font-weight:600}
 .est-caja input{font:inherit;font-size:max(1em,16px);color:var(--fg);background:var(--bg);border:1px solid var(--btn-border);border-radius:6px;min-height:44px;padding:0 10px;width:100%;box-sizing:border-box}
+/* En «Medios», la selección, buscar y comparar, en una fila. */
+[data-vista="medios"] .est-caja{display:flex;gap:8px;max-width:none}
+.est-caja select{flex:0 1 auto;max-width:15em;text-overflow:ellipsis}
+.est-caja #est-buscar-medio{flex:1 1 10.4em;width:0;min-width:10.4em}
+.estadisticas-panel [data-est="comparar-medios"]{flex:none;border:1px solid var(--btn-border);padding:0 12px}
 .estadisticas-panel .est-sug{display:grid;grid-template-columns:minmax(0,1fr) 5em 3.4em;gap:8px;align-items:center;width:100%;padding:3px 8px;font-variant-numeric:tabular-nums;scroll-margin:calc(var(--est-barra,0px) + 8px) 0 8px}
 .estadisticas-panel .est-sug[aria-current],.estadisticas-panel .est-sug[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
 .est-sug b{font-weight:600;overflow-wrap:anywhere;line-height:1.25}
@@ -217,7 +221,7 @@
 .est-com-b u{position:absolute;top:0;bottom:0;border-left:2px dotted var(--fg)}
 .est-com-media::before{content:'';display:inline-block;height:1em;border-left:2px dotted var(--fg);vertical-align:middle;margin-right:5px}
 .estadisticas-panel .est-com-nota{padding:6px 8px 0}
-.estadisticas-panel :is([data-est="por-comunidad"],[data-est="comparar-medios"],[data-est="salir-comparar"],[data-est="salir-comunidades"],.est-cabecera [data-est="ver-palabra"]){color:var(--accent);text-decoration:underline;padding:0 6px;white-space:nowrap}
+.estadisticas-panel :is([data-est="por-comunidad"],[data-est="salir-comparar"],[data-est="salir-comunidades"],.est-cabecera [data-est="ver-palabra"]){color:var(--accent);text-decoration:underline;padding:0 6px;white-space:nowrap}
 .estadisticas-panel .est-cabecera>:is([data-est="ver-palabra"],[data-est="salir-comunidades"]){max-width:20em;overflow:hidden;text-overflow:ellipsis}
 /* Detalle */
 .est-det-cab{display:flex;gap:8px;justify-content:space-between;align-items:start}
@@ -249,7 +253,7 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
 .estadisticas-abiertas :is(#tiempo-tarjeta,#avisos-panel,#chips-busqueda,.res-linea,#resultados,#cargar-mas-wrap){display:none!important}
 /* Escritorio con ratón: más denso; en táctil se quedan los 44 px. */
 @media(pointer:fine) and (min-width:761px){
-  .estadisticas-panel button,.est-cabecera :is(select,input){min-height:32px}
+  .estadisticas-panel button,:is(.est-cabecera,.est-caja) select{min-height:32px}
   .estadisticas-panel .est-ico{width:32px}
   .estadisticas-panel .est-fila{min-height:25px}.estadisticas-panel .est-mas{min-height:28px}
   .estadisticas-panel .est-cab{min-height:20px}
@@ -258,19 +262,25 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   /* Con tres, un nombre largo va en dos líneas: las filas de todas empiezan a la vez. */
   [style*="--est-n:2"] .est-frente :is(th,td):nth-child(4){width:9.5em}
   [style*="--est-n:3"] .est-frente thead th{height:3.6em}
-  .est-caja input{min-height:36px;font-size:1em}.est-chips{gap:4px}.estadisticas-panel .est-chips button{min-height:24px;padding:0 7px;font-size:.9em}
+  .est-caja input{min-height:36px;font-size:1em}.est-caja #est-buscar-medio{min-height:32px}.est-chips{gap:4px}.estadisticas-panel .est-chips button{min-height:24px;padding:0 7px;font-size:.9em}
 }
 /* Con el dedo no se acierta un día en el eje ni una semana en la serie: están ‹ › y la
    hoja. En la serie, solo sus barras: el toque caería en la hoja, que se cierra. */
 @media(pointer:coarse){.est-ejes,.est-citas .est-tira,.est-serie>*{pointer-events:none}}
+/* Cerrar, siempre en la fila de las pantallas: antes cede la nota, en dos líneas. */
+@media(min-width:761px){.est-cabecera{flex-wrap:nowrap}.est-cabecera>*{flex:none}.est-cabecera>:is(select,.est-nota){flex:0 1 auto;min-width:0}.est-cabecera>.est-nota{line-height:1.2}}
+@media(min-width:761px) and (max-width:900px){.est-dia b{min-width:6.6em}}
 /* En «Palabras» manda la ficha: la lista, estrecha. */
 @media(min-width:761px){.estadisticas-panel[data-vista="palabras"] .est-cuerpo{grid-template-columns:320px minmax(0,1fr)}}
 @media(max-width:760px){
   .estadisticas-panel{font-size:.82em}
   .est-cabecera{gap:6px 8px}
-  /* Dos filas: día y cerrar; selección y buscar. */
   .est-dia b{min-width:6.6em}
-  .est-cabecera :is(select,input){flex:1 1 40%;max-width:none;order:1}
+  .est-cabecera select{flex:1 1 40%;max-width:none;order:1}
+  /* La selección y comparar; debajo, buscar. */
+  [data-vista="medios"] .est-caja{flex-wrap:wrap}
+  .est-caja select{flex:1;max-width:none}
+  .est-caja #est-buscar-medio{flex:1 0 100%;max-width:none;order:1}
   /* Primero, pantallas y cerrar; el día, debajo. */
   .est-vistas,.est-cerrar{order:-1}
   /* Las cuatro pantallas y cerrar, en una fila; si no caben, se recorren. */

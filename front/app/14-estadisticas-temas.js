@@ -37,7 +37,7 @@ function estTemas(){
   if (!p?.temas.length) return `${titulo}<p class="est-nota">${escapeHtml(t(p ? 'estNingunTema' : p === null ? 'estSinTemas' : 'estCargando'))}</p>`;
   const abierto = estTemaAbierto(), mayor = Math.max(...p.temas.map(x => x.medios));
   const todos = ESTADISTICAS.abiertos.has('temas'), larga = p.temas.length > EST_TEMAS_TRAMO + 2;
-  return `${titulo}<p class="est-nota est-orden">${escapeHtml([t('estTitularesDe', { n: estNumero(p.titulares), m: estNumero(p.medios) }), t('estTemasOrden')].join(' · '))}</p>
+  return `${titulo}<p class="est-nota est-orden">${escapeHtml([t('estTitularesDe', { n: estNumero(p.titulares), m: estNumero(p.medios) }), t('estTemasAmbito'), t('estTemasOrden')].join(' · '))}</p>
     ${(todos || !larga ? p.temas : p.temas.slice(0, EST_TEMAS_TRAMO)).map(x => estFilaTema(x, x === abierto, mayor, p.dias)).join('')}
     ${larga ? estVerTodos('temas', p.temas.length) : ''}`;
 }

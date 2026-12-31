@@ -28,7 +28,7 @@ function contexto(){
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
   c.movil = false; c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPantallaPalabras, estElegidas, estElegirPalabra, estComparar, estQuitarPalabra, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarDetalle, abrirEstadisticas, estPantallaTemas, estRenovar, estConDatos, estTrozo, wireEstadisticas, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estFiltrosMedios, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPantallaPalabras, estElegidas, estElegirPalabra, estComparar, estQuitarPalabra, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarDetalle, abrirEstadisticas, estPantallaTemas, estRenovar, estConDatos, estTrozo, wireEstadisticas, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
   const s = c.api.s;
   s.vista = 'medios'; s.abierto = true; s.fecha = '2026-10-23';
   return c;
@@ -549,7 +549,14 @@ test('la lista de temas: nombre, titular de ejemplo, medios, titulares y serie; 
   c.movil = true;
   assert.equal(c.api.estTemaAbierto(), null); assert.equal(c.api.estDetalleTema(), '');
   assert.deepEqual(copia(c.api.estFicherosQueTocan()), ['palabras-temas-2026-12-29.json']);
-  assert.match(c.api.estBarra(), /data-valor="temas" aria-current="page".*estRevisable/s); assert.doesNotMatch(c.api.estBarra(), /est-ambito|est-buscar-medio/);
+  assert.match(c.api.estBarra(), /data-valor="temas" aria-current="page".*estRevisable/s); 
+  // La barra es la misma en las cuatro: pantallas, día y cerrar. Lo de «Medios» va encima de su lista.
+  for (const vista of ['temas', 'medios', 'palabras', 'agenda']){
+    c.api.s.vista = vista; const barra = c.api.estBarra();
+    assert.doesNotMatch(barra, /est-ambito|est-buscar-medio|comparar-medios|<select|<input/, vista);
+    assert.match(barra, /est-vistas.*est-dia.*est-cerrar/s, vista);
+  }
+  c.api.s.vista = 'temas'; assert.match(c.api.estFiltrosMedios(), /id="est-ambito".*id="est-buscar-medio".*data-est="comparar-medios"/s);
 });
 
 test('un día sin temas calculados lo dice; no se confunde con cargar, con fallar ni con no tener ninguno', () => {
