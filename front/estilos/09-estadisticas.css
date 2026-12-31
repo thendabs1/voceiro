@@ -109,5 +109,6 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .estadisticas-panel .est-fila{grid-template-columns:minmax(0,1fr) 112px 3.2em;gap:7px}
   .estadisticas-panel .est-fila:not(.est-cab){min-height:44px}
   .est-fila .est-p,.est-cab .est-v{display:none}
+  .est-cab .est-n{white-space:normal}
   .est-hoja .est-dia{margin:-6px 0 4px -10px}
 }

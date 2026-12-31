@@ -76,34 +76,29 @@ barra tiene ‹ día ›, la selección, el buscador de medios y cerrar. La sele
 es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
 o familia; sin elegirla, sigue al modo activo.
 
-A la izquierda, una frase con el total y su diferencia con el mismo día de la
-semana, y la parrilla de 30 días (14 en móvil): todos, «Fuera de lo normal» y el
-árbol familia, grupo y medio. A la derecha, el detalle de lo elegido, que se
+Da hechos y no los interpreta: títulos, cifras y etiquetas, sin frases
+redactadas; notas, solo «sin leer», «provisional» y «sin datos». A la izquierda,
+el total del día junto al de una semana antes y la parrilla de 30 días (14 en
+móvil): la selección entera, los medios «Sin leer» (ninguna lectura buena ese
+día) y el árbol familia, grupo y medio. Cada casilla se llena según lo publicado
+frente al máximo de su fila. A la derecha, el detalle de lo elegido, que se
 desplaza por su cuenta (`.est-detalle`); en móvil, el de un medio se abre encima
-(`.est-hoja`, un `<dialog>`). La parrilla y las barras salen del índice; horas,
-secciones y recogida, del fichero del día.
+(`.est-hoja`, un `<dialog>` con sus flechas de día).
 
-**Qué es normal** (`normalidadEstadisticas`):
-
-- Lo habitual es la mediana de los otros mismos días de la semana de la ventana
-  de 30, dos como mínimo. No cuentan los días sin leer ni, si quedan otros dos,
-  los leídos a medias (menos de la mitad de las lecturas buenas).
-- De menos se compara con lo habitual por el ritmo de su familia ese día, que
-  nunca pasa de 1 (en festivo bajan todos); de más, con lo habitual a secas.
-- Se avisa si no hubo ninguna lectura buena, o si publica menos de la mitad o más
-  del doble con 10 titulares de diferencia. Con menos de 10 habituales solo se
-  avisa si no se pudo leer.
+- Lo habitual es solo una cifra de referencia: la mediana de los otros mismos
+  días de la semana de la ventana, dos como mínimo, sin los que no se pudieron
+  leer.
 - Leído y sin titulares es un cero; sin lecturas ni titulares, un hueco.
-- Límite: con 30 días, un medio que se hunde y no se recupera deja de avisar a las
-  dos o tres semanas, cuando lo habitual ya es lo nuevo. El que no se puede leer
-  avisa siempre.
+- La parrilla y las barras salen del índice; horas, secciones y recogida, del
+  fichero del día. Si no cuadran entre sí, son de revisiones distintas: se pide
+  otra vez el índice y, si siguen sin cuadrar, el detalle ofrece reintentar.
 
 Se abre desde cabecera, el menú ⋯ de un titular o las órdenes `estadisticas:` /
 `stats:` confirmadas con Intro o una sugerencia; `estadisticas:mis-medios` vuelve
 a los medios del modo activo. Abierto, ocupa el sitio del feed; escribir otra
 búsqueda lo cierra. El día inicial es el último calculado, y solo se abren los de
-la ventana. Si falla el fichero de un día, la parrilla sigue y el detalle ofrece
-reintentar. No confundir titulares del archivo con artículos únicos por
+la ventana; si el elegido sale de ella, se dice. Si falla el fichero de un día, la
+parrilla sigue y el detalle ofrece reintentar. No confundir titulares del archivo con artículos únicos por
 publicación. El trabajo completo se verifica en CI.
 
 El análisis de asuntos y las comparaciones siguen
