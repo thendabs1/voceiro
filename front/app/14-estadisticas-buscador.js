@@ -61,6 +61,7 @@ function estMediosPalabra({ d }, { medios, titulares_medio }){
 // otros: si la larga tiene más, dicen cosas distintas. De la más larga a la más corta,
 // para que nunca falten las dos.
 const EST_CONTENIDA = .8;
+const EST_CAMBIA_SENTIDO = /\p{N}|^(?:no|non|ni|nunca|jamas|sin|sen|sense|nadie|nada|ningun[oa]?|medio|media|mitad|doble|triple|miles?|mill(?:on|ones)|cien|ciento|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)$/u;
 function estContenidas(lista){
   const cifras = new Map(lista.map(x => [x.k, x.n])), sobran = new Set();
   for (const { k, n } of lista.filter(x => x.k.includes(' ')).sort((a, b) => b.k.length - a.k.length)){
@@ -69,7 +70,12 @@ function estContenidas(lista){
     // Cada bit de `cuales`, una palabra de la larga que se queda.
     for (let cuales = 1; cuales < 2 ** partes.length - 1; cuales++){
       const corta = partes.filter((_, i) => cuales >> i & 1).join(' '), suyos = cifras.get(corta);
-      if (corta.includes(' ') && n >= suyos * EST_CONTENIDA && (n <= suyos || ` ${k} `.includes(` ${corta} `))) sobran.add(corta);
+      if (!corta.includes(' ') || !(n >= suyos * EST_CONTENIDA)) continue;
+      if (n > suyos && !(` ${k} `.includes(` ${corta} `))) continue;
+      // Con cifras y distintos recuentos, o si se añade una negación o cantidad, se conserva la corta.
+      if (n !== suyos && /\p{N}/u.test(corta)) continue;
+      if (partes.some((p, i) => !(cuales >> i & 1) && EST_CAMBIA_SENTIDO.test(p))) continue;
+      sobran.add(corta);
     }
   }
   return sobran;

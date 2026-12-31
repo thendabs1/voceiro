@@ -114,6 +114,7 @@ foco y noticias; los titulares van tras la curva, los cinco primeros.
   siguen al abrir una. En toda la lista sobra la que va dentro de otra más larga
   (`estContenidas`), seguida o no, si la larga tiene el 80 % de sus titulares o
   más: «Unidos a Cuba», «tumba de Azaña». Si se escribe tal cual, sale.
+  Se conserva la corta si lleva cifras y difiere el recuento o si la larga añade una negación o cantidad.
 - La lógica está aparte, sin pantalla, en `14-estadisticas-buscador.js`: cómo se
   parte lo escrito, en qué trozo está, qué se responde y qué se sugiere.
 - «0 titulares» solo si es seguro. Con 1 o 2 se da la cifra; una expresión que no
