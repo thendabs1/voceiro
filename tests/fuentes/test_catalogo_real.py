@@ -19,7 +19,6 @@ HOSTS_DE_FUENTE_EXTERNOS = {
     ('xataka.com', 'feeds.weblogssl.com'): 'Feed de Weblogs',
     ('xatakaciencia.com', 'feeds.weblogssl.com'): 'Feed de Weblogs',
     ('libertaddigital.com', 'feeds.feedburner.com'): 'Agregador FeedBurner',
-    ('biobiochile.cl', 'feeds.feedburner.com'): 'Agregador FeedBurner',
     ('elnuevoherald.com', 'feeds.mcclatchy.com'): 'Feed de McClatchy',
     ('bbc.com', 'feeds.bbci.co.uk'): 'Feed de BBC',
     ('324.cat', 'api.3cat.cat'): 'API de 3Cat',
