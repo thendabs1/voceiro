@@ -35,7 +35,9 @@ function estCompararPalabras(ids, r){
   const max = r ? Math.max(1, ...Object.values(r.medios).flat().map(x => x.porMil)) : 1;
   const casos = (d, n) => `${estNombre(d)}: ${t('estNDe', { n, total: estNumero(estFicheroDe(d).datos.titulares) })}`;
   const marca = x => x.compartida >= EST_COPIAS, hay = r && Object.values(r.medios).flat().some(marca);
-  return estColumnas(estTitulo('estPropias', r?.soloNombres ? t('estSoloNombres') : ''), ids, d => {
+  // Con uno sin fichero o con pocos titulares, las palabras se contrastan solo con los otros.
+  const entran = r ? ids.filter(d => r.medios[d]) : [], faltan = entran.length > 0 && entran.length < ids.length;
+  return estColumnas(estTitulo('estPropias', [faltan ? entran.map(estNombre).join(', ') : '', r?.soloNombres ? t('estSoloNombres') : ''].filter(Boolean).join(' · ')), ids, d => {
     const f = estFicheroDe(d), lista = r?.medios[d];
     if (f?.error) return estReintentar(estFicheroMedio(d), 'estErrorPalabras');
     if (!r) return estNotaDe('estCargando');

@@ -103,6 +103,12 @@ test('comparar: sin el índice de medios se puede reintentar; un medio sin fiche
   assert.match(texto(columnas(horas)[1]), /Sin datos/); assert.doesNotMatch(columnas(horas)[1], /No da la hora/);
 });
 
+test('comparar: si a uno le falta el fichero, el título dice cuáles se han comparado', () => {
+  const titulo = f => comparados(tres, f).api.estPantallaComparar().lista.match(/<h3 class="est-tit"><span>(.*?)<\/span>/)[1];
+  assert.equal(titulo({ 'palabras-medio-farodevigo.es.json': { nulo: true } }), 'Palabras que usa más, por mil titulares · El País, ABC');
+  assert.equal(titulo({}), 'Palabras que usa más, por mil titulares');
+});
+
 test('comparar: un índice con un medio incompleto no se guarda: se ofrece reintentar', () => {
   const valida = medios => contexto('comparar').api.validarFicheroEstadisticas('palabras.json', { ...INDICE, medios });
   assert.ok(valida(INDICE.medios));
