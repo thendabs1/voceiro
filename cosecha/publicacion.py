@@ -321,10 +321,9 @@ def generar_portada(noticias, ahora, horas=config.PORTADA_HORAS, max_items=confi
     # con fecha futura (mal fechadas por el medio) se colaban arriba.
     clave = lambda n: _fecha_agrupacion_dt(n, ahora) or corte
     recientes = [n for n in noticias if clave(n) >= corte]
-    recientes = _seleccionar_con_cupo(recientes, max_items, clave)
-
-    # Dedup editorial (mismo comportamiento que la portada completa)
-    recientes = deduplicar_editorial(recientes)
+    # Las repetidas se juntan antes del cupo: un titular compartido gasta un
+    # solo hueco, no uno por cada medio que lo publica.
+    recientes = _seleccionar_con_cupo(deduplicar_editorial(recientes), max_items, clave)
 
     generado_iso = ahora.isoformat(timespec='seconds')
     payload = {

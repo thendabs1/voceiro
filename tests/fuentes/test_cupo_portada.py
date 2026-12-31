@@ -36,3 +36,23 @@ class CupoPortada(unittest.TestCase):
                     self.assertEqual(len(payload['noticias']), sum(esperados.values()))
                     for urls in por_medio.values():
                         self.assertEqual(urls, [f'/noticias/{i}' for i in range(len(urls))])
+
+    def test_un_titular_compartido_gasta_un_solo_hueco(self):
+        ahora = datetime(2026, 12, 31, 12, tzinfo=config.TZ_MADRID)
+        medios = {m['d']: m for m in todos_los_medios()}
+        dominios = ['farodevigo.es', 'levante-emv.com', 'informacion.es']
+
+        def noticia(d, titular, ruta, minutos):
+            fecha = (ahora - timedelta(minutes=minutos)).isoformat()
+            return {'dominio': d, 'medio': medios[d]['n'], 'grupo': medios[d]['grupo'],
+                    'titular': titular, 'enlace': f'https://{d}/{ruta}', '_host': d,
+                    'fecha_pub': fecha, 'fecha': fecha}
+        noticias = [noticia(d, 'Cuánto pagaremos de luz', 'luz', i + 1) for i, d in enumerate(dominios)]
+        noticias += [noticia(d, f'Noticia propia de {d}', 'propia', i + 10) for i, d in enumerate(dominios)]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(config, 'DATOS_DIR', tmp), \
+                patch.object(publicacion, '_FICHEROS_ESCRITOS', set()):
+            info = publicacion.generar_portada(noticias, ahora, max_items=4)
+            tarjetas = json.loads(Path(tmp, info['file']).read_text())['noticias']
+        self.assertEqual(info['n'], 4)
+        self.assertEqual({o['d'] for o in tarjetas[0]['a']} | {tarjetas[0]['d']}, set(dominios))
+        self.assertEqual({n['d'] for n in tarjetas[1:]}, set(dominios))
