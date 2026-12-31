@@ -29,7 +29,7 @@ function contexto(vista, ficheros = {}){
     DATA_BASE: 'https://datos.example', BACKENDS: {}, PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false, requestAnimationFrame(){}, window: { scrollY: 0, scrollTo({ top }){ this.scrollY = top; } }, renderTotalR2(){}, fetch: () => new Promise(() => {}),
     escapeHtml: s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'), t: (k, v) => traducir('es', k, v), ico: () => '', movil: false };
   c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estBarra, estPantallaComparar, estPantallaComunidades, estFicherosQueTocan, estCompararMedios, estSalirDeComparar, estCambiarComparados, estAnadirMedio, estTeclaAnadir, estDejarAnadir, estVerPorComunidad, estSalirDeComunidades, estElegirPalabra, estVerPalabra, estVolverTotal, estConDatos, validarFicheroEstadisticas, pintarEstadisticas };', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estBarra, estPantallaComparar, estPantallaComunidades, estFicherosQueTocan, estCompararMedios, estSalirDeComparar, estCambiarComparados, estAnadirMedio, estTeclaAnadir, estDejarAnadir, estVerPorComunidad, estSalirDeComunidades, estElegirPalabra, estVerPalabra, estVolverTotal, estConDatos, estTrozo, validarFicheroEstadisticas, pintarEstadisticas };', c);
   // Un panel de mentira: cada parte guarda su HTML.
   const nodo = k => ({ style: {}, open: false, scrollTop: 0, showModal(){ this.open = true; }, close(){ this.open = false; }, classList: { toggle(){} }, querySelector: () => null, focus(){ c.foco = k; }, setAttribute(){}, getBoundingClientRect: () => ({ top: 0, bottom: 0, height: 0 }) });
   c.partes = {}; const parte = k => c.partes[k] ??= nodo(k);
@@ -208,6 +208,14 @@ test('por comunidad: el grupo de pocos datos sigue desplegado al cerrar el detal
   c.document.querySelector('.est-com-pocas').open = true;   // lo despliega quien lo usa
   assert.match(lista(), /<details[^>]* open/);
   assert.match(lista(), /<summary id="est-com-pocas"/);     // con `id`, el foco vuelve al repintar
+});
+
+test('por comunidad: el trozo de una traducción, de otra noche y sin ella, no cuenta como cero', () => {
+  const c = por('vivienda', {}, { 'palabras.json': { ...INDICE, trozos: { indice: 2, titulares: 1 } }, 'palabras-b-001.json': TROZO }), lista = () => c.api.estPantallaComunidades().lista;
+  const otro = c.api.estTrozo('habitatge', 2);
+  assert.notEqual(otro, c.api.estTrozo('vivienda', 2)); assert.match(lista(), /c:Madrid/);
+  c.api.ficheros.set(`palabras-b-00${otro}.json`, { datos: { ...TROZO, generado: '2026-12-29T03:00:00+01:00', p: {} }, en: Date.now() });
+  assert.doesNotMatch(lista(), /c:Madrid/); assert.match(lista(), new RegExp(`reintentar-fichero" data-valor="[^"]*palabras-b-00${otro}.json`));
 });
 
 test('por comunidad: con los ficheros de noches distintas no hay cifra, y se reintentan juntos', () => {

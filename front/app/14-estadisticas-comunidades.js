@@ -35,7 +35,9 @@ function estPorComunidad(k){
   const con = [...new Map(x.formas.filter(f => f.ficha).map(f => [f.clave, f])).values()], recuentos = recuentosDe(con);
   // De noches distintas no se mezclan: ni la palabra de una entre los titulares de
   // otra, ni la cifra de hoy con lo que ayer daba para darla.
-  if (!recuentos || comunidades.datos.generado !== con[0].trozo.generado) return { falta: 'error', ficheros: [...trozos, EST_COMUNIDADES] };
+  // Vale también para el trozo que no trae una forma: ayer podía no salir y hoy sí.
+  const noches = new Set([comunidades, ...trozos.map(n => EST_FICHEROS.get(n))].map(f => f.datos.generado));
+  if (!recuentos || noches.size > 1) return { falta: 'error', ficheros: [...trozos, EST_COMUNIDADES] };
   const medios = { ...ESTADISTICAS.indice.medios, ...estPalabras().medios };
   let claves = [x.clave];
   // La forma pedida puede llevar a otra clave.
