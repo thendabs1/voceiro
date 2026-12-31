@@ -576,8 +576,7 @@ class Coincidencias(unittest.TestCase):
         p['eventos'][0]['nombre'] = 'IX Cross Ponte Romana 2026'
         n = atletismo.importar(n, p, '2026-11-03T20:00:00+01:00')
         self.assertEqual(c.incidencias(n)[0]['clave'], clave)
-        caso, = revision.casos(n)
-        texto = revision.texto_caso(caso, '2026-11-03')
+        texto = revision.componer(revision.detectar(n), None, {}, '2026-11-03')[0]
         self.assertIn('San Martiño', texto)
         self.assertIn('Ourense', texto)
         self.assertIn(clave, texto)
