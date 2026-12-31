@@ -43,8 +43,8 @@ def ourense():
             cita('fga', '128915', 'Campionato de España de Short Track por Clubs – Copa Joma – Copa Iberdrola 2027', **dia)]
 
 
-def halladas(citas):
-    return [(p['regla'], [x['id'] for x in p['citas']]) for p in propuestas.proponer(citas)]
+def halladas(citas, retiradas=()):
+    return [(p['regla'], [x['id'] for x in p['citas']]) for p in propuestas.proponer(citas, retiradas)]
 
 
 class Autoridad(unittest.TestCase):
@@ -115,6 +115,10 @@ class Autoridad(unittest.TestCase):
         otra = {**ourense()[2], 'destino': {'tipo': 'evento', 'id': 'compartida'}}
         copa = {**ourense()[0], 'destino': citas[0]['destino']}
         self.assertEqual(halladas([*citas, otra, copa]), [])
+        # También si la separada es una ficha que no se propondría: sin fechas o retirada.
+        self.assertEqual(halladas([*citas, otra, {**copa, 'inicio': None, 'fin': None}]), [])
+        self.assertEqual(halladas([*citas, otra, copa], {('rfea', copa['id'])}), [])
+        self.assertEqual(len(halladas([*citas, otra])), 1)
 
 
 class Enlaces(unittest.TestCase):

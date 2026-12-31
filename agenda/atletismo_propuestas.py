@@ -72,19 +72,23 @@ def _separadas(citas, identidades):
                for ga, gb in combinations(grupos, 2) for a in ga for b in gb)
 
 
-def proponer(citas):
+def proponer(citas, retiradas=()):
     """Grupos de citas de federaciones distintas que quizá sean la misma competición.
 
     - `autoridad`: en unas fechas exactas, un solo Campeonato de España de RFEA, uno de
       FCA y uno de FGA, los dos reflejo de RFEA, de la misma modalidad conocida.
     - `enlace`: una ficha enlaza a la de otra federación con las mismas fechas y el
       comparador no lo ve, porque no lee los enlaces de la ficha de RFEA.
+
+    `retiradas`, en (fuente, ID): no se proponen, pero sus separaciones cuentan, como las
+    de WA, Nivel II o una ficha sin fechas.
     """
     identidades, fechas = defaultdict(list), defaultdict(lambda: defaultdict(list))
-    citas = [c for c in citas if c['fuente'] in TRIO and c.get('inicio') and c.get('fin')
-             and not coincidencias.distribucion(c['fuente'], c['id'])[1]]
     for c in citas:
         identidades[c['destino']['id']].append(c)
+    citas = [c for c in citas if c['fuente'] in TRIO and c.get('inicio') and c.get('fin')
+             and not coincidencias.distribucion(c['fuente'], c['id'])[1] and (c['fuente'], c['id']) not in retiradas]
+    for c in citas:
         if campeonato_de_espana(c):
             fechas[c['inicio'], c['fin']][c['fuente']].append(c)
 
