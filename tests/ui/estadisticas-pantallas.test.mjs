@@ -31,7 +31,7 @@ function contexto(vista, ficheros = {}){
   c.matchMedia = () => ({ matches: c.movil });
   runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estBarra, estPantallaComparar, estPantallaComunidades, estFicherosQueTocan, estCompararMedios, estSalirDeComparar, estCambiarComparados, estAnadirMedio, estTeclaAnadir, estDejarAnadir, estVerPorComunidad, estSalirDeComunidades, estElegirPalabra, estVerPalabra, estVolverTotal, estConDatos, validarFicheroEstadisticas, pintarEstadisticas };', c);
   // Un panel de mentira: cada parte guarda su HTML.
-  const nodo = k => ({ style: {}, open: false, scrollTop: 0, showModal(){ this.open = true; }, close(){ this.open = false; }, classList: { toggle(){} }, querySelector: () => null, focus(){ c.foco = k; }, setAttribute(){} });
+  const nodo = k => ({ style: {}, open: false, scrollTop: 0, showModal(){ this.open = true; }, close(){ this.open = false; }, classList: { toggle(){} }, querySelector: () => null, focus(){ c.foco = k; }, setAttribute(){}, getBoundingClientRect: () => ({ top: 0, bottom: 0, height: 0 }) });
   c.partes = {}; const parte = k => c.partes[k] ??= nodo(k);
   const panel = { ...nodo('panel'), querySelector: parte, contains: () => false };
   c.document = { getElementById: id => id === 'estadisticas-panel' ? panel : parte('#' + id), querySelector: q => parte(q.split(' ').at(-1)), querySelectorAll: () => [], body: nodo('body'), activeElement: null };

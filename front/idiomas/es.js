@@ -165,6 +165,7 @@ export default {
   "estActualizar": "Actualizar",
   "estCerrar": "Cerrar estadísticas",
   "estReintentar": "Reintentar",
+  "estProvisionalDesconocido": "No consta qué días son provisionales",
   "estRevisable": "provisional",
   "estGenerado": "Actualizado: {fecha}",
   "estCargando": "Cargando…",

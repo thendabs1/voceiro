@@ -103,20 +103,32 @@ página. Los titulares de un día se piden cuando hay un tema abierto, no antes.
 - `estMontarNoticias` (`14-estadisticas-noticias.js`) recibe titulares ya
   descargados, no sabe de temas y los pone por tramos al bajar.
 
-**Palabras.** Cuánto sale una palabra en los titulares. A la izquierda, la caja
-y, debajo, las sugerencias, cada una con su tipo escrito: palabra, expresión o
-tema. Los temas son solo los del día elegido, y al pulsarlos se abren en
-«Temas». A la derecha, la ficha: titulares, medios y por mil del periodo; la
-curva por mil titulares de cada día, con el día de la barra marcado; los medios,
-con qué sale y las formas contadas. Al lado, si cabe, los últimos titulares.
-«Comparar» suma hasta tres en la misma curva, con trazo y nombre distintos. En
-móvil la ficha ocupa el sitio de la lista, como en «Temas», con la misma carga,
-foco y noticias; los titulares van tras la curva, los cinco primeros.
+**Palabras.** Cuánto sale una palabra en los titulares. Desde 761 px, arriba y a
+todo lo ancho, la caja y, al lado, las sugerencias o coincidencias en línea; debajo
+de ellas, las expresiones de la palabra elegida, con fondo. Después, la ficha: a la
+izquierda los últimos titulares, con el medio y la hora al lado, y a la derecha
+(`.est-datos`) las cifras del periodo, la curva por mil titulares de cada día, con
+el día de la barra marcado, los medios, con qué sale y las formas contadas. Si las
+dos columnas no caben (hacia 940 px, según la letra), los datos van debajo. El orden
+del HTML es el que se ve: sin `order`. Se desplaza la página, no la ficha.
 
-- Las expresiones con la palabra abierta van debajo de ella en la lista, y ahí
-  siguen al abrir una. En toda la lista sobra la que va dentro de otra más larga
-  (`estContenidas`), seguida o no, si la larga tiene el 80 % de sus titulares o
-  más: «Unidos a Cuba», «tumba de Azaña». Si se escribe tal cual, sale.
+- El tipo de cada palabra (palabra, expresión) va en el texto accesible; el rótulo
+  «Tema» se ve siempre. Los temas son solo los del día elegido, y al pulsarlos se
+  abren en «Temas».
+- La línea llega a unas cuatro filas y luego se desplaza, también con Tab o las
+  flechas. Al rehacerla sigue donde estaba, con la elegida a la vista
+  (`estLineaALaVista`). Los avisos de comparar, de carga y de error van en ella.
+- «Comparar» suma hasta tres en la misma curva, con trazo y nombre distintos, y la
+  tabla al lado.
+- En móvil es una lista, con el tipo escrito y las expresiones debajo de su palabra.
+  La ficha ocupa su sitio, como en «Temas», con la misma carga, foco y noticias; los
+  titulares van tras la curva, los cinco primeros.
+- Las expresiones con la palabra abierta siguen ahí al abrir una de ellas. En
+  toda la lista sobra la que va dentro de otra más larga (`estContenidas`), seguida o
+  no, si la larga tiene el 80 % de sus titulares o más: «Unidos a Cuba», «tumba de Azaña». Si se escribe tal cual, sale.
+  Se conserva la corta si la larga añade una negación o una cantidad («saben ganar»),
+  y si lleva cifras y el recuento difiere, salvo que se quede partida en la cifra:
+  «condena a 12», de «condena a 12 años», sobra.
 - La lógica está aparte, sin pantalla, en `14-estadisticas-buscador.js`: cómo se
   parte lo escrito, en qué trozo está, qué se responde y qué se sugiere.
 - «0 titulares» solo si es seguro. Con 1 o 2 se da la cifra; una expresión que no
@@ -127,15 +139,17 @@ foco y noticias; los titulares van tras la curva, los cinco primeros.
   dato, o sin titulares de nadie, corta el trazo y va a rayas.
 - La lista rotula con el periodo de `palabras.json`: solo lleva cifras de ficheros
   de su misma noche (`estMismaNoche`). Con la misma condición, los días desde
-  `provisional_desde` llevan en la curva un punto hueco.
+  `provisional_desde` llevan en la curva un punto hueco. Si el trozo es de otra
+  noche, se indica que no consta qué días son provisionales.
 - Lo escrito va primero con su clave; a cuál lleva lo dice su trozo. Un trozo mal
   formado estropea su palabra, no las otras (`estFicherosDe`).
 - Los medios van por mil titulares suyos; con menos de `EST_MINIMO_MEDIO` (300),
   detrás y sin esa cifra: con 20 titulares, uno solo ya son 50 por mil.
-- Lo que baja, comprimido (muestra del 31/12/2026): 7 KB al entrar; 74 KB al ir
-  a la caja, una vez (`palabras-lista.json`); unos 170 KB por palabra, casi todo
-  sus titulares, y nada si ya se vio. Al teclear no se pide nada. En escritorio
-  se abre la primera sugerencia; en móvil, ninguna.
+- Lo que baja, comprimido (muestra del 31/12/2026): 7 KB al entrar, con las
+  sugerencias y su cifra (si faltara, van sin ella, nunca con un 0); 74 KB, una vez,
+  de `palabras-lista.json`, que completa lo escrito, al ir a la caja; unos 170 KB por
+  palabra, casi todo sus titulares, y nada si ya se vio. Al teclear no se pide nada.
+  En escritorio se abre la primera sugerencia; en móvil, ninguna.
 
 **Comparar medios.** Se abre desde «Medios», con el medio abierto ya elegido: dos
 o tres, una columna cada uno. Lee el `palabras-medio-*.json` de cada uno; las cuentas,

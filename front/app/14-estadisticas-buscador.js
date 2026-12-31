@@ -43,7 +43,8 @@ function estDiasComunes(series){
   return series.map(x => x.filter(p => dias.every(d => d.has(p.fecha))));
 }
 const estTotal = trozo => trozo.titulares_medio.reduce((a, n) => a + (n || 0), 0);
-// Están todos los medios que la llevan. Con pocos titulares, uno solo ya da un
+// Están todos los medios que la llevan. El que falta es un cero solo si está, con
+// titulares, en este mismo trozo; si no, no se sabe: por eso no se enseña ninguno. Con pocos titulares, uno solo ya da un
 // «por mil» enorme: esos van detrás, sin él.
 const EST_MINIMO_MEDIO = 300;
 function estMediosPalabra({ d }, { medios, titulares_medio }){
@@ -60,6 +61,7 @@ function estMediosPalabra({ d }, { medios, titulares_medio }){
 // otros: si la larga tiene más, dicen cosas distintas. De la más larga a la más corta,
 // para que nunca falten las dos.
 const EST_CONTENIDA = .8;
+const EST_CAMBIA_SENTIDO = /\p{N}|^(?:no|non|ni|nunca|jamas|sin|sen|sense|nadie|nada|ningun[oa]?|medio|media|mitad|doble|triple|miles?|mill(?:on|ones)|cien|ciento|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)$/u;
 function estContenidas(lista){
   const cifras = new Map(lista.map(x => [x.k, x.n])), sobran = new Set();
   for (const { k, n } of lista.filter(x => x.k.includes(' ')).sort((a, b) => b.k.length - a.k.length)){
@@ -68,7 +70,13 @@ function estContenidas(lista){
     // Cada bit de `cuales`, una palabra de la larga que se queda.
     for (let cuales = 1; cuales < 2 ** partes.length - 1; cuales++){
       const corta = partes.filter((_, i) => cuales >> i & 1).join(' '), suyos = cifras.get(corta);
-      if (corta.includes(' ') && n >= suyos * EST_CONTENIDA && (n <= suyos || ` ${k} `.includes(` ${corta} `))) sobran.add(corta);
+      if (!corta.includes(' ') || !(n >= suyos * EST_CONTENIDA)) continue;
+      if (n > suyos && !(` ${k} `.includes(` ${corta} `))) continue;
+      // Se conserva la corta si la larga añade una negación o una cantidad. Y si lleva una
+      // cifra y no salen lo mismo, salvo que acabe en ella y la larga la siga: «condena a 12».
+      if (n !== suyos && /\p{N}/u.test(corta) && !(/ \p{N}+$/u.test(corta) && ` ${k}`.includes(` ${corta} `))) continue;
+      if (partes.some((p, i) => !(cuales >> i & 1) && EST_CAMBIA_SENTIDO.test(p))) continue;
+      sobran.add(corta);
     }
   }
   return sobran;

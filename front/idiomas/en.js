@@ -87,6 +87,7 @@ export default {
   "estActualizar": "Refresh",
   "estCerrar": "Close statistics",
   "estReintentar": "Retry",
+  "estProvisionalDesconocido": "It’s unclear which days are provisional",
   "estRevisable": "provisional",
   "estGenerado": "Updated: {fecha}",
   "estCargando": "Loading…",

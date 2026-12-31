@@ -141,6 +141,9 @@ function estPonerDetalle(el, html){
 }
 function estDetalleArriba(){
   for (const c of ['.est-detalle', '.est-hoja']) Object.assign(document.querySelector(c), { scrollTop: 0, estY: null });
+  // En «Palabras» se desplaza la página: si el título ha quedado arriba, se vuelve a él.
+  const titulo = ESTADISTICAS.vista === 'palabras' && !estMovil() && document.getElementById('est-detalle-titulo');
+  if (titulo && titulo.getBoundingClientRect().top < document.getElementById('barra-sup').getBoundingClientRect().bottom) estEncajar();
 }
 // El fallo de un día se cuenta en el detalle, junto a lo que falta; si el detalle
 // no lo dice (selección vacía, renovación fallida), se dice aquí.
@@ -198,7 +201,9 @@ function pintarEstadisticas(){
   if (caja && caja.value !== s.escrito) caja.value = s.escrito;
   const buscar = document.getElementById('est-buscar-medio');
   if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
+  const linea = parte('.est-linea')?.scrollTop || 0;
   estPoner(parte('.est-contenido'), pantalla ? pantalla.lista : listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
+  estLineaALaVista(parte('.est-linea'), linea);
   estPonerDetalle(parte('.est-detalle'), detalle);
   estPonerDetalle(hoja, ficha && estado ? `<p class="est-estado" role="status">${estado}</p>${ficha}` : ficha);
   if (enHoja && !hoja.open) hoja.showModal();
@@ -258,7 +263,8 @@ function validarFicheroEstadisticas(nombre, p){
     : nombre === 'palabras.json' ? p?.trozos?.indice > 0 && p.trozos.titulares > 0 && p.minimos && [p.gramaticales, p.sugerencias, p.periodo].every(Array.isArray)
     : nombre === 'palabras-lista.json' ? Array.isArray(p?.palabras)
     : nombre.startsWith('palabras-t-') ? p?.p && [p.t, p.medios, p.periodo, ...Object.values(p.p)].every(Array.isArray)
-    : p?.p && p.a && p.r && Object.values(p.p).every(f => f && [f.s, f.m, f.d].every(Array.isArray)) && Object.values(p.a).every(k => typeof k === 'string') && [p.titulares_dia, p.medios, p.titulares_medio, p.periodo].every(Array.isArray);
+    : p?.p && p.a && p.r && Object.values(p.p).every(f => f && [f.s, f.m, f.d].every(Array.isArray)
+      && (f.x == null || Array.isArray(f.x) && f.x.every(e => Array.isArray(e) && typeof e[0] === 'string'))) && Object.values(p.a).every(k => typeof k === 'string') && [p.titulares_dia, p.medios, p.titulares_medio, p.periodo].every(Array.isArray);
   if (!suyo) throw new Error('formato');
   return p;
 }
@@ -482,7 +488,17 @@ function wireEstadisticas(){
     if (accion === 'no-comparar') return estNoComparar();
     if (accion === 'quitar-palabra') return estQuitarPalabra(valor);
     if (accion === 'reintentar-fichero'){ valor.split(' ').forEach(n => { EST_FICHEROS.get(n)?.controller?.abort(); EST_FICHEROS.delete(n); }); return pintarEstadisticas(); }
-    if (accion === 'mas'){ s.abiertos.has(valor) ? s.abiertos.delete(valor) : s.abiertos.add(valor); pintarEstadisticas(); }
+    if (accion === 'mas'){
+      s.abiertos.has(valor) ? s.abiertos.delete(valor) : s.abiertos.add(valor);
+      pintarEstadisticas();
+      if (valor === 'titulares-palabra'){
+        const fila = p.querySelectorAll('.est-titulares li')[EST_TITULARES_MOVIL]?.firstElementChild;
+        if (s.abiertos.has(valor) && fila){
+          if (!fila.href) fila.tabIndex = -1;
+          fila.focus();
+        } else p.querySelector('[data-est="mas"][data-valor="titulares-palabra"]')?.focus();
+      }
+    }
   });
   // Escape cierra primero la hoja del móvil, no el panel entero.
   p.addEventListener('keydown', e => {
@@ -510,13 +526,13 @@ function wireEstadisticas(){
     s.destino = null; s.ambito = e.target.value; s.sel = ''; pintarEstadisticas();
   });
   for (const tipo of ['pointerdown', 'focusout']) p.addEventListener(tipo, estDejarAnadir);
-  // La lista de completar pesa: solo al ir a escribir.
+  // La lista de completar y los temas pesan: solo al ir a escribir.
   p.addEventListener('focusin', e => {
     if (e.target.id !== 'est-buscar-palabra' || s.escribe) return;
     s.escribe = true; pintarEstadisticas();
   });
   p.addEventListener('input', e => {
-    if (e.target.id === 'est-buscar-palabra'){ s.escrito = e.target.value; return pintarEstadisticas(); }
+    if (e.target.id === 'est-buscar-palabra'){ s.escrito = e.target.value; p.querySelector('.est-linea')?.scrollTo(0, 0); return pintarEstadisticas(); }
     if (e.target.id !== 'est-buscar-medio') return;
     s.destino = null; s.consulta = e.target.value; s.abiertos.delete('busqueda'); pintarEstadisticas();
   });
