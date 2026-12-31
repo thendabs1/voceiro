@@ -85,18 +85,19 @@ def main():
             # La cadena solo aporta si hubo más de un intento
             cadena = f" · {intentos}" if ' > ' in intentos else ''
 
+            if fuente == 'RSS':
+                contador_rss += 1
+            elif fuente == 'Scraping':
+                contador_scrape += 1
+            elif fuente == 'Google News':
+                contador_gn += 1
+            elif fuente == 'WP-API':
+                contador_wp += 1
+            elif fuente == 'Sitemap':
+                contador_sitemap += 1
+
             if noticias:
                 todas.extend(noticias)
-                if fuente == 'RSS':
-                    contador_rss += 1
-                elif fuente == 'Scraping':
-                    contador_scrape += 1
-                elif fuente == 'Google News':
-                    contador_gn += 1
-                elif fuente == 'WP-API':
-                    contador_wp += 1
-                elif fuente == 'Sitemap':
-                    contador_sitemap += 1
                 if con_fecha == 0 and fuente != 'RSS':
                     medios_sin_fecha.append(medio['n'])
                 print(f"✓ {medio['n']} ({fuente}): {len(noticias)} titulares"

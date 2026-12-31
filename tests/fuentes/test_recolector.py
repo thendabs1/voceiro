@@ -1,4 +1,7 @@
 """Regresiones de extracción y alternativas, sin red ni escrituras de datos."""
+import contextlib
+import io
+import tempfile
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
@@ -6,6 +9,7 @@ from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
+import recolector
 from cosecha import catalogo, config, descartes, fechas, fuentes, texto
 from medios import google_news_url, todos_los_medios
 
@@ -56,6 +60,10 @@ class Descartes(unittest.TestCase):
              'https://g1.globo.com/mundo/noticia/2026/12/30/video-aviao-militar-ultrapassa-pista.ghtml'),
             ('lasprovincias.es', 'https://www.lasprovincias.es/sorteos/euromillones/euromillones-viernes-dia-navidad-entrega-53-nt.html',
              'https://www.lasprovincias.es/sorteos/loteria-navidad/premios-loteria-navidad-valencia-nt.html'),
+            ('lasprovincias.es', 'https://www.lasprovincias.es/sorteos/la-bonoloto/bonoloto-viernes-dia-de-navidad-nt.html',
+             'https://www.lasprovincias.es/sorteos/loteria-nacional/premios-loteria-dia-de-navidad-nt.html'),
+            ('g1.globo.com', 'https://g1.globo.com/pa/para/playlist/videos-jl2-de-terca-feira-1-de-dezembro-de-2026.ghtml',
+             'https://g1.globo.com/pa/para/playlist/videos-incendio-deixa-10-de-feridos.ghtml'),
             ('theofficer.es', 'https://theofficer.es/acciones-de-acs-hoy-ganan-un-069-hasta-8810-euros/',
              'https://theofficer.es/acciones-de-acs-se-disparan-tras-su-contrato/'),
             ('lanacion.com.ar', 'https://www.lanacion.com.ar/loterias/resultados-del-quini-6-nid1/',
@@ -335,6 +343,33 @@ class Extraccion(unittest.TestCase):
         with patch.object(fuentes, '_probar_fuente', return_value=(entradas, 'ok')):
             _, noticias, fuente, _, _, error, _ = fuentes._timed_obtener({**MEDIO, 'd': 'larazon.es'})
         self.assertEqual((noticias, fuente, error), ([], 'RSS', ''))
+
+    def test_el_recolector_anota_como_buena_la_pasada_solo_de_descartes(self):
+        medios = [{**MEDIO, 'd': d} for d in ('filtrado.test', 'caido.test')]
+        pasadas = {'filtrado.test': (medios[0], [], 'RSS', 0, 5, '', 'RSS:ok'),
+                   'caido.test': (medios[1], [], '', 0, 5, '', 'RSS:HTTP 403')}
+        antes = '2026-01-01T00:00:00+01:00'
+        previo = {'noticias': [], 'generado': antes,
+                  'ultimo_exito_por_medio': {'filtrado.test': antes, 'caido.test': antes}}
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.multiple(config, DATOS_DIR=tmp, INVENTARIO_PATH=tmp + '/inventario.json', GRUPOS_INCLUIDOS=None), \
+                patch.object(recolector, 'todos_los_medios', return_value=medios), \
+                patch.object(fuentes, '_timed_obtener', side_effect=lambda m: pasadas[m['d']]), \
+                patch.object(recolector.historico, 'cargar_historico_payload', return_value=previo), \
+                patch.object(recolector.historico, 'guardar_state') as estado, \
+                patch.object(recolector, 'publicacion', _FICHEROS_ESCRITOS=set()), \
+                patch.object(recolector, 'r2', **{'subir_a_r2.return_value': (0, 0, 0)}), \
+                patch.object(recolector, 'turso') as turso, \
+                patch.object(recolector, 'generar_html'), \
+                contextlib.redirect_stdout(io.StringIO()) as salida:
+            recolector.main()
+        filas = {r['dominio']: r for r in turso._turso_setup_runs.call_args.args[0]}
+        self.assertEqual((filas['filtrado.test']['ok'], filas['filtrado.test']['n_items']), (True, 0))
+        self.assertFalse(filas['caido.test']['ok'])
+        marcas = estado.call_args.args[1]
+        self.assertGreater(marcas['filtrado.test'], antes)
+        self.assertEqual(marcas['caido.test'], antes)
+        self.assertRegex(salida.getvalue(), r'RSS: +1 medios')
 
     def test_un_enlace_roto_no_se_lleva_los_demas(self):
         entradas = items(5)

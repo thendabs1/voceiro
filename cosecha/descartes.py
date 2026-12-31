@@ -32,8 +32,9 @@ GRUPO_NOTICIAS = (
 
 # Las secciones de lotería llevan también la cobertura del Gordo y del Niño,
 # que sí es noticia: solo se quitan los resultados de los demás sorteos.
-# «Día de Navidad» es la fecha de otro sorteo, no la Lotería de Navidad.
-_SORTEO = r'(?!.*(?:(?<!dia-)(?<!dia-de-)navidad|nino|pedrea|gordo-(?:de-)?(?:la-)?loteria))'
+# «Bonoloto del día de Navidad» es otro sorteo; ahí «Navidad» es la fecha.
+_SORTEO = (r'(?!(?!.*(?:bonoloto|euromillones|primitiva)[^/]*-dia-(?:de-)?navidad)'
+           r'.*(?:navidad|nino|pedrea|gordo-(?:de-)?(?:la-)?loteria))')
 
 _REGLAS = (
     # Grupos de cabeceras
@@ -147,7 +148,8 @@ _REGLAS = (
     # Informativos locales completos, un vídeo por edición y día
     (('g1.globo.com',),
      (r'/edicao/\d{4}/\d\d/\d\d/',
-      r'/playlist/videos-.*-\d{1,2}-de-[a-z]+(?:-de-\d{4})?\.ghtml$')),
+      r'/playlist/videos-.*-\d{1,2}-de-(?:janeiro|fevereiro|marco|abril|maio'
+      r'|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:-de-\d{4})?\.ghtml$')),
     # Fichas automáticas, cartelera y capítulos de series
     (('theofficer.es',), (r'/acciones-de-[^/]*-hoy-[^/]*-\d+-(?:hasta|a)-\d',)),
     (('rpp.pe',), (r'/cartelera-cine-en-lima-',)),
