@@ -2,6 +2,8 @@
    titulares y comparar hasta tres. La lógica está en 14-estadisticas-buscador.js;
    la lista de noticias, en 14-estadisticas-noticias.js. */
 const EST_COMPARAR_MAX = 3, EST_MEDIOS_TRAMO = 3, EST_JUNTAS_MAX = 6, EST_TITULARES_MOVIL = 5;
+// Las sugerencias al entrar: dos filas a 1255 px. El índice trae más.
+const EST_SUGERENCIAS_ENTRADA = 12;
 const estPalabras = () => EST_FICHEROS.get('palabras.json')?.datos;
 const estTrozoIndice = n => `palabras-b-${String(n).padStart(3, '0')}.json`;
 const estTrozoTitulares = clave => `palabras-t-${String(estTrozo(clave, estPalabras().trozos.titulares)).padStart(3, '0')}.json`;
@@ -70,7 +72,7 @@ function estListaPalabras(){
   if (!p) return titulo(t('estPalabras')) + franja(`<p class="est-nota">${escapeHtml(t(p === null ? 'estSinPalabras' : 'estCargando'))}</p>`);
   const lista = EST_FICHEROS.get('palabras-lista.json'), temas = EST_FICHEROS.get(estFicheroTemas()), escrito = !!estClave(s.escrito);
   const vale = estMismaNoche(lista?.datos);
-  const filas = escrito ? estSugerir(s.escrito, lista?.datos?.palabras, temas?.datos?.temas).map(x => x.tema || vale ? x : { ...x, n: null }) : p.sugerencias.map(([k, texto, n]) => ({ k, t: texto, n }));
+  const filas = escrito ? estSugerir(s.escrito, lista?.datos?.palabras, temas?.datos?.temas).map(x => x.tema || vale ? x : { ...x, n: null }) : p.sugerencias.slice(0, EST_SUGERENCIAS_ENTRADA).map(([k, texto, n]) => ({ k, t: texto, n }));
   const fallan = escrito ? [['palabras-lista.json', lista], [estFicheroTemas(), temas]].filter(([, f]) => f?.error).map(([n]) => n) : [];
   const aviso = s.sumar ? `<p class="est-aviso">${escapeHtml(t('estCompararCon', { palabra: estElegidas().map(x => x.t).join(', ') }))} ${estBoton('no-comparar', t('estCancelar'))}</p>` : '';
   const estado = fallan.length ? estReintentar(fallan.join(' '), 'estErrorSugerencias') : escrito && [lista, temas].some(f => !f || f.controller && f.datos === undefined) ? `<p class="est-nota">${escapeHtml(t('estCargando'))}</p>` : '';
