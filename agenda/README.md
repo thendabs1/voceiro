@@ -369,9 +369,9 @@ cursos y lo que lleva «deportes» sin competición. Los días, en hora de Madri
 Cómo se lee:
 
 - **`null` no es cero.** `0`: ese día no hay citas, pero la competición las tiene antes
-  y después en la misma lectura. `null`: no se sabe. La lectura llega 45 días atrás, así
-  que en un parón más largo los días sin citas acaban en `null`. Una semana puede traer
-  una cifra y días en `null`: la cifra es solo de los días conocidos.
+  y después en la misma lectura, o enlaza con la última semana cerrada (un parón de más
+  de los 45 días que alcanza la lectura). `null`: no se sabe. Una semana puede traer una
+  cifra y días en `null`: la cifra es solo de los días conocidos.
 - **El total de un deporte es lo conocido:** puede incluir competiciones que aún no
   tienen fechas para esa semana. Se ve en el `null` de cada una.
 - **Las semanas no se suman** para sacar un mes, ni los días para sacar la semana:

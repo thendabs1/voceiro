@@ -74,18 +74,34 @@ def _cifras(citas, semana, conocidos):
     return [len(citas), [sum(d in x for x in citas.values()) if d in conocidos else None for d in semana]]
 
 
-def _semana(recuento, deporte, lunes):
+def _enlace(historia, recuento, deporte):
+    """{competición: primer día sin cerrar}, si se conocía el domingo de la última semana cerrada.
+
+    Con él, un parón más largo que la lectura sigue siendo de ceros mientras haya
+    citas por delante. Si quedó un hueco sin leer en medio, no vale.
+    """
+    ultima = max((s for s, x in historia['semanas'].items() if deporte in x), default='')
+    if not ultima or _mas(ultima, 7) < recuento['desde']:
+        return {}
+    cifras = historia['semanas'][ultima][deporte]['competiciones']
+    return {c: _mas(ultima, 7) for c, (_, dias) in cifras.items() if dias[6] is not None}
+
+
+def _semana(historia, recuento, deporte, lunes):
     """Cifras de una semana en esta lectura: {total, competiciones}. None si no se conoce ningún día.
 
-    Un día sin citas solo es cero si la competición tiene citas antes y después. El
-    total se cuenta de una vez: una prueba de dos federaciones está en las dos.
+    Un día sin citas solo es cero si la competición tiene citas antes (o enlaza con lo
+    cerrado) y después. El total se cuenta de una vez: una prueba de dos federaciones
+    está en las dos.
     """
+    enlace = _enlace(historia, recuento, deporte)
     semana = [_mas(lunes, i) for i in range(7)]
     competiciones, todas, conocidos = {}, {}, set()
     for c, citas in recuento['citas'].items():
         if _deporte(c) != deporte:
             continue
         primero, ultimo = min(map(min, citas.values())), max(map(max, citas.values()))
+        primero = min(primero, enlace.get(c, primero))
         sabidos = {d for d in semana if primero <= d <= ultimo}
         if sabidos:
             propias = {i: x for i, x in citas.items() if not x.isdisjoint(semana)}
@@ -146,7 +162,7 @@ def actualizar(historia, recuento):
                 continue
             if domingo > _mas(hoy, -ESPERA) and _falta_fuente(fichas, recuento, d, s):
                 continue
-            if cifras := _semana(recuento, d, s):
+            if cifras := _semana(nueva, recuento, d, s):
                 nueva['semanas'].setdefault(s, {})[d] = cifras
         s = _mas(s, 7)
     return nueva
@@ -158,7 +174,7 @@ def componer(historia, recuento, generado):
     inicio = _mas(_lunes(hoy), -7 * SEMANAS_ANTES)
     lunes = [_mas(inicio, 7 * i) for i in range(SEMANAS)]
     # La lectura puede empezar a mitad de la primera semana: a medias no se enseña.
-    semanas = {d: {**{s: _semana(recuento, d, s) for s in lunes if s >= recuento['desde']},
+    semanas = {d: {**{s: _semana(historia, recuento, d, s) for s in lunes if s >= recuento['desde']},
                    **{s: x[d] for s, x in cerradas.items() if d in x}} for d in UNIDADES}
 
     def serie(cifras, citas):

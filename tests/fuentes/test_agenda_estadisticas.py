@@ -168,6 +168,22 @@ class Huecos(unittest.TestCase):
         h, _ = pasada(lectura(un_dia('primera', '2027-01-09')))
         _, j = pasada(el('2027-03-10', un_dia('primera', '2027-03-20')), h)
         self.assertEqual(j['competiciones']['primera']['semanas'][:9], [None] * 7 + [1, None])
+        # Tampoco si la lectura empieza justo donde acaba lo cerrado: aquel domingo ya no se conocía.
+        _, j = pasada(el('2027-02-25', un_dia('primera', '2027-03-20')), h)
+        self.assertEqual(j['competiciones']['primera']['semanas'][:11], [None] * 9 + [1, None])
+
+
+    def test_un_paron_mas_largo_que_la_lectura_enlaza_con_lo_cerrado(self):
+        def f1(hoy):
+            return [x for x in (un_dia('f1', '2026-12-06'), un_dia('f1', '2027-03-07')) if x[1] >= mas(hoy, -45)]
+        h, _ = pasada(el('2026-12-30', *f1('2026-12-30')))
+        dos_meses, _ = pasada(el('2027-03-03', *f1('2027-03-03')), h)
+        for hoy in (mas('2026-12-30', 7 * n) for n in range(1, 10)):
+            h, j = pasada(el(hoy, *f1(hoy)), h)
+        self.assertEqual((hoy, semana(j, 'competiciones', 'f1', '2027-02-22')), ('2027-03-03', (0, [0] * 7)))
+        self.assertEqual(j['deportes']['motor']['semanas'][:9], [0] * 6 + [1, None, None])
+        # Dos meses sin leer: lo de en medio no se sabe.
+        self.assertEqual(cerradas(dos_meses, 'motor'), {'2026-11-30': 1, '2026-12-07': 0, '2026-12-14': 0, '2026-12-21': 0})
 
 
 class Historia(unittest.TestCase):
