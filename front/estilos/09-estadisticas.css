@@ -203,6 +203,7 @@
 .est-media::after{content:'';position:absolute;inset:auto 0 var(--est-media);border-top:1px dashed var(--fg)}
 .est-comparar-sec th:first-child::first-letter{text-transform:uppercase}
 .est-comparar-sec{table-layout:fixed}
+.est-tabla.est-comparar-sec :is(th,td){vertical-align:middle}
 .est-comparar-sec div{display:grid;grid-template-columns:minmax(0,1fr) 4em;gap:6px;align-items:center}
 .est-comparar-sec i{display:block;height:9px;background:var(--est-alta);border-radius:0 3px 3px 0}
 /* Por comunidad: nombre, barra con la marca del conjunto y cifra. */

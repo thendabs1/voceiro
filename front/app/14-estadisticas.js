@@ -482,7 +482,7 @@ function wireEstadisticas(){
   // Escape cierra primero la hoja del móvil, no el panel entero.
   p.addEventListener('keydown', e => {
     if (e.key === 'Escape' && e.target.closest('.est-hoja')){ e.preventDefault(); e.stopPropagation(); return estVolverTotal(); }
-    if (estTeclaPalabras(e)) return;
+    if (estTeclaPalabras(e) || estTeclaAnadir(e)) return;
     const barra = e.target.closest('.est-barras button'), paso = { ArrowLeft: -1, ArrowRight: 1, Home: -99, End: 99 }[e.key];
     if (!barra || !paso) return;
     e.preventDefault();
@@ -500,10 +500,11 @@ function wireEstadisticas(){
     c.title = estTexto(estDatos(estDominiosDe(c.closest('[data-valor]').dataset.valor))[i], i);
   });
   p.addEventListener('change', e => {
-    if (e.target.id === 'est-anadir-medio' && e.target.value) return estCambiarComparados([...s.comparados, e.target.value]);
+    if (e.target.id === 'est-anadir-medio') return estAnadirMedio(e.target);
     if (e.target.id !== 'est-ambito') return;
     s.destino = null; s.ambito = e.target.value; s.sel = ''; pintarEstadisticas();
   });
+  for (const tipo of ['pointerdown', 'focusout']) p.addEventListener(tipo, estDejarAnadir);
   // La lista de completar pesa: solo al ir a escribir.
   p.addEventListener('focusin', e => {
     if (e.target.id !== 'est-buscar-palabra' || s.escribe) return;

@@ -118,6 +118,27 @@ function estSalirDeComparar(){
   ESTADISTICAS.vista = 'medios'; void cargarEstadisticas(); estEncajar();
   document.querySelector('#estadisticas-panel [data-est="comparar-medios"]')?.focus({ preventScroll: true });
 }
+// Con la lista cerrada, una letra o una flecha ya cambia el valor: entonces se
+// añade con Intro y no a cada tecla. Desplegada, o con ratón, al elegir.
+let EST_TANTEO = false;
+function estAnadirMedio(lista){
+  if (EST_TANTEO || !lista.value) return;
+  estCambiarComparados([...ESTADISTICAS.comparados, lista.value]);
+}
+function estTeclaAnadir(e){
+  if (e.target.id !== 'est-anadir-medio') return false;
+  const { value } = e.target;
+  EST_TANTEO = !e.altKey && (/^(Arrow|Page|Home|End)/.test(e.key) || e.key.length === 1 && (e.key !== ' ' || !!value));
+  if (e.key !== 'Enter' || !value) return false;
+  e.preventDefault(); estAnadirMedio(e.target);
+  return true;
+}
+// Lo tanteado y no confirmado no se queda puesto como si estuviera elegido.
+function estDejarAnadir(e){
+  if (e.target.id !== 'est-anadir-medio') return;
+  EST_TANTEO = false;
+  if (e.type === 'focusout') e.target.value = '';
+}
 function estCambiarComparados(comparados){
   ESTADISTICAS.comparados = comparados; estRenovar(); pintarEstadisticas();
 }

@@ -150,6 +150,10 @@ en `shared/estadisticas/comparar.js`.
 - El periodo va una vez, en el título; si los ficheros son de noches distintas,
   cada medio lleva el suyo. Los titulares por día, frente a la media del propio
   medio, para que quepan juntos uno de 60 y otro de 400.
+- Con teclado, un medio se añade con Intro: con la lista cerrada, cada letra o
+  flecha ya cambia su valor.
+- Lo que baja, comprimido (muestra del 31/12/2026): El País, ABC y Faro de Vigo,
+  185 KB los tres; el fichero mayor, 118 KB. Lo ya visto no se repite.
 
 **Por comunidad.** Cuánto sale una palabra en la prensa regional de cada comunidad
 y, en el detalle, las que más usa esa prensa. Se abre desde la ficha de una
@@ -165,6 +169,8 @@ lleva a donde se estaba. La caja cambia de palabra y conserva la comunidad. Lee
   en cada idioma, y se dice cuáles. Sin ella, los medios en un idioma en que no
   parece escribirse así no cuentan.
 - Si quitar un solo medio cambia la cifra más de un 30 %, va también la cifra sin él.
+- Baja 6 KB además del trozo de la palabra (40 KB), que ya está si se viene de su
+  ficha; con traducción, uno por cada forma, hasta nueve.
 
 **Medios.** A la izquierda, el total del día
 junto al de una semana antes y la parrilla de 30 días (14 en móvil), con los

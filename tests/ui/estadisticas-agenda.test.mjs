@@ -7,7 +7,7 @@ import { leerConsultaCalendario } from '../../shared/calendario/consulta.js';
 import { COMPETICIONES } from '../../shared/consultas/competiciones.js';
 import { traducir } from '../../front/idiomas/index.js';
 
-const codigo = ['agenda', 'medios', 'temas'].map(x => `14-estadisticas-${x}.js`).concat('14-estadisticas.js')
+const codigo = ['agenda', 'medios', 'comparar', 'temas'].map(x => `14-estadisticas-${x}.js`).concat('14-estadisticas.js')
   .map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
 const FICHERO = 'estadisticas-agenda.json';
 // Catorce lunes desde el 14 de diciembre de 2026; hoy, jueves 31: la semana del 28 es la tercera.

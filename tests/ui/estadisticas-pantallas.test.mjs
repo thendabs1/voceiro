@@ -29,7 +29,7 @@ function contexto(vista, ficheros = {}){
     DATA_BASE: 'https://datos.example', BACKENDS: {}, PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false, requestAnimationFrame(){}, renderTotalR2(){}, fetch: () => new Promise(() => {}),
     escapeHtml: s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'), t: (k, v) => traducir('es', k, v), ico: () => '', movil: false };
   c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estBarra, estPantallaComparar, estPantallaComunidades, estFicherosQueTocan, estCompararMedios, estSalirDeComparar, estCambiarComparados, estVerPorComunidad, estSalirDeComunidades, estElegirPalabra, estVerPalabra, estVolverTotal, estConDatos, validarFicheroEstadisticas, pintarEstadisticas };', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estBarra, estPantallaComparar, estPantallaComunidades, estFicherosQueTocan, estCompararMedios, estSalirDeComparar, estCambiarComparados, estAnadirMedio, estTeclaAnadir, estDejarAnadir, estVerPorComunidad, estSalirDeComunidades, estElegirPalabra, estVerPalabra, estVolverTotal, estConDatos, validarFicheroEstadisticas, pintarEstadisticas };', c);
   // Un panel de mentira: cada parte guarda su HTML.
   const nodo = k => ({ style: {}, open: false, scrollTop: 0, showModal(){ this.open = true; }, close(){ this.open = false; }, classList: { toggle(){} }, querySelector: () => null, focus(){ c.foco = k; }, setAttribute(){} });
   c.partes = {}; const parte = k => c.partes[k] ??= nodo(k);
@@ -107,6 +107,17 @@ test('comparar: la barra ofrece los que no están, hasta tres, y se entra con el
   assert.deepEqual([...c.api.estFicherosQueTocan()], ['palabras.json', ...tres.map(d => `palabras-medio-${d}.json`)]);
   // Al volver a entrar con uno de los elegidos no se pierden los otros.
   c.api.estSalirDeComparar(); assert.equal(c.api.s.vista, 'medios'); c.api.estCompararMedios(); assert.equal(c.api.s.comparados.length, 3);
+});
+
+test('comparar: con la lista cerrada, teclear no añade medios hasta pulsar Intro', () => {
+  const c = comparados([]), lista = { id: 'est-anadir-medio', value: '' }, ids = () => [...c.api.s.comparados].join();
+  const tecla = (key, value = lista.value, mas) => { c.api.estTeclaAnadir({ target: lista, key, altKey: false, preventDefault(){}, ...mas }); if (value !== lista.value){ lista.value = value; c.api.estAnadirMedio(lista); } };
+  tecla('e', 'eldesmarque.com'); tecla('l'); tecla(' '); tecla('p', 'elpais.com'); tecla('ArrowDown', 'abc.es'); assert.equal(ids(), '');
+  tecla('Enter'); assert.equal(ids(), 'abc.es');
+  // Desplegada con Espacio o Alt+↓ y con ratón, al elegir. Lo no confirmado se quita al salir.
+  lista.value = ''; tecla(' '); lista.value = 'elpais.com'; c.api.estAnadirMedio(lista); assert.equal(ids(), 'abc.es,elpais.com');
+  lista.value = ''; tecla('f', 'farodevigo.es'); c.api.estDejarAnadir({ target: lista, type: 'focusout' }); assert.deepEqual([ids(), lista.value], ['abc.es,elpais.com', '']);
+  lista.value = 'farodevigo.es'; c.api.estAnadirMedio(lista); assert.equal(ids(), 'abc.es,elpais.com,farodevigo.es');
 });
 
 // ─── Por comunidad ───
