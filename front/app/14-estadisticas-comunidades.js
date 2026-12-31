@@ -50,15 +50,24 @@ function estPorComunidad(k){
 
 // ── Lista ──────────────────────────────────────────────────────────────────
 function estFilaComunidad(f, elegida, max, media){
+  const motivo = EST_ESTADO_CORTO[f.estado];
   return `<button type="button" class="est-com" data-est="sel" data-valor="c:${escapeHtml(f.comunidad)}"${elegida === f ? ' aria-current="true"' : ''}><span>${escapeHtml(f.comunidad)}</span>
-    ${f.porMil == null ? `<small>${escapeHtml(t(EST_ESTADO_CORTO[f.estado] || 'estPocosDatos').toLowerCase())}</small>`
+    ${f.porMil == null ? (motivo ? `<small>${escapeHtml(t(motivo).toLowerCase())}</small>` : '')
       : `<span class="est-com-b" aria-hidden="true">${estTrazo(f.porMil / max)}<u style="left:${media / max * 100}%"></u></span><span class="est-v">${estPorMil(f.porMil)}</span>`}</button>`;
 }
 function estListaComunidades(r, elegida){
   const max = Math.max(r.media, ...r.filas.map(f => f.porMil || 0)) || 1;
+  const filas = [], pocas = [];
+  for (const f of r.filas){
+    if (f.porMil == null && ['pocos', 'pocos_casos', 'un_medio'].includes(f.estado)) pocas.push(f);
+    else filas.push(estFilaComunidad(f, elegida, max, r.media));
+  }
+  const resumen = pocas.length ? `<details class="est-com-pocas"${pocas.some(f => 'c:' + f.comunidad === ESTADISTICAS.sel) ? ' open' : ''}>
+    <summary class="est-nota">${escapeHtml(estCuenta(pocas.length, 'estUnaComunidad', 'estNComunidades'))} · ${escapeHtml(t('estPocosDatos'))}</summary>
+    ${pocas.map(f => estFilaComunidad(f, elegida, max, r.media)).join('')}</details>` : '';
   const notas = [r.formas.length > 1 ? `${t('estFormas')}: ${r.formas.join(', ')}` : '', r.sinIdioma.length ? t('estSinPrensaEn', { idioma: estIdiomas(r.sinIdioma) }) : ''].filter(Boolean);
   return `<p class="est-nota est-orden">${escapeHtml([t('estPorMilRegional'), estEntre(r.periodo)].join(' · '))} · <span class="est-com-media">${escapeHtml(`${t('estConjunto')}: ${estPorMil(r.media)}`)}</span></p>
-    ${r.filas.map(f => estFilaComunidad(f, elegida, max, r.media)).join('')}
+    ${filas.join('')}${resumen}
     ${notas.map(n => `<p class="est-nota est-com-nota">${escapeHtml(n)}</p>`).join('')}`;
 }
 

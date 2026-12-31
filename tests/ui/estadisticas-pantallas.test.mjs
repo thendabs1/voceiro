@@ -148,12 +148,34 @@ test('por comunidad: cifra con barra, y «pocos datos», «otro idioma» y «sin
   const vacia = { ...COM.comunidades, Murcia: { medios: 0, titulares: 0, estado: 'sin_datos' } }, medios = Object.entries(COM.medios).flatMap(([d, m]) => m.g === 'Regional · Murcia' ? [d] : []);
   const trozo = { ...TROZO, titulares_medio: TROZO.titulares_medio.map((n, i) => medios.includes(TROZO.medios[i]) ? 0 : n) };
   const { lista } = por('percebe', {}, { 'palabras-b-000.json': trozo, 'palabras-comunidades.json': { generado: INDICE.generado, periodo: INDICE.periodo, comunidades: vacia } }).api.estPantallaComunidades();
-  assert.match(texto(filaDe(lista, 'Murcia')), /^Murcia sin datos$/); assert.match(texto(filaDe(lista, 'Ceuta')), /^Ceuta pocos datos$/);
+  assert.match(texto(filaDe(lista, 'Murcia')), /^Murcia sin datos$/);
+  assert.ok(lista.indexOf('c:Murcia') < lista.indexOf('<summary'));
+  assert.equal(texto(filaDe(lista, 'Ceuta')), 'Ceuta');
   const vivienda = por('vivienda').api.estPantallaComunidades();
   assert.match(texto(filaDe(vivienda.lista, 'Madrid')), /^Madrid 31,4$/); assert.match(filaDe(vivienda.lista, 'Madrid'), /<i style="width:100%"/);
   assert.match(vivienda.lista, /Por mil titulares de la prensa regional · 9 dic – 30 dic.*todas: 14,9/is); assert.match(vivienda.lista, /habitatge/);
   // En catalán no se dice así y no está en la tabla de traducciones.
   const sequia = por('secano', {}, { 'palabras-b-000.json': { ...TROZO, p: { secano: TROZO.p.sequia } } }).api.estPantallaComunidades(); assert.match(texto(filaDe(sequia.lista, 'Cataluña')), /^Cataluña otro idioma$/); assert.match(sequia.lista, /catalán/);
+  assert.ok(sequia.lista.indexOf('c:Cataluña') < sequia.lista.indexOf('<summary'));
+});
+
+test('por comunidad: si ninguna da cifra, un solo resumen y cada nombre abre su detalle', () => {
+  const comunidades = Object.fromEntries(Object.entries(COM.comunidades).map(([k, x]) => [k, { ...x, estado: 'pocos' }]));
+  const c = por('vivienda', {}, { 'palabras-comunidades.json': { generado: INDICE.generado, periodo: INDICE.periodo, comunidades } });
+  c.movil = true;
+  const { lista } = c.api.estPantallaComunidades();
+  assert.match(lista, /<details[^>]*>\s*<summary[^>]*>19 comunidades · Pocos datos<\/summary>/);
+  assert.equal(lista.match(/pocos datos/gi).length, 1);
+  assert.doesNotMatch(lista.split('<summary')[0], /data-est="sel"/);
+  for (const nombre of Object.keys(comunidades)){
+    const boton = filaDe(lista, nombre);
+    assert.equal(texto(boton), nombre);
+    assert.match(boton, /data-est="sel"/);
+    c.api.s.sel = 'c:' + nombre;
+    const { ficha, lista: abierta } = c.api.estPantallaComunidades();
+    assert.ok(texto(ficha).startsWith(nombre + ' «vivienda» Pocos datos'));
+    assert.match(abierta, /<details[^>]* open/);
+  }
 });
 
 test('por comunidad: con los ficheros de noches distintas no hay cifra, y se reintentan juntos', () => {

@@ -181,7 +181,8 @@ lleva a donde se estaba. La caja cambia de palabra y conserva la comunidad. Lee
 
 - La comunidad es la del medio, no la del asunto.
 - «Pocos datos», «otro idioma» y «sin datos» son cosas distintas y ninguna es un
-  cero, que lleva su 0,0. El motivo va en el detalle.
+  cero, que lleva su 0,0. Las de pocos datos se agrupan al final de la lista.
+  Al desplegar el recuento se puede abrir cada detalle y ver el motivo.
 - Si `palabras-comunidades.json` y los trozos no son de la misma noche no hay
   cifra: lo que ayer daba para una puede no darlo hoy. Se reintentan juntos.
 - Las palabras de una comunidad salen de su prensa en el idioma en que más se
