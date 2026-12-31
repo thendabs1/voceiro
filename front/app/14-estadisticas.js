@@ -8,7 +8,7 @@ const ESTADISTICAS = {
   // vista: 'temas', 'medios', 'palabras' o 'agenda'; 'comparar' se abre desde Medios y 'comunidades', desde
   // Palabras, con sel 'c:<comunidad>'. tema: el id del abierto; comparados: los medios elegidos;
   // deGrupo: el de «Medios» desde el que se abrió 'comunidades', si no fue desde «Palabras».
-  vista: 'temas', comparados: [], deGrupo: '', tema: '', scrollLista: 0, atras: null,
+  vista: 'temas', comparados: [], deGrupo: '', tema: '', scrollLista: 0, scrollMedios: 0, atras: null,
   // Lo tecleado (escribe: ya se ha ido a la caja), las palabras abiertas y si la próxima se suma a ellas.
   // madre: la que lleva debajo sus expresiones en la lista.
   escrito: '', escribe: false, palabras: [], sumar: false, madre: null,
@@ -189,8 +189,9 @@ function pintarEstadisticas(){
   if (listo && medios && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
   const enHoja = !!(pantalla ? pantalla.ficha : listo && medios && s.sel && estMovil()), enPagina = !!(pantalla?.detalle && estMovil());
   const detalle = pantalla ? pantalla.detalle : listo ? estDetalle(enHoja ? '' : s.sel) : '';
-  // La hoja tapa el resto y no deja pulsarlo: abierta, el aviso va dentro.
-  const ficha = !enHoja ? '' : pantalla ? pantalla.ficha : estDetalle(s.sel, true), estado = agenda ? '' : estEstado(enHoja ? ficha : detalle);
+  // La hoja tapa el resto y no deja pulsarlo: abierta, el aviso va dentro. «Comparar» y
+  // «Por comunidad» no enseñan nada del día: si falla el suyo, no les toca.
+  const ficha = !enHoja ? '' : pantalla ? pantalla.ficha : estDetalle(s.sel, true), estado = agenda || listo && ['comparar', 'comunidades'].includes(s.vista) ? '' : estEstado(enHoja ? ficha : detalle);
   estPoner(parte('.est-estado'), estado);
   parte('.est-cuerpo').classList.toggle('est-tema-abierto', enPagina);
   parte('.est-detalle').hidden = !detalle;

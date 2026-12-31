@@ -107,7 +107,7 @@ const estBotonComunidades = clave => estEsRegional(clave) ? estBoton('por-comuni
 // Sin `grupo`, desde la ficha de una palabra. Con él, su comunidad queda elegida.
 function estVerPorComunidad(grupo){
   const s = ESTADISTICAS, suya = comunidadDe({ g: grupo.slice(2) });
-  if (!grupo) s.palabras = estElegidas();
+  if (!grupo) s.palabras = estElegidas(); else s.scrollMedios = window.scrollY;
   s.deGrupo = grupo; s.vista = 'comunidades'; s.sel = suya ? 'c:' + suya : ''; s.sumar = false;
   estPorOtraPalabra();
 }
@@ -116,12 +116,14 @@ function estPorOtraPalabra(){
   ESTADISTICAS.escrito = ''; estRenovar(); pintarEstadisticas(); estDetalleArriba(); estEncajar();
   if (!document.querySelector('#estadisticas-panel .est-hoja[open]')) document.getElementById('est-vista-titulo')?.focus({ preventScroll: true });
 }
-// En móvil un grupo no tiene detalle que volver a abrir.
+// Al mismo sitio de la lista. En móvil un grupo no tiene detalle que volver a abrir.
 function estSalirDeComunidades(){
   const s = ESTADISTICAS, clave = s.deGrupo;
   s.vista = 'medios'; s.sel = estMovil() ? '' : clave; s.escrito = '';
-  void cargarEstadisticas(); estDetalleArriba(); estEncajar();
-  ([...document.querySelectorAll('#estadisticas-panel [data-est="por-comunidad"]')].find(b => b.dataset.valor === clave) || document.getElementById('est-vista-titulo'))?.focus({ preventScroll: true });
+  void cargarEstadisticas(); estDetalleArriba();
+  const boton = [...document.querySelectorAll('#estadisticas-panel [data-est="por-comunidad"]')].find(b => b.dataset.valor === clave);
+  if (boton){ window.scrollTo({ top: s.scrollMedios, behavior: 'auto' }); boton.scrollIntoView({ block: 'nearest' }); } else estEncajar();
+  (boton || document.getElementById('est-vista-titulo'))?.focus({ preventScroll: true });
 }
 // A la ficha de la palabra de la que se venía o, desde una lista de palabras, a la pulsada.
 function estVerPalabra(k, texto){

@@ -22,6 +22,8 @@
 :is(.est-cabecera,.est-caja) select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--btn-border);border-radius:6px;min-height:44px;padding:0 8px;min-width:0}
 .est-cabecera select{max-width:19em}
 .est-cerrar{margin-left:auto}
+/* Con Tab, lo que quede bajo la cabecera de la página se baja a la vista. */
+:is(.est-cabecera,.est-caja) :is(button,select,input){scroll-margin-top:calc(var(--est-barra,0px) + 8px)}
 /* Lista a la izquierda y detalle a la derecha. El detalle se desplaza por su
    cuenta, con su propia altura, y la lista sigue a la vista. Sin bajar la página,
    la barra empuja su final fuera de la ventana: el margen de abajo lo compensa. */
@@ -167,7 +169,7 @@
 .est-curva-prov i{display:inline-block;box-sizing:content-box;width:4px;height:4px;border:2px solid;border-radius:50%}
 .est-curva-n{position:absolute;right:0;width:calc(var(--est-nombres) - 6px);transform:translateY(-50%);line-height:1.2;font-size:.86em;color:var(--save);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .est-curva-n.est-t1{color:var(--est-baja)}.est-curva-n.est-t2{color:var(--preset)}
-.est-muestra{width:26px;height:8px;margin-right:6px}
+svg.est-muestra{width:26px;height:8px;margin-right:6px}
 .estadisticas-panel .est-curva-pie{margin:4px 0 10px}
 .est-bloque{margin-top:14px}
 .est-titulares>h3:first-child{margin-top:4px}

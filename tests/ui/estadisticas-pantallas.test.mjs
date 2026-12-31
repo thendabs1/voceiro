@@ -26,7 +26,7 @@ const INDICE = { generado: COM.trozo.generado, periodo: COM.trozo.periodo, trozo
   medios: { ...Object.fromEntries(Object.entries(COM.medios).map(([d, m]) => [d, { n: d, ...m }])), ...Object.fromEntries(Object.values(MEDIOS).map(m => [m.dominio, { n: m.n, g: m.g, l: m.l }])) } };
 function contexto(vista, ficheros = {}){
   const c = { ...numeros, ...comparar, ...comunidades, ...variantes, normalize, ACCES: { lang: 'es' }, Intl, Date, URL, TextEncoder, AbortController, AbortSignal, console: { warn(){} },
-    DATA_BASE: 'https://datos.example', BACKENDS: {}, PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false, requestAnimationFrame(){}, renderTotalR2(){}, fetch: () => new Promise(() => {}),
+    DATA_BASE: 'https://datos.example', BACKENDS: {}, PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false, requestAnimationFrame(){}, window: { scrollY: 0, scrollTo({ top }){ this.scrollY = top; } }, renderTotalR2(){}, fetch: () => new Promise(() => {}),
     escapeHtml: s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'), t: (k, v) => traducir('es', k, v), ico: () => '', movil: false };
   c.matchMedia = () => ({ matches: c.movil });
   runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estBarra, estPantallaComparar, estPantallaComunidades, estFicherosQueTocan, estCompararMedios, estSalirDeComparar, estCambiarComparados, estAnadirMedio, estTeclaAnadir, estDejarAnadir, estVerPorComunidad, estSalirDeComunidades, estElegirPalabra, estVerPalabra, estVolverTotal, estConDatos, validarFicheroEstadisticas, pintarEstadisticas };', c);
@@ -195,6 +195,14 @@ test('por comunidad: desde un grupo, su comunidad y la última palabra o la prim
     // La última vista manda sobre la sugerencia; la familia entera no elige comunidad.
     c.api.estVerPorComunidad('f:Regional'); assert.equal(c.api.s.sel, ''); assert.match(c.partes['.est-contenido'].innerHTML, /«percebe» por comunidad/);
   }
+});
+
+test('por comunidad: al volver a «Medios» la lista sigue donde estaba; un fallo del día no sale aquí', () => {
+  const c = contexto('medios'), clave = 'g:Regional · Galicia'; let visto = 0;
+  c.document.querySelectorAll = q => /por-comunidad/.test(q) ? [{ dataset: { valor: clave }, scrollIntoView(){ visto++; }, focus(){ c.foco = 'boton'; } }] : [];
+  c.window.scrollY = 812; c.api.s.error = true; c.api.estVerPorComunidad(clave); c.window.scrollY = 0;
+  assert.equal(c.partes['.est-estado'].innerHTML ?? '', '');
+  c.api.estSalirDeComunidades(); assert.deepEqual([c.window.scrollY, visto, c.foco], [812, 1, 'boton']);
 });
 
 test('por comunidad: desde una ficha se vuelve a ella, y pulsar una palabra del detalle abre la suya', () => {
