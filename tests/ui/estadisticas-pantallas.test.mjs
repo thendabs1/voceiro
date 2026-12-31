@@ -284,8 +284,8 @@ test('por comunidad: desde un grupo, su comunidad y la última palabra o la prim
 test('por comunidad: al volver a «Medios» la lista sigue donde estaba; un fallo del día no sale aquí', () => {
   const c = contexto('medios'), clave = 'g:Regional · Galicia'; let visto = 0;
   c.document.querySelectorAll = q => /por-comunidad/.test(q) ? [{ dataset: { valor: clave }, scrollIntoView(){ visto++; }, focus(){ c.foco = 'boton'; } }] : [];
-  c.window.scrollY = 812; c.api.s.error = true; c.api.estVerPorComunidad(clave); c.window.scrollY = 0;
-  assert.equal(c.partes['.est-estado'].innerHTML ?? '', '');
+  c.window.scrollY = 812; c.api.s.error = true; c.api.pintarEstadisticas(); assert.match(c.partes['.est-estado'].innerHTML, /Error/);
+  c.api.estVerPorComunidad(clave); c.window.scrollY = 0; assert.equal(c.partes['.est-estado'].innerHTML, '');
   c.api.estSalirDeComunidades(); assert.deepEqual([c.window.scrollY, visto, c.foco], [812, 1, 'boton']);
 });
 
