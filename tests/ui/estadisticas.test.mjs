@@ -6,6 +6,10 @@ import { tokenizeQuery, normalize, normDomain } from '../../shared/parser.js';
 import { interpretarConsulta, paraPrensa } from '../../shared/busqueda/consulta.js';
 import { I18N } from '../../front/idiomas/index.js';
 import { compilarRegla } from '../../shared/busqueda/reglas.js';
+import * as numeros from '../../shared/estadisticas/numeros.js';
+import * as comparar from '../../shared/estadisticas/comparar.js';
+import * as comunidades from '../../shared/estadisticas/comunidades.js';
+import * as variantes from '../../shared/estadisticas/variantes.js';
 
 const codigo = ['14-estadisticas-agenda.js', '14-estadisticas-medios.js', '14-estadisticas-noticias.js', '14-estadisticas-temas.js', '14-estadisticas-buscador.js', '14-estadisticas-palabras.js', '14-estadisticas-comparar.js', '14-estadisticas-comunidades.js', '14-estadisticas.js'].map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
 const catalogo = {
@@ -19,7 +23,7 @@ const indice = () => ({ generado: '2026-10-24T04:00:00+02:00', medios: catalogo,
 const dia = fecha => ({ fecha, medios: fecha === '2026-10-22' ? { 'b.es': { pub: { titulares: 2 } } } : { 'a.es': { pub: { titulares: 0 } }, 'b.es': { pub: { titulares: fecha === '2026-10-24' ? 4 : 3 } } } });
 const copia = v => JSON.parse(JSON.stringify(v));
 function contexto(){
-  const c = { tokenizeQuery, normalize, normDomain, compilarRegla, ACCES: { lang: 'es' }, TextEncoder, Intl, Date, AbortController, AbortSignal, structuredClone, URL,
+  const c = { ...numeros, ...comparar, ...comunidades, ...variantes, tokenizeQuery, normalize, normDomain, compilarRegla, ACCES: { lang: 'es' }, TextEncoder, Intl, Date, AbortController, AbortSignal, structuredClone, URL,
     DATA_BASE: 'https://datos.example', BACKENDS: { cf: { data: 'https://datos.example' }, deno: { data: 'https://alternativo.example' } },
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
@@ -824,4 +828,14 @@ test('sin publicar, con fallo o con un índice estropeado, «Palabras» lo dice'
   assert.match(lista({ datos: { ...INDICE_PALABRAS, sugerencias: [null] } }), /estErrorPalabras.*data-valor="palabras.json"/);
   const c = conPalabras({ 'palabras-lista.json': { error: true } }); c.api.s.escrito = 'xyz';
   assert.match(c.api.estPantallaPalabras().lista, /data-valor="xyz".*estErrorSugerencias.*data-valor="palabras-lista.json"/s);
+});
+
+test('un grupo regional lleva a «Por comunidad»: en su detalle o, en móvil, bajo su fila', () => {
+  const c = html(contexto()); c.api.s.indice = { ...indice(), medios: { ...catalogo, 'e.es': { n: 'E', g: 'Regional · Aragón' } }, serie: { ...indice().serie, 'c.gal': { titulares: [4, 5] }, 'e.es': { titulares: [1, 2] } } };
+  const boton = g => new RegExp(`data-est="por-comunidad" data-valor="${g}"`);
+  assert.match(c.api.estDetalle('g:Regional · Galicia'), boton('g:Regional · Galicia')); assert.match(c.api.estDetalle('f:Regional'), boton('f:Regional'));
+  for (const clave of ['', 'g:Nacional', 'm:c.gal']) assert.doesNotMatch(c.api.estDetalle(clave), /por-comunidad/);
+  c.api.s.abiertos.add('f:Regional').add('g:Regional · Galicia').add('g:Nacional');
+  assert.doesNotMatch(c.api.estFilas(), /por-comunidad/); c.movil = true;
+  assert.deepEqual([...c.api.estFilas().matchAll(/por-comunidad" data-valor="([^"]+)"/g)].map(m => m[1]), ['f:Regional', 'g:Regional · Galicia']);
 });

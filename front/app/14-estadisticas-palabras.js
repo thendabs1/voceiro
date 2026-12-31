@@ -146,7 +146,7 @@ function estPantallaPalabras(){
 
 // ── Acciones ───────────────────────────────────────────────────────────────
 function estElegirPalabra(k, texto){
-  if (ESTADISTICAS.vista === 'comunidades'){ ESTADISTICAS.palabras = [{ k, t: texto }]; return estVerPorComunidad(); }
+  if (ESTADISTICAS.vista === 'comunidades'){ ESTADISTICAS.palabras = [{ k, t: texto }]; return estPorOtraPalabra(); }
   const s = ESTADISTICAS, antes = s.sumar ? estElegidas().filter(x => x.k !== k) : [];
   estAbrirDetalle(() => { s.palabras = [...antes, { k, t: texto }].slice(-EST_COMPARAR_MAX); s.sumar = false; s.abiertos.delete('medios-palabra'); });
 }

@@ -6,8 +6,9 @@
 const ESTADISTICAS = {
   // sel: '' (el total), 'f:<familia>', 'g:<grupo>' o 'm:<dominio>'; selZona, la lista de la que se abrió.
   // vista: 'temas', 'medios', 'palabras' o 'agenda'; 'comparar' se abre desde Medios y 'comunidades', desde
-  // Palabras, con sel 'c:<comunidad>'. tema: el id del abierto; comparados: los medios elegidos.
-  vista: 'temas', comparados: [], tema: '', scrollLista: 0, atras: null,
+  // Palabras, con sel 'c:<comunidad>'. tema: el id del abierto; comparados: los medios elegidos;
+  // deGrupo: el de «Medios» desde el que se abrió 'comunidades', si no fue desde «Palabras».
+  vista: 'temas', comparados: [], deGrupo: '', tema: '', scrollLista: 0, atras: null,
   // Lo tecleado (escribe: ya se ha ido a la caja), las palabras abiertas y si la próxima se suma a ellas.
   escrito: '', escribe: false, palabras: [], sumar: false,
   // cita: el deporte o la competición de «Agenda»; semana: su lunes ('', la de hoy).
@@ -110,10 +111,10 @@ function estBarra(){
   const option = (valor, texto) => `<option value="${escapeHtml(valor)}"${ambito === valor ? ' selected' : ''}>${escapeHtml(texto)}</option>`;
   // Las familias con varios grupos («Regional») van delante de los suyos.
   const grupos = [...new Set(Object.values(catalogo).flatMap(m => m.g.includes(' · ') ? [m.g, m.g.split(' · ')[0]] : [m.g]))].sort((a, b) => a.localeCompare(b));
-  const actual = { comparar: 'medios', comunidades: 'palabras' }[s.vista] || s.vista;
+  const actual = { comparar: 'medios', comunidades: s.deGrupo ? 'medios' : 'palabras' }[s.vista] || s.vista;
   const pantalla = (vista, clave) => `<button type="button" data-est="vista" data-valor="${vista}"${actual === vista ? ' aria-current="page"' : ''}>${escapeHtml(t(clave))}</button>`;
   return `<nav class="est-vistas" aria-label="${escapeHtml(t('estTitulo'))}">${pantalla('temas', 'estTemas')}${pantalla('medios', 'estMedios')}${pantalla('palabras', 'estPalabras')}${pantalla('agenda', 'calAgenda')}</nav>
-    ${s.vista === 'comparar' ? estBarraComparar() : s.vista === 'comunidades' ? estBoton('ver-palabra', `‹ ${t('estPalabras')}`) : estPasos('est-dia')}
+    ${s.vista === 'comparar' ? estBarraComparar() : s.vista === 'comunidades' ? s.deGrupo ? estBoton('salir-comunidades', `‹ ${t('estMedios')}`) : estBoton('ver-palabra', `‹ ${t('estPalabras')}`) : estPasos('est-dia')}
     ${actual !== s.vista || s.vista === 'agenda' ? '' : s.vista !== 'medios' ? `<span class="est-nota">${escapeHtml(t(s.vista === 'temas' ? 'estTemasAmbito' : 'estPrensaEspana'))}</span>` : `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
     ${PRESETS.lista.length ? `<optgroup label="${escapeHtml(t('estModos'))}">${PRESETS.lista.map(p => option('modo:' + p.id, p.nombre)).join('')}</optgroup>` : ''}
     ${grupos.length ? `<optgroup label="${escapeHtml(t('estGrupos'))}">${grupos.map(g => option('grupo:' + g, g)).join('')}</optgroup>` : ''}</select>
@@ -178,7 +179,7 @@ function pintarEstadisticas(){
   estPoner(parte('.est-cabecera'), estBarra());
   const buscar = document.getElementById('est-buscar-medio');
   if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
-  if (listo && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
+  if (listo && medios && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
   const enHoja = !!(pantalla ? pantalla.ficha : listo && medios && s.sel && estMovil()), enPagina = !!(pantalla?.detalle && estMovil());
   const detalle = pantalla ? pantalla.detalle : listo ? estDetalle(enHoja ? '' : s.sel) : '';
   // La hoja tapa el resto y no deja pulsarlo: abierta, el aviso va dentro.
@@ -466,7 +467,8 @@ function wireEstadisticas(){
     if (accion === 'comparar-medios') return estCompararMedios();
     if (accion === 'salir-comparar') return estSalirDeComparar();
     if (accion === 'quitar-medio') return estCambiarComparados(s.comparados.filter(d => d !== valor));
-    if (accion === 'por-comunidad') return estVerPorComunidad();
+    if (accion === 'por-comunidad') return estVerPorComunidad(valor);
+    if (accion === 'salir-comunidades') return estSalirDeComunidades();
     if (accion === 'ver-palabra') return estVerPalabra(valor, b.dataset.texto);
     if (accion === 'no-comparar') return estNoComparar();
     if (accion === 'quitar-palabra') return estQuitarPalabra(valor);

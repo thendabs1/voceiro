@@ -139,13 +139,15 @@ function estPorVolumen(dominios, i){
 function estArbol(dominios, i){
   const abierta = clave => ESTADISTICAS.abiertos.has(clave), volumen = ds => estTitularesEn(ds, i) ?? -1;
   const medios = (ds, clase) => estPorVolumen(ds, i).map(d => estFilaMedio(d, { clase })).join('');
-  const grupo = (g, ds, nombre, clase, dentro) => estFila('g:' + g, nombre, { clase, abierta: abierta('g:' + g) }) + (abierta('g:' + g) ? medios(ds, dentro) : '');
+  // En móvil un grupo no abre detalle, que es donde va este botón: se pone bajo su fila.
+  const comunidad = (clave, clase) => estMovil() && estEsRegional(clave) ? `<div class="est-ir ${clase}">${estBotonComunidades(clave)}</div>` : '';
+  const grupo = (g, ds, nombre, clase, dentro) => estFila('g:' + g, nombre, { clase, abierta: abierta('g:' + g) }) + (abierta('g:' + g) ? comunidad('g:' + g, dentro) + medios(ds, dentro) : '');
   return [...familiasEstadisticas(ESTADISTICAS.indice.medios, dominios, t('estSinSeguimiento'))]
     .map(([f, grupos]) => [f, [...grupos], [...grupos.values()].flat()]).sort((a, b) => volumen(b[2]) - volumen(a[2]))
     .map(([f, grupos]) => {
       if (grupos.length === 1) return grupo(...grupos[0], grupos[0][0], 'est-g', 'est-h');
       return estFila('f:' + f, f, { clase: 'est-g', abierta: abierta('f:' + f) }) + (!abierta('f:' + f) ? ''
-        : grupos.sort((a, b) => volumen(b[1]) - volumen(a[1])).map(([g, ds]) => grupo(g, ds, g.slice(f.length + 3) || g, 'est-h', 'est-hh')).join(''));
+        : comunidad('f:' + f, 'est-h') + grupos.sort((a, b) => volumen(b[1]) - volumen(a[1])).map(([g, ds]) => grupo(g, ds, g.slice(f.length + 3) || g, 'est-h', 'est-hh')).join(''));
     }).join('');
 }
 function estVerTodos(clave, n, texto = 'estVerTodos'){
@@ -299,7 +301,7 @@ function estDetalle(clave, hoja = false){
   const fuentes = Object.keys(estDatoDia()?.medios[dominio]?.pub?.fuentes || {}).join(', ');
   const sub = dominio ? [dominio, estGrupoDe(dominio), fuentes].filter(Boolean).join(' · ') : t('estNMedios', { n: estNumero(dominios.length) });
   return `${hoja ? estPasos('est-hoja') : ''}<div class="est-det-cab"><div><h2 id="${hoja ? 'est-hoja' : 'est-detalle'}-titulo" tabindex="-1">${escapeHtml(nombre)}</h2><p class="est-nota">${escapeHtml(sub)}</p></div>
-    ${clave ? `<button type="button" class="est-ico" data-est="total" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
+    ${clave ? `<span class="est-det-botones">${estBotonComunidades(clave)}<button type="button" class="est-ico" data-est="total" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button></span>` : ''}</div>
     ${estCifras([[`${t('estTitulares')}, ${estDiaCorto()}`, y ?? t(tono === 'sin-leer' ? 'estSinLeer' : 'estSinDatos')], [t('estHabitual', { dia: estSemana(s.fecha) }), estCifraHabitual(habitual)], [t('estDiferencia'), estPorcentaje(diferencia) || null]])}${estLista(dominio ? [[t('estLectura'), sinLeer && y != null ? t('estSinLeer') : null]]
       : [[t('estComparados'), habitual == null ? null : t('estNDe', { n: estNumero(comparados), total: estNumero(dominios.length) })], [t('estMediosSinLeer'), sinLeer || null]])}
     ${estBarras(datos)}${dominio ? estConDatos(() => estPropias(dominio)) : ''}${estDetalleDia(dominios, dominio)}`;

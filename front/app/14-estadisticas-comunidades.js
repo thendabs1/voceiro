@@ -1,6 +1,6 @@
 /* Pantalla «Por comunidad» de Estadísticas: dónde sale más una palabra y, en el
    detalle, de qué se habla en cada comunidad. Se abre desde la ficha de una
-   palabra. Las cuentas están en shared/estadisticas/comunidades.js; qué comunidad
+   palabra o desde un grupo regional de «Medios». Las cuentas están en shared/estadisticas/comunidades.js; qué comunidad
    da para una cifra y sus palabras, en `palabras-comunidades.json`. */
 const EST_COMUNIDADES = 'palabras-comunidades.json', EST_PROPIAS_TRAMO = 8;
 const EST_ESTADO_CORTO = { idioma: 'estOtroIdioma', sin_datos: 'estSinDatos' };
@@ -13,8 +13,13 @@ function estFormasDe(k){
   const x = estSaber(k), fila = x.ficha && variantesDe(x.clave);
   return { ...x, fila, formas: fila ? [...new Set(Object.values(fila).flat())].map(estSaber) : [x] };
 }
+// Desde «Medios» puede no haberse visto ninguna: la primera sugerencia, también en móvil.
+function estPalabraComunidades(){
+  const [k, texto] = estPalabras()?.sugerencias?.[0] || [];
+  return !estPalabras() ? null : ESTADISTICAS.palabras.at(-1) || (k ? { k, t: texto } : null);
+}
 function estFicherosComunidades(){
-  const s = ESTADISTICAS, ficheros = ['palabras.json', EST_COMUNIDADES], [elegida] = estPalabras() ? estElegidas() : [];
+  const s = ESTADISTICAS, ficheros = ['palabras.json', EST_COMUNIDADES], elegida = estPalabraComunidades();
   if (s.escribe) ficheros.push('palabras-lista.json', estFicheroTemas());
   if (elegida) ficheros.push(...estFormasDe(elegida.k).formas.flatMap(x => x.trozos.map(estTrozoIndice)));
   return [...new Set(ficheros)];
@@ -82,7 +87,7 @@ function estDetalleComunidad(r, f, hoja){
     escapeHtml(t('estAqui')), [t('estLasDemas')], Math.max(...propias.map(p => p.por_mil))) + (larga ? estVerTodos('propias-comunidad', propias.length) : '') : ''}`;
 }
 function estPantallaComunidades(){
-  const s = ESTADISTICAS, [elegida] = estPalabras() ? estElegidas() : [];
+  const s = ESTADISTICAS, elegida = estPalabraComunidades();
   // Mientras se escribe, las sugerencias son las de «Palabras».
   if (!elegida || estClave(s.escrito)) return { lista: estListaPalabras(), detalle: '' };
   const r = estPorComunidad(elegida.k), titulo = `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml(t('estPalabraPorComunidad', { palabra: r.texto || elegida.t }))}</h2>`;
@@ -94,11 +99,26 @@ function estPantallaComunidades(){
 }
 
 // ── Acciones ───────────────────────────────────────────────────────────────
-function estVerPorComunidad(){
-  const s = ESTADISTICAS;
-  s.palabras = estElegidas(); s.vista = 'comunidades'; s.sel = ''; s.escrito = ''; s.sumar = false;
-  estRenovar(); pintarEstadisticas(); estDetalleArriba(); estEncajar();
-  document.getElementById('est-vista-titulo')?.focus({ preventScroll: true });
+const estEsRegional = clave => clave === 'f:Regional' || !!comunidadDe({ g: clave.slice(2) });
+const estBotonComunidades = clave => estEsRegional(clave) ? estBoton('por-comunidad', t('estPorComunidad'), clave) : '';
+// Sin `grupo`, desde la ficha de una palabra. Con él, su comunidad queda elegida.
+function estVerPorComunidad(grupo){
+  const s = ESTADISTICAS, suya = comunidadDe({ g: grupo.slice(2) });
+  if (!grupo) s.palabras = estElegidas();
+  s.deGrupo = grupo; s.vista = 'comunidades'; s.sel = suya ? 'c:' + suya : ''; s.sumar = false;
+  estPorOtraPalabra();
+}
+// La comunidad elegida se queda al cambiar de palabra.
+function estPorOtraPalabra(){
+  ESTADISTICAS.escrito = ''; estRenovar(); pintarEstadisticas(); estDetalleArriba(); estEncajar();
+  if (!document.querySelector('#estadisticas-panel .est-hoja[open]')) document.getElementById('est-vista-titulo')?.focus({ preventScroll: true });
+}
+// En móvil un grupo no tiene detalle que volver a abrir.
+function estSalirDeComunidades(){
+  const s = ESTADISTICAS, clave = s.deGrupo;
+  s.vista = 'medios'; s.sel = estMovil() ? '' : clave; s.escrito = '';
+  void cargarEstadisticas(); estDetalleArriba(); estEncajar();
+  ([...document.querySelectorAll('#estadisticas-panel [data-est="por-comunidad"]')].find(b => b.dataset.valor === clave) || document.getElementById('est-vista-titulo'))?.focus({ preventScroll: true });
 }
 // A la ficha de la palabra de la que se venía o, desde una lista de palabras, a la pulsada.
 function estVerPalabra(k, texto){
