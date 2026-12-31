@@ -156,6 +156,11 @@
 .est-curva path,.est-muestra path{fill:none;stroke:var(--save);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .est-curva path.est-t1,.est-muestra .est-t1{stroke:var(--est-baja);stroke-dasharray:7 5}
 .est-curva path.est-t2,.est-muestra .est-t2{stroke:var(--preset);stroke-dasharray:1 5;stroke-width:3}
+.est-curva path.est-aro{stroke-width:8;stroke-dasharray:none}
+.est-curva path.est-aro-c{stroke:var(--bg);stroke-width:4}
+.estadisticas-panel .est-curva-prov{margin:2px 0 0;font-size:.78em;line-height:1.2;text-align:right;color:var(--muted)}
+.est-curva-prov.est-varias{padding-right:9em}
+.est-curva-prov i{display:inline-block;box-sizing:content-box;width:4px;height:4px;border:2px solid;border-radius:50%}
 .est-curva-n{position:absolute;right:0;width:calc(var(--est-nombres) - 6px);transform:translateY(-50%);line-height:1.2;font-size:.86em;color:var(--save);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .est-curva-n.est-t1{color:var(--est-baja)}.est-curva-n.est-t2{color:var(--preset)}
 .est-muestra{width:26px;height:8px;margin-right:6px}

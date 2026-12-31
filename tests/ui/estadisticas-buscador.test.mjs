@@ -79,7 +79,7 @@ test('las sugerencias: lo escrito primero, después los temas del día y el rest
   const ver = q => copia(estSugerir(q, palabras, temas)).map(x => x.tema?.id || `${x.k}:${x.n ?? '?'}`);
   assert.deepEqual(ver('Vivienda'), ['vivienda:50', 't2', 't3', 'vivienda protegida:20', 'alquiler de vivienda:10']);
   assert.deepEqual(ver('viviendas'), ['viviendas:?', 'vivienda:50', 'vivienda protegida:20']);
-  assert.deepEqual(ver('años'), ['año:90']);
+  assert.deepEqual(ver('años'), ['años:?']);
   assert.deepEqual(ver('viv'), ['viv:?', 't2', 't3', 'vivienda:50', 'vivienda protegida:20', 'alquiler de vivienda:10']);
   assert.deepEqual(ver('ienda'), ['ienda:?']);
   assert.deepEqual(ver('  '), []); assert.deepEqual(copia(estSugerir('rara')), [{ k: 'rara', t: 'rara' }]);
@@ -96,6 +96,9 @@ test('sobra la expresión que va dentro de otra más larga con casi todos sus ti
   const sobran = (...lista) => [...estContenidas(lista.map(([k, n]) => ({ k, n })))];
   assert.deepEqual(sobran(['azaña en montauban', 27], ['manuel azaña en montauban', 26], ['azaña', 27], ['manuel azaña', 60]), ['azaña en montauban']);
   assert.deepEqual(sobran(['nuñez feijoo', 151], ['alberto nuñez feijoo', 104]), []);
+  // No seguida, en el mismo orden y sin tener la larga más titulares.
+  assert.deepEqual(sobran(['tumba de azaña', 28], ['tumba de manuel azaña', 26]), ['tumba de azaña']);
+  assert.deepEqual(sobran(['ataque a cuba', 311], ['ataque de eeuu a cuba', 422], ['azaña de tumba', 26]), []);
   // Justo el 80 %, y por palabras enteras.
   assert.deepEqual(sobran(['a b', 100], ['a b c', 80]), ['a b']); assert.deepEqual(sobran(['a b', 100], ['a b c', 79]), []); assert.deepEqual(sobran(['a b', 9], ['aa b c', 9], ['a bb', 9]), []);
   // La mediana ya sobra por la larga: la corta solo si la larga también la cubre.
@@ -104,4 +107,16 @@ test('sobra la expresión que va dentro de otra más larga con casi todos sus ti
   const palabras = [['unidos a cuba', 'Unidos a Cuba', 188], ['estados unidos a cuba', 'Estados Unidos a Cuba', 188]], claves = q => copia(estSugerir(q, palabras)).map(x => x.k);
   assert.deepEqual(claves('unidos'), ['unidos', 'estados unidos a cuba']);
   assert.deepEqual(copia(estSugerir('Unidos a Cuba', palabras))[0], { ...copia(estSugerir('Unidos a Cuba', palabras))[0], k: 'unidos a cuba', n: 188 });
+});
+
+test('un día sin titulares de nadie es «sin datos», aunque la serie traiga un cero', () => {
+  const x = estPuntos({ s: [0, 0, 0], m: [0, 0, 0] }, { hasta: '2026-12-31', titulares_dia: [0, null, 9] });
+  assert.deepEqual(copia(x.map(p => [p.n, p.medios, p.mil])), [[null, null, null], [null, null, null], [0, 0, 0]]);
+});
+
+test('lo escrito va primero con su clave, aunque otra más usada se enseñe igual', () => {
+  const claves = (q, ...palabras) => copia(estSugerir(q, palabras)).map(x => x.k);
+  assert.deepEqual(claves('ganas', ['gana', 'ganas', 100], ['ganas', 'ganas', 20]), ['ganas', 'gana']);
+  // Sin la suya en la lista, no se supone que sea la otra ni sale dos veces igual.
+  assert.deepEqual(copia(estSugerir('Elecciones', [['eleccion', 'elecciones', 90], ['eleccion general', 'elecciones generales', 30]])), [{ k: 'elecciones', t: 'Elecciones' }, copia(estSugerir('Elecciones', [['eleccion general', 'elecciones generales', 30]]))[1]]);
 });

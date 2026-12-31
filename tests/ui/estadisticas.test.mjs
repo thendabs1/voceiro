@@ -24,7 +24,7 @@ function contexto(){
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
   c.movil = false; c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPantallaPalabras, estElegidas, estElegirPalabra, estComparar, estQuitarPalabra, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarDetalle, abrirEstadisticas, estPantallaTemas, estRenovar, estConDatos, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPantallaPalabras, estElegidas, estElegirPalabra, estComparar, estQuitarPalabra, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarDetalle, abrirEstadisticas, estPantallaTemas, estRenovar, estConDatos, estTrozo, wireEstadisticas, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
   const s = c.api.s;
   s.vista = 'medios'; s.abierto = true; s.fecha = '2026-10-23';
   return c;
@@ -856,4 +856,135 @@ test('sin publicar, con fallo o con un índice estropeado, «Palabras» lo dice'
   assert.match(lista({ datos: { ...INDICE_PALABRAS, sugerencias: [null] } }), /estErrorPalabras.*data-valor="palabras.json"/);
   const c = conPalabras({ 'palabras-lista.json': { error: true } }); c.api.s.escrito = 'xyz';
   assert.match(c.api.estPantallaPalabras().lista, /data-valor="xyz".*estErrorSugerencias.*data-valor="palabras-lista.json"/s);
+});
+
+// ── Revisión de «Palabras» ──────────────────────────────────────────────────
+// Un índice de dos trozos: `parte` dice qué claves van en cada uno.
+function conTrozos(uno, dos, indice = {}){
+  const c = conPalabras({ 'palabras.json': { ...INDICE_PALABRAS, trozos: { indice: 2, titulares: 1 }, ...indice }, 'palabras-b-000.json': null });
+  const n = Object.fromEntries(['cuba', 'trump', 'rara', 'xyzzy', 'nada', 'zeta'].map(k => [k, c.api.estTrozo(k, 2)]));
+  const claves = { mia: ['cuba'], otra: Object.keys(n).filter(k => n[k] !== n.cuba) };
+  c.api.ficheros.set(`palabras-b-00${n.cuba}.json`, { datos: { ...TROZO, ...uno }, en: Date.now() });
+  c.api.ficheros.set(`palabras-b-00${1 - n.cuba}.json`, { datos: dos.error ? undefined : { ...TROZO, ...dos }, error: dos.error, en: Date.now() });
+  return { c, otra: claves.otra, suyo: `palabras-b-00${n.cuba}.json`, ajeno: `palabras-b-00${1 - n.cuba}.json` };
+}
+
+test('la lista solo lleva cifras de la noche de su periodo', () => {
+  const lista = { generado: 'noche 1', palabras: [['reyes magos', 'Reyes Magos', 6], ['reyes', 'reyes', 40]] };
+  const ver = (mas, escrito = '') => { const c = conPalabras(mas); c.api.s.escrito = escrito; return c.api.estPantallaPalabras().lista; };
+  const cifra = n => new RegExp(`<span aria-hidden="true">${n}</span>`);
+  assert.match(ver({ 'palabras-lista.json': lista }), cifra(6)); assert.match(ver({ 'palabras-lista.json': lista }, 'reyes'), cifra(40));
+  const vieja = { ...lista, generado: 'noche 0' };
+  assert.doesNotMatch(ver({ 'palabras-lista.json': vieja }), cifra(6)); assert.doesNotMatch(ver({ 'palabras-lista.json': vieja }, 'reyes'), cifra(40));
+  // La de la abierta y las de sus expresiones salen de su trozo.
+  assert.match(ver(), cifra(30)); assert.match(ver(), cifra(5));
+  const otro = ver({ 'palabras-b-000.json': { ...TROZO, generado: 'noche 0' } }); assert.doesNotMatch(otro, cifra('\\d+')); assert.match(otro, /data-valor="cuba libre"/);
+});
+
+test('al comparar, si los periodos difieren cada cifra lleva el suyo, también un cero o una menos usada', () => {
+  const viejo = { generado: 'noche 0', periodo: ['2026-12-27', '2026-12-28'], p: {}, a: {} };
+  const { c, otra, ajeno } = conTrozos({}, viejo), k = otra[0];
+  for (const r of [{}, { [k]: 1 }]){
+    c.api.ficheros.get(ajeno).datos = { ...TROZO, ...viejo, r };
+    const { detalle } = abrir(c, 'cuba', k);
+    assert.match(detalle, /<th scope="col">estPalabra<\/th>/); assert.match(detalle, /<small>28 dic – 29 dic<\/small>/); assert.match(detalle, /<small>27 dic – 28 dic<\/small>/);
+  }
+  const igual = conTrozos({}, { p: {}, a: {}, r: {} }), { detalle } = abrir(igual.c, 'cuba', igual.otra[0]);
+  assert.match(detalle, /<th scope="col">28 dic – 29 dic<\/th>/); assert.doesNotMatch(detalle, /<small>/);
+});
+
+test('reintentar cancela lo pedido antes, y una respuesta anterior no lo pisa', async () => {
+  const c = conTemas(), pedidas = [], viejos = deLaNoche('noche 1', 1), oyentes = {};
+  c.fetch = (url, { signal }) => new Promise(bien => pedidas.push({ nombre: url.split('/').at(-1), signal, llega: p => bien({ ok: true, json: async () => p }) }));
+  guardar(c, viejos, 61); c.api.estRenovar();
+  const primeras = pedidas.splice(0); assert.equal(primeras.length, 2);
+  conPulsar(c, oyentes)({ est: 'reintentar-fichero', valor: `${TEMAS} ${TITULARES}` });
+  assert.ok(primeras.every(x => x.signal.aborted));
+  c.api.estPedirFicheros([TEMAS, TITULARES]); assert.equal(pedidas.length, 2);
+  const buenos = deLaNoche('noche 3', 2), malos = deLaNoche('noche 2', 1);
+  pedidas.forEach(x => x.llega(buenos[x.nombre === TEMAS ? 0 : 1])); await espera(); await espera();
+  primeras.forEach(x => x.llega(malos[x.nombre === TEMAS ? 0 : 1])); await espera(); await espera();
+  assert.equal(c.api.ficheros.get(TEMAS).datos, buenos[0]); assert.equal(c.api.ficheros.get(TITULARES).datos, buenos[1]);
+});
+
+test('una respuesta que ya no es la última de su fichero no se guarda, aunque no se cancelara', async () => {
+  const c = conTemas(), pedidas = [];
+  c.fetch = () => new Promise(bien => pedidas.push(p => bien({ ok: true, json: async () => p })));
+  c.api.estPedirFicheros([TEMAS]); c.api.ficheros.delete(TEMAS); c.api.estPedirFicheros([TEMAS]);
+  const [a] = deLaNoche('noche 1', 1), [b] = deLaNoche('noche 2', 1);
+  pedidas[1](b); await espera(); await espera(); pedidas[0](a); await espera(); await espera();
+  assert.equal(c.api.ficheros.get(TEMAS).datos, b);
+});
+
+test('un trozo mal formado estropea su palabra, no las otras ni la pantalla', async () => {
+  for (const mal of [p => { p.s = null; }, p => { p.d = null; }]){
+    const { c, otra } = conTrozos({}, {}), datos = structuredClone(TROZO), k = otra[0]; datos.p = { [k]: fichaDe('Otra', 9) }; mal(datos.p[k]);
+    c.fetch = async () => ({ ok: true, json: async () => datos }); const nombre = `palabras-b-00${c.api.estTrozo(k, 2)}.json`; c.api.ficheros.delete(nombre);
+    c.api.estPedirFicheros([...c.api.ficheros.keys(), nombre]); await espera(); await espera(); assert.equal(c.api.ficheros.get(nombre).error, true);
+  }
+  // Lo que la comprobación no ve falla al preparar su palabra, y ahí se queda.
+  for (const campo of [{ hasta: 'ayer' }, { titulares_medio: undefined }]){
+    const { c, otra, suyo, ajeno } = conTrozos({}, {}), k = otra[0]; c.console = { warn(){} };
+    c.api.ficheros.set(ajeno, { datos: { ...TROZO, p: { [k]: fichaDe('Otra', 9) }, a: {}, r: {}, ...campo } });
+    c.api.s.palabras = [{ k: 'cuba', t: 'Cuba' }, { k, t: k }];
+    const { detalle, lista } = c.api.estConDatos(c.api.estPantallaPalabras);
+    assert.match(detalle, /Cuba<\/th><td>30<\/td>/); assert.match(detalle, new RegExp(`estErrorPalabras.*data-valor="${ajeno}"`)); assert.match(lista, /estSugerencias/);
+    assert.ok(c.api.ficheros.get(suyo).datos && c.api.ficheros.get('palabras.json').datos);
+  }
+  const c = conPalabras({ 'palabras-b-000.json': { ...TROZO, p: { cuba: fichaDe('Cuba', 30, { x: [null] }) } } }); c.console = { warn(){} };
+  const { lista, detalle } = c.api.estConDatos(c.api.estPantallaPalabras);
+  assert.match(lista, /data-valor="reyes magos"/); assert.match(detalle, /reintentar-fichero/); assert.ok(c.api.ficheros.get('palabras.json').datos);
+});
+
+test('comparar dos formas de la misma deja una sola elegida, que se quita y deja sitio a otras dos', () => {
+  const c = conPalabras(); c.document = { getElementById: () => null, querySelector: () => ({}), querySelectorAll: () => [] };
+  const claves = () => copia(c.api.s.palabras).map(x => x.k);
+  abrir(c, 'cuba', 'cubas'); assert.deepEqual(claves(), ['cuba']);
+  const { detalle } = abrir(c, 'cuba', 'cubas', 'trump'); assert.deepEqual(claves(), ['cuba', 'trump']); assert.match(detalle, /data-est="comparar"/);
+  c.api.estQuitarPalabra('cuba'); c.api.estPantallaPalabras(); assert.deepEqual(claves(), ['trump']);
+  c.api.estComparar(); c.api.estElegirPalabra('cubas', 'cubas'); c.api.estPantallaPalabras(); assert.deepEqual(claves(), ['trump', 'cubas']);
+  // Mientras falta un trozo no se sabe si son la misma.
+  c.api.ficheros.delete('palabras-b-000.json'); abrir(c, 'cuba', 'cubas'); assert.deepEqual(claves(), ['cuba', 'cubas']);
+});
+
+test('los días provisionales llevan un punto hueco y lo dicen, solo si el trozo es de la noche del índice', () => {
+  const c = conPalabras(); let { detalle } = abrir(c, 'cuba');
+  assert.match(detalle, /aria-label="[^"]*&quot;0&quot;\}; mar, 29 dic: 30,0 · [^"]*\} · estRevisable"/);
+  assert.equal(detalle.match(/class="est-t0 est-aro" d="(M[^"]*)"/)[1].match(/M/g).length, 1); assert.match(detalle, /est-curva-prov[^>]*><i><\/i> estRevisable/);
+  ({ detalle } = abrir(c, 'cuba', 'trump')); assert.match(detalle, /Cuba 30,0, estRevisable · Trump 12,0, estRevisable/); assert.match(detalle, /class="est-t1 est-aro"/);
+  for (const mas of [{ 'palabras-b-000.json': { ...TROZO, generado: 'noche 0' } }, { 'palabras.json': { ...INDICE_PALABRAS, provisional_desde: null } }])
+    assert.doesNotMatch(abrir(conPalabras(mas), 'cuba').detalle, /estRevisable|est-aro/);
+});
+
+test('sin un tema abierto no se bajan los titulares de «Temas»', () => {
+  const c = conTemas(), piden = () => copia(c.api.estFicherosQueTocan()), llega = datos => c.api.ficheros.set(TEMAS, { datos });
+  for (const movil of [false, true]){
+    c.movil = movil; c.api.ficheros.clear(); c.api.s.tema = movil ? 'cuba' : '';
+    assert.deepEqual(piden(), [TEMAS]);
+    llega(null); assert.deepEqual(piden(), [TEMAS]); llega(temasDe('2026-12-29', [])); assert.deepEqual(piden(), [TEMAS]);
+    llega(temasDe('2026-12-29', [tema('cuba', 8, 9)])); assert.deepEqual(piden(), [TEMAS, TITULARES]);
+  }
+  c.api.s.tema = ''; assert.deepEqual(piden(), [TEMAS]);
+});
+
+// Pulsa de verdad: por el mismo oyente que el panel.
+function conPulsar(c, oyentes = {}, nodos = {}){
+  const nodo = () => ({ addEventListener(){}, style: { setProperty(){} }, focus(){} });
+  nodos['estadisticas-panel'] = { ...nodo(), addEventListener: (tipo, f) => { oyentes[tipo] = f; } };
+  c.document = { getElementById: id => nodos[id] ||= nodo(), querySelector: () => ({}), querySelectorAll: () => [], activeElement: null };
+  c.ResizeObserver = class { observe(){} }; const { matchMedia } = c; c.matchMedia = q => ({ ...matchMedia(q), addEventListener(){} });
+  c.api.wireEstadisticas();
+  return (dataset, mas = {}) => oyentes.click({ target: { matches: () => false, closest: () => ({ dataset, isConnected: true, closest: () => null, ...mas }) } });
+}
+
+test('pulsar un tema en «Palabras» lo abre en «Temas», con el foco en su detalle', () => {
+  const c = conPalabras(), nodos = {}, pulsar = conPulsar(c, {}, nodos); let foco = 0;
+  c.api.ficheros.set(TEMAS, { datos: temasDe('2026-12-29', [tema('otro', 20, 40), tema('cuba', 12, 40)]) });
+  nodos['est-detalle-titulo'] = { focus(){ foco++; } };
+  pulsar({ est: 'ver-tema', valor: 'cuba' }, { isConnected: false });
+  assert.equal(c.api.s.vista, 'temas'); assert.equal(c.api.estTemaAbierto().id, 'cuba'); assert.equal(foco, 1);
+  pulsar({ est: 'vista', valor: 'palabras' }); assert.equal(c.api.s.vista, 'palabras');
+  // Desde una ficha a otra palabra, lo escrito deja de valer; desde la lista, sigue.
+  c.api.s.escrito = 'cuba'; pulsar({ est: 'palabra', valor: 'cuba', texto: 'Cuba' }); assert.equal(c.api.s.escrito, 'cuba');
+  pulsar({ est: 'palabra', valor: 'trump', texto: 'Trump', zona: 'ficha' }); assert.equal(c.api.s.escrito, ''); assert.equal(c.api.estElegidas()[0].k, 'trump');
 });

@@ -144,12 +144,12 @@ function estEstado(detalle){
 }
 const estClaveFoco = el => el?.id || (el?.dataset?.est ? [el.dataset.est, el.dataset.valor, el.dataset.zona].join('|') : '');
 // Un fichero que no cumple su contrato puede fallar al preparar lo que se enseña
-// de él: se tira lo guardado y se ofrece reintentar.
-function estConDatos(preparar){
+// de él: se tira lo guardado (`ficheros`, si se sabe de cuáles es) y se ofrece reintentar.
+function estConDatos(preparar, ficheros){
   try { return preparar(); }
   catch (e){
     console.warn('[estadísticas]', e);
-    for (const n of estFicherosQueTocan()) if (EST_FICHEROS.get(n)?.datos) EST_FICHEROS.set(n, { error: true });
+    for (const n of ficheros || estFicherosQueTocan()) if (EST_FICHEROS.get(n)?.datos) EST_FICHEROS.set(n, { error: true });
     return preparar();
   }
 }
@@ -235,8 +235,9 @@ function estFicherosQueTocan(){
   if (!s.indice || !s.fecha) return [];
   if (s.vista === 'palabras') return estFicherosPalabras();
   if (s.vista === 'medios') return s.sel.startsWith('m:') ? [estFicheroMedio(s.sel.slice(2))] : [];
-  // Sin mirar lo de dentro: puede estar mal. En el móvil, la lista sola no pide los titulares.
-  return estMovil() && !s.tema ? [estFicheroTemas()] : [estFicheroTemas(), estFicheroTitulares()];
+  // Los titulares, solo con un tema abierto. Si la lista está mal no se sabe: valen los que hubiera.
+  const temas = estTemasDia()?.temas, abierto = Array.isArray(temas) ? temas.length : EST_FICHEROS.has(estFicheroTitulares());
+  return !abierto || estMovil() && !s.tema ? [estFicheroTemas()] : [estFicheroTemas(), estFicheroTitulares()];
 }
 // Que sea el fichero pedido; si lo de dentro está mal, se ve al pintarlo.
 function validarFicheroEstadisticas(nombre, p){
@@ -245,8 +246,8 @@ function validarFicheroEstadisticas(nombre, p){
     : nombre.startsWith('palabras-temas-') ? p?.temas && nombre.endsWith(`-${p.fecha}.json`)
     : nombre === 'palabras.json' ? p?.trozos?.indice > 0 && p.trozos.titulares > 0 && p.minimos && [p.gramaticales, p.sugerencias, p.periodo].every(Array.isArray)
     : nombre === 'palabras-lista.json' ? Array.isArray(p?.palabras)
-    : nombre.startsWith('palabras-t-') ? p?.p && [p.t, p.medios, p.periodo].every(Array.isArray)
-    : p?.p && p.a && p.r && [p.titulares_dia, p.medios, p.titulares_medio, p.periodo].every(Array.isArray);
+    : nombre.startsWith('palabras-t-') ? p?.p && [p.t, p.medios, p.periodo, ...Object.values(p.p)].every(Array.isArray)
+    : p?.p && p.a && p.r && Object.values(p.p).every(f => f && [f.s, f.m, f.d].every(Array.isArray)) && Object.values(p.a).every(k => typeof k === 'string') && [p.titulares_dia, p.medios, p.titulares_medio, p.periodo].every(Array.isArray);
   if (!suyo) throw new Error('formato');
   return p;
 }
@@ -271,9 +272,10 @@ async function estPedirLote(nombres){
     // Los titulares de un día pesan más que el resto.
     const nuevo = await pedirEstadisticas(nombre, signal, { tope: 30000, validar: p => validarFicheroEstadisticas(nombre, p) })
       .then(datos => ({ datos }), e => e.status === 404 ? { datos: null } : { error: true });
-    return { nombre, antes, signal, nuevo };
+    return { nombre, antes, controller, nuevo };
   }));
-  const falla = lote.some(x => x.nuevo.error), vivos = lote.filter(x => !x.signal.aborted);
+  // Solo publica la última petición de cada fichero: otra puede haberla sustituido.
+  const falla = lote.some(x => x.nuevo.error), vivos = lote.filter(x => EST_FICHEROS.get(x.nombre)?.controller === x.controller);
   for (const { nombre, antes, nuevo } of vivos){
     const sigue = antes?.datos !== undefined && (falla || antes.datos?.generado === nuevo.datos?.generado);
     EST_FICHEROS.set(nombre, { ...(sigue ? { datos: antes.datos } : nuevo), en: sigue && falla ? antes.en : Date.now() });
@@ -462,7 +464,7 @@ function wireEstadisticas(){
     if (accion === 'comparar') return estComparar();
     if (accion === 'no-comparar') return estNoComparar();
     if (accion === 'quitar-palabra') return estQuitarPalabra(valor);
-    if (accion === 'reintentar-fichero'){ valor.split(' ').forEach(n => EST_FICHEROS.delete(n)); return pintarEstadisticas(); }
+    if (accion === 'reintentar-fichero'){ valor.split(' ').forEach(n => { EST_FICHEROS.get(n)?.controller?.abort(); EST_FICHEROS.delete(n); }); return pintarEstadisticas(); }
     if (accion === 'mas'){ s.abiertos.has(valor) ? s.abiertos.delete(valor) : s.abiertos.add(valor); pintarEstadisticas(); }
   });
   // Escape cierra primero la hoja del móvil, no el panel entero.

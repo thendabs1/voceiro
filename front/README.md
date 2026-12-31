@@ -86,7 +86,7 @@ publicadas» y por qué dos cifras no suman.
 [contrato](../cosecha/README.md)). A la izquierda, los temas del día en el orden del fichero, con un
 titular de ejemplo, medios, titulares y serie; a la derecha, el detalle con
 todas sus noticias. En móvil el detalle ocupa el sitio de la lista, en la misma
-página. Los titulares de un día se piden al enseñar un tema.
+página. Los titulares de un día se piden cuando hay un tema abierto, no antes.
 
 - Cada fichero se guarda con su nombre (`EST_FICHEROS`) y la pantalla lee solo
   los del día y el tema elegidos: una respuesta tardía no pisa a otra.
@@ -112,15 +112,21 @@ foco y noticias; los titulares van tras la curva, los cinco primeros.
 
 - Las expresiones con la palabra abierta van debajo de ella en la lista, y ahí
   siguen al abrir una. En toda la lista sobra la que va dentro de otra más larga
-  con el 80 % de sus titulares o más (`estContenidas`): «Unidos a Cuba». Si se
-  escribe tal cual, sale.
+  (`estContenidas`), seguida o no, si la larga tiene el 80 % de sus titulares o
+  más: «Unidos a Cuba», «tumba de Azaña». Si se escribe tal cual, sale.
 - La lógica está aparte, sin pantalla, en `14-estadisticas-buscador.js`: cómo se
   parte lo escrito, en qué trozo está, qué se responde y qué se sugiere.
 - «0 titulares» solo si es seguro. Con 1 o 2 se da la cifra; una expresión que no
   está sale poco o nada, y no se sabe cuál; las muy corrientes y los números de
   una o dos cifras no se cuentan. Un fallo ofrece reintentar.
 - Cada cifra se divide entre los totales de su mismo fichero. Al comparar, solo
-  los días comunes. Un día sin dato corta el trazo y va a rayas.
+  los días comunes, y si los periodos difieren cada fila lleva el suyo. Un día sin
+  dato, o sin titulares de nadie, corta el trazo y va a rayas.
+- La lista rotula con el periodo de `palabras.json`: solo lleva cifras de ficheros
+  de su misma noche (`estMismaNoche`). Con la misma condición, los días desde
+  `provisional_desde` llevan en la curva un punto hueco.
+- Lo escrito va primero con su clave; a cuál lleva lo dice su trozo. Un trozo mal
+  formado estropea su palabra, no las otras (`estFicherosDe`).
 - Los medios van por mil titulares suyos; con menos de `EST_MINIMO_MEDIO` (300),
   detrás y sin esa cifra: con 20 titulares, uno solo ya son 50 por mil.
 - Lo que baja, comprimido (muestra del 31/12/2026): 7 KB al entrar; 74 KB al ir
