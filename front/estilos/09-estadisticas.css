@@ -329,6 +329,10 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .est-tema-abierto .est-lista{display:none}
   .est-tema-abierto .est-detalle{border-top:0}
   .est-tema-abierto .est-det-cab h2{padding-top:9px}
+  /* Si los botones no dejan sitio a la palabra más larga del título, van debajo: no se parte. */
+  .est-det-cab:has(>.est-det-botones){flex-wrap:wrap;gap:0 8px}
+  .estadisticas-panel .est-det-cab:has(>.est-det-botones) h2{flex:1 0 min-content;max-width:100%;overflow-wrap:break-word}
+  .est-det-botones{margin-left:auto}
   .estadisticas-panel .est-tema{grid-template-columns:minmax(0,1fr) 3.4em 6.4em;gap:2px 8px;padding:8px;min-height:52px}
   /* El nombre, a todo lo ancho; el titular, junto a las dos cifras. */
   .est-tema b{grid-column:1/-1}
