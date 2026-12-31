@@ -91,8 +91,10 @@ página. Los titulares de un día se piden al enseñar un tema.
 - Un 404 es «Sin temas calculados»; un fallo ofrece reintentar. Si los titulares
   de un tema no son los que dice su ficha, o los dos ficheros no llevan el mismo
   `generado`, son de noches distintas: no se mezclan.
-- A la hora caducan, también con el panel abierto. Si el contenido está mal y
-  falla el pintado, se tira lo guardado y sale «Reintentar».
+- Lo que se ve no caduca solo. Al cambiar de día, de pantalla o de selección, o
+  al abrir, lo de hace más de una hora se renueva, los dos ficheros del día a la
+  vez; si falla, queda lo que había.
+- Si el contenido está mal, se tira lo guardado y sale «Reintentar».
 - `estMontarNoticias` (`14-estadisticas-noticias.js`) recibe titulares ya
   descargados, no sabe de temas y los pone por tramos al bajar.
 

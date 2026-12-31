@@ -42,6 +42,12 @@ function estTemas(){
     ${larga ? estVerTodos('temas', p.temas.length) : ''}`;
 }
 
+function estPantallaTemas(){
+  // Al cambiar de día, un tema que ese día no está no queda elegido.
+  if (estTemasDia()?.temas.every(x => x.id !== ESTADISTICAS.tema)) ESTADISTICAS.tema = '';
+  return { lista: estTemas(), detalle: estDetalleTema() };
+}
+
 // ── Detalle ────────────────────────────────────────────────────────────────
 // `undefined` mientras no han llegado. Los dos ficheros pueden ser de noches
 // distintas por la caché: si no cuadran, no se enseñan mezclados.
@@ -68,7 +74,8 @@ function estDetalleTema(){
   const x = estTemaAbierto(), p = estTemasDia();
   if (!x) return '';
   const serie = estSerieTema(x, p.dias), max = Math.max(1, ...serie.map(y => y.medios || 0)), titulares = estTitularesTema(x);
-  const f = EST_FICHEROS.get(estFicheroTitulares()), llegado = f && !f.controller, cuadran = f?.datos?.generado === p.generado && titulares?.length === x.titulares;
+  const f = EST_FICHEROS.get(estFicheroTitulares()), llegado = f && !f.controller, 
+    cuadran = p.generado && f?.datos?.generado === p.generado && titulares?.length === x.titulares && titulares.every(y => y?.d);
   return `<div class="est-det-cab"><h2 id="est-detalle-titulo" tabindex="-1">${escapeHtml(estNombreTema(x))}</h2>
     ${estMovil() ? `<button type="button" class="est-ico" data-est="cerrar-tema" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
     ${estCifras([[t('estMedios'), x.medios], [t('estTitulares'), x.titulares], [t('estTemaHabitual'), x.habitual]])}
@@ -87,14 +94,16 @@ function estPonerNoticias(el){
 function estAbrirTema(id){
   const s = ESTADISTICAS, movil = estMovil();
   if (movil) s.scrollTemas = window.scrollY;
-  s.tema = id; s.abiertos.delete('medios-tema'); pintarEstadisticas(); estDetalleArriba();
+  s.tema = id; s.abiertos.delete('medios-tema'); estRenovar(); pintarEstadisticas(); estDetalleArriba();
   if (!movil) return;
   estEncajar();
   document.getElementById('est-detalle-titulo')?.focus({ preventScroll: true });
 }
 function estCerrarTema(){
   const s = ESTADISTICAS, id = s.tema;
-  s.tema = ''; pintarEstadisticas();
+  s.tema = '';
+  if (estTemasDia()?.temas.findIndex(x => x.id === id) >= EST_TEMAS_TRAMO) s.abiertos.add('temas');
+  pintarEstadisticas();
   const fila = [...document.querySelectorAll('.est-lista [data-est="tema"]')].find(b => b.dataset.valor === id);
   // Si entretanto se ha cambiado de día, la fila puede estar en otro sitio.
   if (fila){ window.scrollTo({ top: s.scrollTemas, behavior: 'auto' }); fila.scrollIntoView({ block: 'nearest' }); } else estEncajar();
