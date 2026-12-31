@@ -10,7 +10,8 @@ const ESTADISTICAS = {
   // deGrupo: el de «Medios» desde el que se abrió 'comunidades', si no fue desde «Palabras».
   vista: 'temas', comparados: [], deGrupo: '', tema: '', scrollLista: 0, atras: null,
   // Lo tecleado (escribe: ya se ha ido a la caja), las palabras abiertas y si la próxima se suma a ellas.
-  escrito: '', escribe: false, palabras: [], sumar: false,
+  // madre: la que lleva debajo sus expresiones en la lista.
+  escrito: '', escribe: false, palabras: [], sumar: false, madre: null,
   // cita: el deporte o la competición de «Agenda»; semana: su lunes ('', la de hoy).
   cita: '', semana: '',
   abierto: false, fecha: '', ambito: '', sel: '', selZona: '', salto: null, consulta: '', destino: null,
@@ -171,7 +172,7 @@ function pintarEstadisticas(){
     return pintarEstadisticas();
   }
   const parte = c => panel.querySelector(c), foco = panel.contains(document.activeElement) ? estClaveFoco(document.activeElement) : '';
-  panel.setAttribute('aria-label', t('estTitulo'));
+  panel.setAttribute('aria-label', t('estTitulo')); panel.setAttribute('data-vista', s.vista);
   const medios = s.vista === 'medios', agenda = s.vista === 'agenda', listo = !agenda && s.indice && s.fecha;   // «Agenda» no depende del índice
   const pantalla = (agenda || listo && !medios) && estConDatos({ temas: estPantallaTemas, palabras: estPantallaPalabras, comparar: estPantallaComparar, comunidades: estPantallaComunidades, agenda: estPantallaAgenda }[s.vista]);
   estPedirFicheros(estFicherosQueTocan());
@@ -186,7 +187,6 @@ function pintarEstadisticas(){
   const ficha = !enHoja ? '' : pantalla ? pantalla.ficha : estDetalle(s.sel, true), estado = agenda ? '' : estEstado(enHoja ? ficha : detalle);
   estPoner(parte('.est-estado'), estado);
   parte('.est-cuerpo').classList.toggle('est-tema-abierto', enPagina);
-  parte('.est-cuerpo').classList.toggle('est-ancho', s.vista === 'comparar');
   parte('.est-detalle').hidden = !detalle;
   estVigilarAtras(enPagina);
   // La caja, aparte de lo que cambia al teclear: rehacerla cierra el teclado del móvil.
@@ -359,7 +359,7 @@ function abrirEstadisticas(destino = '', origen = null){
   if (!s.abierto){ s.origen = origen || document.activeElement; s.scroll = window.scrollY; }
   s.vista = destino ? 'medios' : 'temas';
   s.abierto = true; s.destino = destino; s.tema = ''; s.sel = ''; s.consulta = ''; s.cita = ''; s.semana = '';
-  Object.assign(s, { escrito: '', escribe: false, palabras: [], sumar: false, comparados: [] });
+  Object.assign(s, { escrito: '', escribe: false, palabras: [], sumar: false, madre: null, comparados: [] });
   const carga = cargarEstadisticas(Date.now() - s.cargadoEn > EST_CADUCA), secuencia = s.secuencia;
   carga.then(() => {
     if (!s.abierto || s.secuencia !== secuencia) return;
@@ -458,6 +458,8 @@ function wireEstadisticas(){
     if (accion === 'tema') return estAbrirTema(valor);
     if (accion === 'cerrar-tema' || accion === 'cerrar-palabra') return estCerrarDetalle();
     if (accion === 'palabra' || accion === 'ver-tema'){
+      // Desde una ficha se va a otra palabra: lo escrito era para la anterior.
+      if (b.dataset.zona === 'ficha' && !s.sumar) s.escrito = '';
       if (accion === 'palabra') estElegirPalabra(valor, b.dataset.texto); else { s.vista = 'temas'; estAbrirTema(valor); }
       // Lo pulsado ya no está: ni en la ficha de otra palabra ni en otra pantalla.
       if (!b.isConnected && !b.closest('.est-sug[data-est="palabra"]')) document.getElementById('est-detalle-titulo')?.focus({ preventScroll: true });

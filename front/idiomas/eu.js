@@ -160,7 +160,6 @@ export default {
   "estPocosMedio": "—: {n} titular baino gutxiagoko hedabidea",
   "estFormas": "Zenbatutako formak",
   "estSaleCon": "Honekin agertzen da",
-  "estExpresiones": "Hitza duten esamoldeak",
   "estPorSeparado": "Bereizita",
   "estComparar": "Alderatu",
   "estAnadir": "Gehitu beste bat",

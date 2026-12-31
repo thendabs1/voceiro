@@ -106,7 +106,7 @@ function estAbrirDetalle(elegir){
 const estAbrirTema = id => estAbrirDetalle(() => { ESTADISTICAS.tema = id; ESTADISTICAS.abiertos.delete('medios-tema'); });
 function estCerrarDetalle(){
   const s = ESTADISTICAS, id = s.vista === 'temas' ? s.tema : s.palabras.at(-1)?.k;
-  if (s.vista !== 'temas') s.palabras = [];
+  if (s.vista !== 'temas'){ s.madre = estPalabraMadre(); s.palabras = []; }
   else {
     s.tema = '';
     if (estTemasDia()?.temas.findIndex(x => x.id === id) >= EST_TEMAS_TRAMO) s.abiertos.add('temas');

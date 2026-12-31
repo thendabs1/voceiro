@@ -1,7 +1,7 @@
 /* Pantalla «Palabras» de Estadísticas: buscar cuánto sale una palabra en los
    titulares y comparar hasta tres. La lógica está en 14-estadisticas-buscador.js;
    la lista de noticias, en 14-estadisticas-noticias.js. */
-const EST_COMPARAR_MAX = 3, EST_MEDIOS_TRAMO = 6;
+const EST_COMPARAR_MAX = 3, EST_MEDIOS_TRAMO = 3, EST_JUNTAS_MAX = 6, EST_TITULARES_MOVIL = 5;
 const estPalabras = () => EST_FICHEROS.get('palabras.json')?.datos;
 const estTrozoIndice = n => `palabras-b-${String(n).padStart(3, '0')}.json`;
 const estTrozoTitulares = clave => `palabras-t-${String(estTrozo(clave, estPalabras().trozos.titulares)).padStart(3, '0')}.json`;
@@ -11,11 +11,19 @@ function estElegidas(){
   const { palabras } = ESTADISTICAS, [primera] = estPalabras()?.sugerencias || [];
   return palabras.length ? palabras : estMovil() || !primera ? [] : [{ k: primera[0], t: primera[1] }];
 }
+// La que lleva debajo sus expresiones en la lista. Al abrir una de ellas sigue siendo
+// la misma: si no, las demás desaparecerían. En móvil, la última abierta.
+function estPalabraMadre(){
+  const { madre } = ESTADISTICAS, [una, otra] = estElegidas();
+  if (!una || otra) return una ? null : madre;
+  return madre && estSaber(madre.k).ficha?.x?.some(([k]) => k === una.k) ? madre : una;
+}
 // La lista de completar se pide al ir a escribir, no al entrar; los trozos, al elegir.
 function estFicherosPalabras(){
   const s = ESTADISTICAS, ficheros = ['palabras.json'], elegidas = estPalabras() ? estElegidas() : [];
   if (s.escribe) ficheros.push('palabras-lista.json', estFicheroTemas());
-  for (const { k } of elegidas) ficheros.push(...estSaber(k).trozos.map(estTrozoIndice));
+  const madre = estPalabras() && estPalabraMadre();
+  for (const { k } of madre ? [...elegidas, madre] : elegidas) ficheros.push(...estSaber(k).trozos.map(estTrozoIndice));
   const sola = elegidas.length === 1 && estSaber(elegidas[0].k);
   if (sola?.ficha) ficheros.push(estTrozoTitulares(sola.clave));
   return [...new Set(ficheros)];
@@ -25,13 +33,24 @@ const estCuentaTitulares = n => estCuenta(n, 'estUnTitular', 'estNTitulares');
 const estEntre = ([a, b]) => `${estFecha(a)} – ${estFecha(b)}`;
 
 // ── Lista ──────────────────────────────────────────────────────────────────
-function estFilaPalabra({ k, t: texto, n, tema }){
+function estFilaPalabra({ k, t: texto, n, tema, dentro }){
   const tipo = t(tema ? 'estTema' : k.includes(' ') ? 'estExpresion' : 'estPalabra');
   const abierta = !tema && estElegidas().some(x => x.k === k);
   // Una menos usada no trae cifra en la lista: la tiene su ficha, si está abierta.
   if (abierta) n ??= estSaber(k).ficha?.n;
-  return `<button type="button" class="est-sug" ${tema ? `data-est="ver-tema" data-valor="${escapeHtml(tema.id)}"` : `data-est="palabra" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}"${abierta ? ' aria-current="true"' : ''}`}>
-    <b>${escapeHtml(tema ? estNombreTema(tema) : texto)}</b> <small>${escapeHtml(tipo)}</small> <span>${n || tema ? escapeHtml(estCuentaTitulares(tema ? tema.titulares : n)) : ''}</span></button>`;
+  return `<button type="button" class="est-sug${dentro ? ' est-sug-x' : ''}" ${tema ? `data-est="ver-tema" data-valor="${escapeHtml(tema.id)}"` : `data-est="palabra" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}"${abierta ? ' aria-current="true"' : ''}`}>
+    <b>${escapeHtml(tema ? estNombreTema(tema) : texto)}</b> <small>${escapeHtml(tipo)}</small> ${n || tema ? `<span class="sr-only">${escapeHtml(estCuentaTitulares(tema ? tema.titulares : n))}</span><span aria-hidden="true">${estNumero(tema ? tema.titulares : n)}</span>` : ''}</button>`;
+}
+// Las expresiones de la palabra abierta, debajo de ella y una sola vez. Si no está
+// en la lista (se abrió desde otra ficha), va delante; con algo escrito no se añade.
+function estConExpresiones(filas, escrito){
+  const madre = estPalabraMadre(), x = madre && estSaber(madre.k).ficha?.x;
+  if (!madre) return filas;
+  const todas = (x || []).map(([k, texto, n]) => ({ k, t: texto, n, dentro: true })), sobran = estContenidas([...todas, ...filas.filter(f => f.k)]);
+  const suyas = todas.filter(e => !sobran.has(e.k)), i = filas.findIndex(f => f.k === madre.k);
+  const quedan = filas.filter((f, j) => j === i || escrito && !j || !sobran.has(f.k) && !suyas.some(e => e.k === f.k));
+  if (i < 0) return escrito ? filas : [madre, ...suyas, ...quedan];
+  return quedan.flatMap(f => f.k === madre.k ? [f, ...suyas] : [f]);
 }
 function estListaPalabras(){
   const s = ESTADISTICAS, p = estPalabras(), titulo = x => `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml(x)}</h2>`;
@@ -44,7 +63,7 @@ function estListaPalabras(){
   return `${s.sumar ? `<p class="est-aviso">${escapeHtml(t('estCompararCon', { palabra: estElegidas().map(x => x.t).join(', ') }))} ${estBoton('no-comparar', t('estCancelar'))}</p>` : ''}
     ${titulo(t(escrito ? 'estCoincidencias' : 'estSugerencias'))}
     <p class="est-nota est-orden">${escapeHtml([`${t('estTitulares')}: ${estEntre(p.periodo)}`, escrito ? `${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}` : ''].filter(Boolean).join(' · '))}</p>
-    ${filas.map(estFilaPalabra).join('')}
+    ${estConExpresiones(filas, escrito).map(estFilaPalabra).join('')}
     ${fallan.length ? estReintentar(fallan.join(' '), 'estErrorSugerencias') : escrito && [lista, temas].some(f => !f || f.controller && f.datos === undefined) ? `<p class="est-nota">${escapeHtml(t('estCargando'))}</p>` : ''}`;
 }
 
@@ -83,7 +102,7 @@ function estSinFicha({ estado, n, trozo }){
 }
 const estChips = (clave, lista) => lista?.length ? `<h3>${escapeHtml(t(clave))}</h3><div class="est-chips">${lista.map(([k, texto, n]) => `<button type="button" data-est="palabra" data-zona="ficha" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}">${escapeHtml(texto)}${n ? ` <small>${estNumero(n)}</small>` : ''}</button>`).join('')}</div>` : '';
 function estMediosDePalabra(ficha, trozo){
-  const todos = estMediosPalabra(ficha, trozo), abierto = ESTADISTICAS.abiertos.has('medios-palabra'), larga = todos.length > EST_MEDIOS_TRAMO + 2;
+  const todos = estMediosPalabra(ficha, trozo), abierto = ESTADISTICAS.abiertos.has('medios-palabra'), larga = todos.length > EST_MEDIOS_TRAMO + 1;
   const ver = abierto || !larga ? todos : todos.slice(0, EST_MEDIOS_TRAMO), max = Math.max(...todos.map(x => x.mil || 0)) || 1;
   return `<table class="est-tabla est-propias"><thead><tr><th scope="col">${escapeHtml(t('estPorMedio'))}</th><td></td><th scope="col">${escapeHtml(t('estMil'))}</th><th scope="col">${escapeHtml(t('estTitulares'))}</th></tr></thead><tbody>
     ${ver.map(x => `<tr><th scope="row">${escapeHtml(estNombre(x.d))}</th><td aria-hidden="true">${x.mil == null ? '' : `<i style="width:${x.mil / max * 100}%"></i>`}</td><td>${x.mil == null ? '—' : estPorMil(x.mil)}</td><td>${estNumero(x.n)}</td></tr>`).join('')}</tbody></table>
@@ -98,7 +117,8 @@ function estTitularesFicha({ clave, ficha, trozo }){
   if (!lista) return `${titulo()}<p class="est-nota">${escapeHtml(t('estCargando'))}</p>`;
   const n = estNumero(lista.length), total = estNumero(ficha.n);
   return titulo(f.datos.generado !== trozo.generado ? estEntre(f.datos.periodo) : lista.length >= ficha.n ? total
-    : t(lista.length < EST_TITULARES_MAX ? 'estDistintos' : 'estUltimos', { n, total })) + '<div data-noticias></div>';
+    : t(lista.length < EST_TITULARES_MAX ? 'estDistintos' : 'estUltimos', { n, total })) + '<div data-noticias></div>'
+    + (estMovil() && lista.length > EST_TITULARES_MOVIL + 1 ? estVerTodos('titulares-palabra', lista.length) : '');
 }
 function estCabeceraPalabra(titulo, botones){
   return `<div class="est-det-cab"><h2 id="est-detalle-titulo" tabindex="-1">${escapeHtml(titulo)}</h2><span class="est-det-botones">${botones}
@@ -113,15 +133,20 @@ function estFichaPalabra({ k, t: texto }){
   }
   const puntos = estPuntos(ficha, trozo), dia = puntos.find(p => p.fecha === ESTADISTICAS.fecha);
   const formas = Object.entries(ficha.v || {}).sort((a, b) => b[1] - a[1]);
-  return `${estCabeceraPalabra(ficha.t, estBoton('comparar', t('estComparar')) + estBoton('por-comunidad', t('estPorComunidad')))}
+  // La curva ya dice sus días: el periodo de las cifras, solo si es otro.
+  const mismo = [puntos[0]?.fecha, puntos.at(-1)?.fecha].join() === trozo.periodo.join();
+  // En móvil, los titulares tras la curva y solo los primeros: ni ellos ni lo demás quedan lejos.
+  const cifras = `
     ${estCifras([[t('estTitulares'), ficha.n], [t('estMedios'), ficha.d.length / 3], [t('estPorMil'), estPorMil(ficha.n / estTotal(trozo) * 1000)]])}
-    <p class="est-nota">${escapeHtml(estEntre(trozo.periodo))}</p>
+    ${mismo ? '' : `<p class="est-nota">${escapeHtml(estEntre(trozo.periodo))}</p>`}
     ${estCurva([{ nombre: ficha.t, puntos }])}
     ${dia ? `<p class="est-nota est-curva-pie">${escapeHtml(`${estFecha(dia.fecha, true)}: ${dia.n == null ? t('estSinDatos').toLowerCase() : [estCuentaTitulares(dia.n), estCuenta(dia.medios, 'estUnMedio', 'estNMedios'), dia.mil == null ? '' : `${estPorMil(dia.mil)} ${t('estMil').toLowerCase()}`].filter(Boolean).join(' · ')}`)}</p>` : ''}
-    <div class="est-bloque">${estMediosDePalabra(ficha, trozo)}</div>
-    ${formas.length > 1 ? `<h3>${escapeHtml(t('estFormas'))}</h3>${estLista(formas)}` : ''}
-    ${estChips('estSaleCon', ficha.j)}${estChips('estExpresiones', ficha.x)}
-    ${estTitularesFicha(x)}`;
+`;
+  const medios = `<div class="est-bloque">${estMediosDePalabra(ficha, trozo)}</div>`, movil = estMovil();
+  const titulares = `<div class="est-titulares${movil && !ESTADISTICAS.abiertos.has('titulares-palabra') ? ' est-cortos' : ''}">${estTitularesFicha(x)}</div>`;
+  const juntas = `${estChips('estSaleCon', ficha.j?.slice(0, EST_JUNTAS_MAX))}
+    ${formas.length > 1 ? `<p class="est-nota est-formas">${escapeHtml(`${t('estFormas')}: ${formas.map(([forma, n]) => `${forma} ${estNumero(n)}`).join(' · ')}`)}</p>` : ''}`;
+  return `${estCabeceraPalabra(ficha.t, estBoton('comparar', t('estComparar')) + estBoton('por-comunidad', t('estPorComunidad')))}<div class="est-ficha">${movil ? cifras + titulares + medios + juntas : `<div>${cifras}${medios}${juntas}</div>${titulares}`}</div>`;
 }
 function estComparacion(elegidas){
   const vistas = new Set(), filas = elegidas.map(x => ({ ...x, ...estSaber(x.k) })).filter(x => !x.clave || !vistas.has(x.clave) && vistas.add(x.clave));
@@ -148,7 +173,7 @@ function estPantallaPalabras(){
 function estElegirPalabra(k, texto){
   if (ESTADISTICAS.vista === 'comunidades'){ ESTADISTICAS.palabras = [{ k, t: texto }]; return estPorOtraPalabra(); }
   const s = ESTADISTICAS, antes = s.sumar ? estElegidas().filter(x => x.k !== k) : [];
-  estAbrirDetalle(() => { s.palabras = [...antes, { k, t: texto }].slice(-EST_COMPARAR_MAX); s.sumar = false; s.abiertos.delete('medios-palabra'); });
+  estAbrirDetalle(() => { s.madre = estPalabraMadre(); s.palabras = [...antes, { k, t: texto }].slice(-EST_COMPARAR_MAX); s.sumar = false; s.abiertos.delete('medios-palabra'); s.abiertos.delete('titulares-palabra'); });
 }
 function estIrABuscar(){
   const caja = document.getElementById('est-buscar-palabra');

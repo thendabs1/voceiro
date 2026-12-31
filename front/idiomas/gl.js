@@ -160,7 +160,6 @@ export default {
   "estPocosMedio": "—: medio con menos de {n} titulares",
   "estFormas": "Formas contadas",
   "estSaleCon": "Sae con",
-  "estExpresiones": "Expresións que a conteñen",
   "estPorSeparado": "Por separado",
   "estComparar": "Comparar",
   "estAnadir": "Engadir outra",

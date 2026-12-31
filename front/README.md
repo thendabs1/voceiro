@@ -105,10 +105,15 @@ y, debajo, las sugerencias, cada una con su tipo escrito: palabra, expresión o
 tema. Los temas son solo los del día elegido, y al pulsarlos se abren en
 «Temas». A la derecha, la ficha: titulares, medios y por mil del periodo; la
 curva por mil titulares de cada día, con el día de la barra marcado; los medios,
-las formas contadas, con qué sale y los últimos titulares. «Comparar» suma hasta
-tres en la misma curva, con trazo y nombre distintos. En móvil la ficha ocupa el
-sitio de la lista, como en «Temas», con la misma carga, foco y noticias.
+con qué sale y las formas contadas. Al lado, si cabe, los últimos titulares.
+«Comparar» suma hasta tres en la misma curva, con trazo y nombre distintos. En
+móvil la ficha ocupa el sitio de la lista, como en «Temas», con la misma carga,
+foco y noticias; los titulares van tras la curva, los cinco primeros.
 
+- Las expresiones con la palabra abierta van debajo de ella en la lista, y ahí
+  siguen al abrir una. En toda la lista sobra la que va dentro de otra más larga
+  con el 80 % de sus titulares o más (`estContenidas`): «Unidos a Cuba». Si se
+  escribe tal cual, sale.
 - La lógica está aparte, sin pantalla, en `14-estadisticas-buscador.js`: cómo se
   parte lo escrito, en qué trozo está, qué se responde y qué se sugiere.
 - «0 titulares» solo si es seguro. Con 1 o 2 se da la cifra; una expresión que no

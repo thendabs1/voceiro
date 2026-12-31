@@ -238,7 +238,6 @@ export default {
   "estPocosMedio": "—: medio con menos de {n} titulares",
   "estFormas": "Formas contadas",
   "estSaleCon": "Sale con",
-  "estExpresiones": "Expresiones que la contienen",
   "estPorSeparado": "Por separado",
   "estComparar": "Comparar",
   "estAnadir": "Añadir otra",
