@@ -10,8 +10,11 @@
 .est-nota,.est-estado{font-size:.86em;color:var(--muted)}
 .est-estado:empty{display:none}
 .estadisticas-panel [data-est="reintentar"]{color:var(--accent);text-decoration:underline;padding:0 6px}
-/* Barra: ‹ día ›, selección, buscar y cerrar. */
+/* Barra: pantallas, ‹ día ›, selección, buscar y cerrar. */
 .est-cabecera{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:4px 0 8px;border-bottom:1px solid var(--border)}
+.est-vistas{display:flex;gap:2px}
+.estadisticas-panel .est-vistas button{padding:0 10px}
+.estadisticas-panel .est-vistas [aria-current]:not(:disabled){background:var(--fg);color:var(--bg)}
 .est-dia{display:flex;align-items:center;gap:2px}
 .est-dia b{min-width:8.5em;text-align:center;font-size:1.05em}
 .estadisticas-panel .est-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;font-size:1.1em}
@@ -21,12 +24,13 @@
 .est-cabecera input{flex:1;max-width:17em}
 .est-cerrar{margin-left:auto}
 /* Lista a la izquierda y detalle a la derecha. El detalle se desplaza por su
-   cuenta, con su propia altura, y la lista sigue a la vista. */
+   cuenta, con su propia altura, y la lista sigue a la vista. Sin bajar la página,
+   la barra empuja su final fuera de la ventana: el margen de abajo lo compensa. */
 .est-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;align-items:start}
 /* Al bajar, la cabecera se recoge y el detalle aprovecha ese sitio. */
 .cab-oculta~.estadisticas-panel{--est-tope:calc(var(--est-barra) - var(--est-cab))}
 .est-detalle{position:sticky;top:calc(var(--est-tope) + 8px);max-height:calc(100dvh - var(--est-tope) - 16px);overflow-y:auto;overscroll-behavior:contain;
-  scrollbar-width:thin;border-left:1px solid var(--border);padding:0 8px 12px 20px;margin-top:12px}
+  scrollbar-width:thin;border-left:1px solid var(--border);padding:0 8px 60px 20px;margin-top:12px}
 #est-vista-titulo{font-size:1.1em;margin:12px 0 6px}
 .est-cifras{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 10px;font-variant-numeric:tabular-nums}
 .est-cifras div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
@@ -71,6 +75,38 @@
 .est-ley{display:flex;flex-wrap:wrap;gap:4px 12px;list-style:none;margin:0;padding:10px 6px;font-size:.8em;color:var(--muted)}
 .est-ley li{display:flex;align-items:center;gap:5px}
 .est-ley .est-c{width:9px;height:12px}
+/* Temas: nombre y medios; debajo, un titular y su serie de días. */
+.estadisticas-panel .est-orden{margin-bottom:8px}
+.estadisticas-panel .est-tema{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24%) 6.4em;gap:1px 10px;align-items:center;width:100%;padding:5px 8px;font-variant-numeric:tabular-nums}
+.estadisticas-panel .est-tema{scroll-margin:calc(var(--est-barra,0px) + 8px) 0 8px}
+.estadisticas-panel .est-tema[aria-current],.estadisticas-panel .est-tema[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
+.est-tema :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est-tema b{font-weight:600}
+:is(.est-tema b,#est-detalle-titulo)::first-letter{text-transform:uppercase}
+.est-tema small{font-size:.86em;color:var(--muted)}
+.est-tema-m i{display:block;height:9px;min-width:2px;background:var(--est-alta);border-radius:0 3px 3px 0}
+.est-tema-v{font-size:.86em;white-space:nowrap}
+.est-barras.est-mini{height:15px;gap:1px}
+.est-barras .est-hoy i{opacity:1}
+.est-barras.est-serie{height:48px;margin-bottom:12px}
+/* Tablas del detalle: la primera columna, el nombre; las demás, cifras. */
+.est-tabla{width:100%;border-collapse:collapse;font-size:.93em;font-variant-numeric:tabular-nums}
+.est-tabla :is(th,td){padding:2px 0 2px 10px;font-weight:400;text-align:right;vertical-align:baseline}
+.est-tabla :is(th,td):first-child{padding-left:0;text-align:left;overflow-wrap:anywhere}
+.est-tabla thead{font-size:.88em;color:var(--muted)}
+.est-tabla thead th{white-space:nowrap}
+.est-tabla thead th:first-child{font-weight:600}
+.estadisticas-panel .est-tabla+.est-mas{padding:0}
+.est-tg>*{padding-top:8px;font-weight:600}
+.est-propias td:nth-child(2){width:22%;vertical-align:middle}
+.est-propias i{display:block;height:9px;min-width:2px;background:var(--est-alta);border-radius:0 3px 3px 0}
+.est-propias tbody td:last-child{color:var(--muted)}
+/* Noticias: la fila entera es el enlace. */
+.est-noticias{list-style:none;margin:0;padding:0;font-size:.93em}
+.est-noticias li{border-top:1px solid var(--border)}
+.est-noticias li>*{display:block;padding:6px 0;min-height:44px;color:var(--fg);text-decoration:none;overflow-wrap:anywhere}
+.est-noticias a:hover{text-decoration:underline}
+.est-noticias small{display:block;font-size:.86em;color:var(--muted)}
 /* Detalle */
 .est-det-cab{display:flex;gap:8px;justify-content:space-between;align-items:start}
 .estadisticas-panel .est-det-cab h2{font-size:1.25em;overflow-wrap:anywhere}
@@ -114,7 +150,18 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   /* Dos filas: día y cerrar; selección y buscar. */
   .est-dia b{min-width:6.6em}
   .est-cabecera :is(select,input){flex:1 1 40%;max-width:none;order:1}
+  /* Primero, pantallas y cerrar; el día, debajo. */
+  .est-vistas,.est-cerrar{order:-1}
+  .est-dia{flex:1 0 auto}
   .est-cuerpo{grid-template-columns:minmax(0,1fr);gap:12px}
+  /* El detalle de un tema ocupa el sitio de la lista, en la misma página. */
+  .est-tema-abierto .est-lista{display:none}
+  .est-tema-abierto .est-detalle{border-top:0}
+  .est-tema-abierto .est-det-cab h2{padding-top:9px}
+  .estadisticas-panel .est-tema{grid-template-columns:minmax(0,1fr) 3.4em 6.4em;gap:2px 8px;padding:8px;min-height:52px}
+  /* El nombre, a todo lo ancho; el titular, junto a las dos cifras. */
+  .est-tema b{grid-column:1/-1}
+  .est-tema small{grid-area:2/1/span 2;align-self:start;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
   .est-detalle{position:static;max-height:none;border-left:0;border-top:1px solid var(--border);padding:12px 0 0;margin:0}
   .estadisticas-panel .est-fila{grid-template-columns:minmax(0,1fr) 112px 3.4em;gap:7px}
   .est-cab :is(.est-v,.est-p){font-size:.7em}

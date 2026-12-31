@@ -71,13 +71,30 @@ conservando sus estados. El total del archivo está en Estadísticas.
 ## Panel de estadísticas
 
 `app/14-estadisticas.js` lleva el estado, la carga (solo al abrir) y la barra;
-`app/14-estadisticas-medios.js`, la pantalla «Medios», la única por ahora. La
-barra tiene ‹ día ›, la selección, el buscador de medios y cerrar. La selección
+`14-estadisticas-temas.js` y `14-estadisticas-medios.js`, las dos pantallas. Se
+abre en «Temas», o en «Medios» si se pide un medio. La barra tiene las pantallas,
+‹ día › y cerrar; en «Medios», también la selección y el buscador. La selección
 es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
 o familia; sin elegirla, sigue al modo activo.
 
 Da cifras y rótulos, sin frases redactadas; notas, solo «sin leer»,
-«provisional», «sin comparación» y «sin datos». A la izquierda, el total del día
+«provisional», «sin comparación» y «sin datos».
+
+**Temas.** Lee los `palabras-temas*.json` (su
+[contrato](../cosecha/README.md)). A la izquierda, los temas del día en el orden del fichero, con un
+titular de ejemplo, medios, titulares y serie; a la derecha, el detalle con
+todas sus noticias. En móvil el detalle ocupa el sitio de la lista, en la misma
+página. Los titulares de un día se piden al enseñar un tema.
+
+- Cada fichero se guarda con su nombre (`EST_FICHEROS`) y la pantalla lee solo
+  los del día y el tema elegidos: una respuesta tardía no pisa a otra.
+- Un 404 es «Sin temas calculados»; un fallo ofrece reintentar. Si los titulares
+  de un tema no son los que dice su ficha, son ficheros de noches distintas: no
+  se mezclan.
+- `estMontarNoticias` (`14-estadisticas-noticias.js`) recibe titulares ya
+  descargados, no sabe de temas y los pone por tramos al bajar.
+
+**Medios.** A la izquierda, el total del día
 junto al de una semana antes y la parrilla de 30 días (14 en móvil), con los
 titulares del día y su diferencia con lo habitual: la selección entera, los
 medios con mayor diferencia (delante, los que no se pudieron leer ese día) y el
@@ -96,6 +113,9 @@ marca de lo habitual sobre cada barra, que se desplaza por su cuenta
   el total y no entran en la mediana ni en la comparación. «Sin leer», en las
   cifras, cuenta también los medios sin pasadas ese día, menos los que no tienen
   nada en toda la ventana.
+- Las palabras que un medio usa más salen de `palabras-medio-DOMINIO.json`: por
+  mil titulares suyos y de los demás, diciendo quiénes son. Sin fichero no se
+  dice nada; sin `frente`, que no hay comparación.
 - El color de cada casilla sale de esa diferencia; los tramos y la leyenda, de
   `EST_TRAMOS`. De menos se queda abajo y de más, arriba: nunca solo color. Con
   un habitual menor de 10 (`EST_MINIMO`) no hay diferencia, color ni puesto.

@@ -148,11 +148,15 @@ function estArbol(dominios, i){
         : grupos.sort((a, b) => volumen(b[1]) - volumen(a[1])).map(([g, ds]) => grupo(g, ds, g.slice(f.length + 3) || g, 'est-h', 'est-hh')).join(''));
     }).join('');
 }
+function estVerTodos(clave, n, texto = 'estVerTodos'){
+  const todos = ESTADISTICAS.abiertos.has(clave);
+  return `<button type="button" class="est-mas" data-est="mas" data-valor="${clave}" aria-expanded="${todos}">${escapeHtml(todos ? t('estVerMenos') : t(texto, { n: estNumero(n) }))}</button>`;
+}
 // Las listas largas enseñan un tramo y un botón para el resto, si pasa de dos.
 function estTramo(ids, clave, tope, zona){
   const todos = ESTADISTICAS.abiertos.has(clave), larga = ids.length > tope + 2;
   return (todos || !larga ? ids : ids.slice(0, tope)).map(d => estFilaMedio(d, { zona })).join('')
-    + (larga ? `<button type="button" class="est-mas" data-est="mas" data-valor="${clave}" aria-expanded="${todos}">${escapeHtml(todos ? t('estVerMenos') : t('estVerTodos', { n: estNumero(ids.length) }))}</button>` : '');
+    + (larga ? estVerTodos(clave, ids.length) : '');
 }
 function estLeyenda(){
   const tramo = ([c, de, a]) => [c, de === -Infinity ? `≤ ${estPorcentaje(a)}` : a === Infinity ? `≥ ${estPorcentaje(de)}` : `${estPorcentaje(de)} … ${estPorcentaje(a)}`];
@@ -268,6 +272,24 @@ function estDetalleDia(dominios, dominio){
   const m = dia.medios[dominio];
   return estHoras(dominios) + (dominio ? estSecciones(m?.pub?.secciones) + estRecogida(m?.pub, m?.runs) : '');
 }
+// Las palabras que un medio usa más que aquellos con los que se compara, por mil
+// titulares de cada parte. Sin fichero (no es prensa de España o aún no se ha
+// publicado) no se dice nada.
+const estFicheroMedio = d => `palabras-medio-${encodeURIComponent(d)}.json`;
+const estPorMil = n => estFormato(Intl.NumberFormat, { minimumFractionDigits: n && n < 1 ? 2 : 1, maximumFractionDigits: n && n < 1 ? 2 : 1 }).format(n);
+function estPropias(dominio){
+  const f = EST_FICHEROS.get(estFicheroMedio(dominio)), p = f?.datos;
+  if (f?.error) return estReintentar(estFicheroMedio(dominio), 'estErrorPalabras');
+  if (!p) return p === null ? '' : `<p class="est-nota">${escapeHtml(t('estCargando'))}</p>`;
+  const titulo = estTitulo('estPropias', p.periodo.map(x => estFecha(x)).join(' – '));
+  if (!p.frente || !p.propias.length) return `${titulo}<p class="est-nota">${escapeHtml(t(p.frente ? 'estSinPropias' : 'estSinFrente'))}</p>`;
+  const max = Math.max(...p.propias.map(x => x.por_mil)), todas = ESTADISTICAS.abiertos.has('propias'), larga = p.propias.length > 10;
+  const { grupo, l, medios, titulares } = p.frente;
+  const quienes = [grupo || t('estPrensaEspana'), estFormato(Intl.DisplayNames, { type: 'language' }).of(l), t('estNMedios', { n: estNumero(medios) }), t('estNTitulares', { n: estNumero(titulares) })].join(' · ');
+  return `${titulo}<table class="est-tabla est-propias"><thead><tr><th scope="col"><span class="sr-only">${escapeHtml(t('estPalabra'))}</span></th><td></td><th scope="col">${escapeHtml(t('estEsteMedio'))}</th><th scope="col">${escapeHtml(t('estDemas'))}</th></tr></thead><tbody>
+    ${(todas || !larga ? p.propias : p.propias.slice(0, 8)).map(x => `<tr><th scope="row">${escapeHtml(x.t)}</th><td aria-hidden="true"><i style="width:${x.por_mil / max * 100}%"></i></td><td>${estPorMil(x.por_mil)}</td><td>${estPorMil(x.demas)}</td></tr>`).join('')}</tbody></table>
+    ${larga ? estVerTodos('propias', p.propias.length) : ''}<p class="est-nota">${escapeHtml(`${t('estDemas')}: ${quienes}`)}</p>`;
+}
 // En móvil conviven el total, debajo de la lista, y la hoja de un medio.
 function estDetalle(clave, hoja = false){
   const s = ESTADISTICAS, dominio = clave.startsWith('m:') ? clave.slice(2) : '', dominios = estDominiosDe(clave);
@@ -280,5 +302,5 @@ function estDetalle(clave, hoja = false){
     ${clave ? `<button type="button" class="est-ico" data-est="total" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
     ${estCifras([[`${t('estTitulares')}, ${estDiaCorto()}`, y ?? t(tono === 'sin-leer' ? 'estSinLeer' : 'estSinDatos')], [t('estHabitual', { dia: estSemana(s.fecha) }), estCifraHabitual(habitual)], [t('estDiferencia'), estPorcentaje(diferencia) || null]])}${estLista(dominio ? [[t('estLectura'), sinLeer && y != null ? t('estSinLeer') : null]]
       : [[t('estComparados'), habitual == null ? null : t('estNDe', { n: estNumero(comparados), total: estNumero(dominios.length) })], [t('estMediosSinLeer'), sinLeer || null]])}
-    ${estBarras(datos)}${estDetalleDia(dominios, dominio)}`;
+    ${estBarras(datos)}${dominio ? estPropias(dominio) : ''}${estDetalleDia(dominios, dominio)}`;
 }
