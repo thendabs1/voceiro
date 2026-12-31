@@ -9,8 +9,11 @@ const EST_COPIAS = 1 / 3;   // parte de los titulares de una palabra que lleva t
 // que explica quien la llama. Pulsar una palabra lleva a su ficha.
 function estBarrasPalabras(filas, propio, otros, max){
   return `<table class="est-tabla est-propias est-frente"><thead><tr><th scope="col"><span class="sr-only">${escapeHtml(t('estPalabra'))}</span></th><td></td><th scope="col">${propio}</th>${otros.map(o => `<th scope="col">${escapeHtml(o)}</th>`).join('')}</tr></thead><tbody>
-    ${filas.map(x => `<tr title="${escapeHtml(x.casos)}"><th scope="row"><button type="button" data-est="ver-palabra" data-valor="${escapeHtml(x.clave)}" data-texto="${escapeHtml(x.texto)}">${escapeHtml(x.texto)}${x.marca ? '<sup>*</sup>' : ''}</button></th><td aria-hidden="true"><i style="width:${x.porMil / max * 100}%"></i></td><td>${estPorMil(x.porMil)}</td>${x.otros.map(o => `<td>${escapeHtml(o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    ${filas.map(x => `<tr title="${escapeHtml(x.casos)}"><th scope="row"><button type="button" data-est="ver-palabra" data-valor="${escapeHtml(x.clave)}" data-texto="${escapeHtml(x.texto)}">${escapeHtml(x.texto)}${x.marca ? '<sup>*</sup>' : ''}</button></th><td aria-hidden="true">${estTrazo(x.porMil / max)}</td><td>${estPorMil(x.porMil)}</td>${x.otros.map(o => `<td>${escapeHtml(o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
+
+// Un cero no lleva barra: la más corta mide 2 px para que se vea.
+const estTrazo = parte => parte > 0 ? `<i style="width:${parte * 100}%"></i>` : '';
 
 const estFicheroDe = d => EST_FICHEROS.get(estFicheroMedio(d));
 const estFicherosComparar = () => ['palabras.json', ...ESTADISTICAS.comparados.map(estFicheroMedio)];
@@ -76,7 +79,7 @@ function estCompararSecciones(ids){
   const max = Math.max(...r.filas.flatMap(f => f.medios.map(m => m?.pct || 0))) || 1;
   const cifra = m => !m ? '—' : m.pct == null ? `< ${estPorcentajeFino(m.hasta)}` : estPorcentajeFino(m.pct);
   return `${estTitulo('estSecciones', '')}<table class="est-tabla est-comparar-sec"><thead><tr><td></td>${ids.map(d => `<th scope="col">${escapeHtml(estNombre(d))}</th>`).join('')}</tr></thead><tbody>
-    ${r.filas.slice(0, 8).map(f => `<tr><th scope="row">${escapeHtml(nombreSeccion(f.seccion))}</th>${f.medios.map(m => `<td><div><span aria-hidden="true"><i style="width:${(m?.pct || 0) / max * 100}%"></i></span>${escapeHtml(cifra(m))}</div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    ${r.filas.slice(0, 8).map(f => `<tr><th scope="row">${escapeHtml(nombreSeccion(f.seccion))}</th>${f.medios.map(m => `<td><div><span aria-hidden="true">${estTrazo((m?.pct || 0) / max)}</span>${escapeHtml(cifra(m))}</div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function estPantallaComparar(){
   const ids = ESTADISTICAS.comparados, ficheros = ids.map(d => estFicheroDe(d)?.datos).filter(Boolean);

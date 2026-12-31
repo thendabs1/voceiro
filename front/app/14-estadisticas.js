@@ -115,7 +115,7 @@ function estBarra(){
   const actual = { comparar: 'medios', comunidades: s.deGrupo ? 'medios' : 'palabras' }[s.vista] || s.vista;
   const pantalla = (vista, clave) => `<button type="button" data-est="vista" data-valor="${vista}"${actual === vista ? ' aria-current="page"' : ''}>${escapeHtml(t(clave))}</button>`;
   return `<nav class="est-vistas" aria-label="${escapeHtml(t('estTitulo'))}">${pantalla('temas', 'estTemas')}${pantalla('medios', 'estMedios')}${pantalla('palabras', 'estPalabras')}${pantalla('agenda', 'calAgenda')}</nav>
-    ${s.vista === 'comparar' ? estBarraComparar() : s.vista === 'comunidades' ? s.deGrupo ? estBoton('salir-comunidades', `‹ ${t('estMedios')}`) : estBoton('ver-palabra', `‹ ${t('estPalabras')}`) : estPasos('est-dia')}
+    ${s.vista === 'comparar' ? estBarraComparar() : s.vista === 'comunidades' ? s.deGrupo ? estBoton('salir-comunidades', `‹ ${s.deGrupo.slice(2)}`) : estBoton('ver-palabra', `‹ «${estPalabraComunidades()?.t || t('estPalabras')}»`) : estPasos('est-dia')}
     ${actual !== s.vista || s.vista === 'agenda' ? '' : s.vista !== 'medios' ? `<span class="est-nota">${escapeHtml(t(s.vista === 'temas' ? 'estTemasAmbito' : 'estPrensaEspana'))}</span>` : `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
     ${PRESETS.lista.length ? `<optgroup label="${escapeHtml(t('estModos'))}">${PRESETS.lista.map(p => option('modo:' + p.id, p.nombre)).join('')}</optgroup>` : ''}
     ${grupos.length ? `<optgroup label="${escapeHtml(t('estGrupos'))}">${grupos.map(g => option('grupo:' + g, g)).join('')}</optgroup>` : ''}</select>

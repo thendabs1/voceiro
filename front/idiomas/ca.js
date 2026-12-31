@@ -190,7 +190,7 @@ export default {
   "estSinPrensaEn": "Sense comptar, per l’idioma: premsa en {idioma}",
   "estPorMilRegional": "Per mil titulars de la premsa regional",
   "estConjunto": "totes",
-  "estUnSoloMedio": "{n} dels titulars són de {medio}",
+  "estUnSoloMedio": "{n} dels titulars són de «{medio}»",
   "estPocosCasos": "la paraula surt en pocs titulars",
   "estPrensaEn": "premsa en {idioma}",
   "estMargen": "Marge de la xifra (90 %)",

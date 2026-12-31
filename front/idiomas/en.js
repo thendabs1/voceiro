@@ -190,7 +190,7 @@ export default {
   "estSinPrensaEn": "Not counted, other language: press in {idioma}",
   "estPorMilRegional": "Per thousand headlines in the regional press",
   "estConjunto": "all",
-  "estUnSoloMedio": "{n} of the headlines are from {medio}",
+  "estUnSoloMedio": "{n} of the headlines are from “{medio}”",
   "estPocosCasos": "the word is in few headlines",
   "estPrensaEn": "press in {idioma}",
   "estMargen": "Margin of the figure (90%)",

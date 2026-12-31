@@ -268,7 +268,7 @@ export default {
   "estSinPrensaEn": "Sin contar, por el idioma: prensa en {idioma}",
   "estPorMilRegional": "Por mil titulares de la prensa regional",
   "estConjunto": "todas",
-  "estUnSoloMedio": "{n} de los titulares son de {medio}",
+  "estUnSoloMedio": "{n} de los titulares son de «{medio}»",
   "estPocosCasos": "la palabra sale en pocos titulares",
   "estPrensaEn": "prensa en {idioma}",
   "estMargen": "Margen de la cifra (90 %)",

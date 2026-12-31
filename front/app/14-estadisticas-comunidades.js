@@ -51,7 +51,7 @@ function estPorComunidad(k){
 function estFilaComunidad(f, elegida, max, media){
   return `<button type="button" class="est-com" data-est="sel" data-valor="c:${escapeHtml(f.comunidad)}"${elegida === f ? ' aria-current="true"' : ''}><span>${escapeHtml(f.comunidad)}</span>
     ${f.porMil == null ? `<small>${escapeHtml(t(EST_ESTADO_CORTO[f.estado] || 'estPocosDatos').toLowerCase())}</small>`
-      : `<span class="est-com-b" aria-hidden="true"><i style="width:${f.porMil / max * 100}%"></i><u style="left:${media / max * 100}%"></u></span><span class="est-v">${estPorMil(f.porMil)}</span>`}</button>`;
+      : `<span class="est-com-b" aria-hidden="true">${estTrazo(f.porMil / max)}<u style="left:${media / max * 100}%"></u></span><span class="est-v">${estPorMil(f.porMil)}</span>`}</button>`;
 }
 function estListaComunidades(r, elegida){
   const max = Math.max(r.media, ...r.filas.map(f => f.porMil || 0)) || 1;
@@ -82,7 +82,7 @@ function estDetalleComunidad(r, f, hoja){
       [t('estSinEl', { medio: f.decide && estNombre(f.decide.dominio) }), f.decide ? estPorMil(f.decide.sinEl) : null],
       [t('estTitulares'), t('estNDe', { n: estNumero(f.n), total: estNumero(f.titulares) })],
       [t('estMedios'), f.medios]])}
-    ${propias.length ? titulo + estBarrasPalabras((todas || !larga ? propias : propias.slice(0, EST_PROPIAS_TRAMO)).map(p => ({
+    ${propias.length ? titulo + estBarrasPalabras((todas || !larga ? [...propias] : propias.slice(0, EST_PROPIAS_TRAMO)).sort((a, b) => b.por_mil - a.por_mil).map(p => ({
       clave: p.k, texto: p.t, porMil: p.por_mil, otros: [estPorMil(p.demas)], casos: [estCuentaTitulares(p.n), estCuenta(p.medios, 'estUnMedio', 'estNMedios')].join(' · ') })),
     escapeHtml(t('estAqui')), [t('estLasDemas')], Math.max(...propias.map(p => p.por_mil))) + (larga ? estVerTodos('propias-comunidad', propias.length) : '') : ''}`;
 }

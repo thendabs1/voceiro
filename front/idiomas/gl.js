@@ -190,7 +190,7 @@ export default {
   "estSinPrensaEn": "Sen contar, polo idioma: prensa en {idioma}",
   "estPorMilRegional": "Por mil titulares da prensa rexional",
   "estConjunto": "todas",
-  "estUnSoloMedio": "{n} dos titulares son de {medio}",
+  "estUnSoloMedio": "{n} dos titulares son de «{medio}»",
   "estPocosCasos": "a palabra sae en poucos titulares",
   "estPrensaEn": "prensa en {idioma}",
   "estMargen": "Marxe da cifra (90 %)",

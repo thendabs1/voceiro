@@ -190,7 +190,7 @@ export default {
   "estSinPrensaEn": "Hizkuntzagatik zenbatu gabe: prentsa ({idioma})",
   "estPorMilRegional": "Eskualdeko prentsaren mila titularreko",
   "estConjunto": "guztiak",
-  "estUnSoloMedio": "titularren {n} {medio} hedabidearenak dira",
+  "estUnSoloMedio": "titularren {n} «{medio}» hedabidearenak dira",
   "estPocosCasos": "hitza titular gutxitan agertzen da",
   "estPrensaEn": "prentsa ({idioma})",
   "estMargen": "Zifraren tartea (% 90)",
