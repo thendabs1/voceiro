@@ -747,6 +747,25 @@
       }
     },
     {
+      "id": "espana-ruta-2027",
+      "referencias": {
+        "rfea": "69234",
+        "fga": "128939",
+        "fca": "91095"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-31",
+        "criterio": "Mismo Campeonato de España de Ruta, A Coruña, 27-28/02/2027. Las normas de RFEA para 2027 (art. 1) lo forman con la milla (27/02), los 5 km (28/02) y la media maratón absoluta y máster (28/02), en colaboración con la Federación Gallega. FCA y FGA nombran en su título esas mismas tres distancias, y las tres fichas dan las mismas fechas y la misma sede. El Medio Maratón Coruña 21 (28/02) tiene ficha propia en RFEA y FGA y sigue siendo otra cita. Se conserva RFEA, que lo organiza.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-ruta",
+          "https://atletismorfea.es/admin/ajax/rfea/documentos/rfea_norma/71/descarga",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-milla-5-km-medio-maraton-2027/",
+          "https://fcatletisme.cat/event/campionat-despanya-en-ruta-mitja-marato-absolut-i-master-5-km-i-milla-absolut-3/"
+        ]
+      }
+    },
+    {
       "id": "medio-maraton-coruna21-2027",
       "referencias": {
         "fga": "128767",
