@@ -253,6 +253,9 @@ MEDIA_CATALOG = [
           'fuentes':[('rss', 'https://www.europapress.es/rss/rss.aspx'), ('scrape',)] },
         { 'd':'huffingtonpost.es','n':'El HuffPost','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','progresista'],
           'fuentes':[('rss', 'https://www.huffingtonpost.es/feeds/index.xml'), ('scrape',)] },
+        { 'd':'infobae.com','n':'Infobae','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital'],
+          # Solo su edición de España; el sitemap general trae todas y sobre todo América.
+          'fuentes':[('rss', 'https://www.infobae.com/arc/outboundfeeds/rss/category/espana/'), ('scrape', 'https://www.infobae.com/espana/')] },
         { 'd':'infolibre.es','n':'InfoLibre','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','progresista'],
           'fuentes':[('rss', 'https://www.infolibre.es/rss/'), ('scrape',)] },
         { 'd':'larazon.es','n':'La Razón','type':'diario','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','nacional','conservador'],
@@ -642,9 +645,6 @@ MEDIA_CATALOG = [
     { 'group':'Internacional · Argentina', 'items':[
         { 'd':'clarin.com','n':'Clarín','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'argentina','langs':['es'],'lang_principal':'es','tags':['generalista','argentina'],
           'fuentes':[('rss', 'https://www.clarin.com/rss/lo-ultimo/'), ('scrape',)] },
-        { 'd':'infobae.com','n':'Infobae','type':'digital','sector':'generalista','ambito':'internacional','region':None,'pais':'argentina','langs':['es'],'lang_principal':'es','tags':['generalista','argentina'],
-          # El sitemap va al minuto; el RSS general, a veces una hora por detrás.
-          'fuentes':[('sitemap', 'https://www.infobae.com/arc/outboundfeeds/news-sitemap2/'), ('rss', 'https://www.infobae.com/arc/outboundfeeds/rss/')] },
         { 'd':'lanacion.com.ar','n':'La Nación','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'argentina','langs':['es'],'lang_principal':'es','tags':['generalista','argentina'],
           'fuentes':[('rss', 'https://www.lanacion.com.ar/arc/outboundfeeds/rss/'), ('scrape',)] },
     ]},
