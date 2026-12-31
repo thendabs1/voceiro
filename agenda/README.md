@@ -345,7 +345,7 @@ sin red.
 competición a partir de la lectura ya preparada (`lectura.preparar`), sin otra
 carga del núcleo. Sube a R2 dos JSON: `estadisticas-agenda.json`, para la pantalla,
 y `estadisticas-agenda-historia.json`, que es además lo que lee la pasada
-siguiente. **Pendiente de enganchar** en `publicacion.py`, después de `subir`.
+siguiente. La llama `publicacion.py` después de `subir`, solo con `--lectura-sql`.
 
 **Qué es una cita:** lo que pertenece a una competición de `competiciones.json`:
 un partido, una prueba de atletismo, un torneo de tenis, un gran premio o una
