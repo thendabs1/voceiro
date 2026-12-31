@@ -985,6 +985,15 @@ test('las sugerencias llevan la cifra del índice, en móvil y al lado; si falta
   }
 });
 
+test('al entrar salen las doce primeras sugerencias, en móvil y al lado; al buscar no hay ese tope', () => {
+  const palabras = Array.from({ length: 18 }, (_, i) => ['p' + i, 'P' + i, 100 - i]), c = conPalabras({ 'palabras.json': { ...INDICE_PALABRAS, sugerencias: palabras }, 'palabras-lista.json': { generado: 'noche 1', palabras } });
+  const claves = () => [...c.api.estPantallaPalabras().lista.matchAll(/data-est="palabra" data-valor="([^"]+)"/g)].map(m => m[1]);
+  for (const movil of [false, true]){
+    c.movil = movil; c.api.s.escrito = ''; assert.deepEqual(claves(), palabras.slice(0, 12).map(([k]) => k));
+    c.api.s.escrito = 'p17'; assert.deepEqual(claves(), ['p17']);
+  }
+});
+
 test('un medio que el índice conoce y el trozo no, no sale en la ficha con un cero', () => {
   const c = conPalabras({ 'palabras.json': { ...INDICE_PALABRAS, medios: { 'a.es': { titulares: 1000 }, 'nuevo.es': { titulares: 700 } } } }), { detalle } = abrir(c, 'cuba');
   assert.doesNotMatch(detalle, /nuevo/i); assert.match(detalle, /<dt>estMedios<\/dt><dd>2</); assert.doesNotMatch(detalle, /<td>0<\/td>/);

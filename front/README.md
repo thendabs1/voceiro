@@ -112,6 +112,7 @@ del HTML es el que se ve: sin `order`. Se desplaza la página, no la ficha.
 - El tipo de cada palabra (palabra, expresión) va en el texto accesible; el rótulo
   «Tema» se ve siempre. Los temas son solo los del día elegido, y al pulsarlos se
   abren en «Temas».
+- Al entrar salen las 12 primeras sugerencias del índice (`EST_SUGERENCIAS_ENTRADA`).
 - La línea llega a unas cuatro filas y luego se desplaza, también con Tab o las
   flechas. Al rehacerla sigue donde estaba, con la elegida a la vista
   (`estLineaALaVista`). Los avisos de comparar, de carga y de error van en ella.
