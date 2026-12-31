@@ -5,8 +5,8 @@
 //   Las noticias sin fecha van siempre al final.
 //   El preset NO reordena: sus resultados solo se marcan.
 // A igual fecha, una mezcla fija: muchos medios programan a la misma hora en
-// punto y por dominio saldrían en bloque. Depende solo de cada noticia, para que
-// la lista no baile.
+// punto y por dominio saldrían en bloque. Depende solo del titular, para que la
+// lista no baile.
 
 // FNV-1a de 32 bits, con un remate que separa titulares casi iguales.
 function mezcla(texto) {

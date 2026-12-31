@@ -40,6 +40,12 @@ test('a igual fecha, los medios salen mezclados y siempre en el mismo orden', ()
   for (const orden of ['recientes', 'antiguos', 'relevancia']) {
     assert.deepEqual(lista([...items].reverse(), orden), esperada);
   }
+  // Una noticia de agencia, con el mismo titular en dos medios.
+  const agencia = [{ dominio: 'marca.com', titular: 'A', ts: 1 }, { dominio: 'as.com', titular: 'A', ts: 1 }];
+  for (const orden of ['recientes', 'antiguos', 'relevancia']) {
+    assert.deepEqual(lista(agencia, orden), ['as.com:A', 'marca.com:A']);
+    assert.deepEqual(lista([...agencia].reverse(), orden), ['as.com:A', 'marca.com:A']);
+  }
   // Que falten noticias no mueve a las demás.
   assert.deepEqual(lista(items.filter((_, i) => i % 3), 'recientes'),
     esperada.filter(x => items.some((n, i) => i % 3 && `${n.dominio}:${n.titular}` === x)));
