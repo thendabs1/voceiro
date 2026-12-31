@@ -30,6 +30,7 @@ Añadir/editar medios NO requiere tocar la lógica de recolector.py.
 #   ('scrape', url)           scraping de un listado concreto
 #   ('scrape', url, 'relay')  ídem, pedido a través del relay de Deno
 #   ('scrape', url, 'noverify') ídem, sin verificar el certificado TLS
+#   ('scrape', url, 'fechadas') ídem, solo los enlaces con el día escrito al lado
 #   ('gn',)                   búsqueda site:dominio en Google News
 #   ('gn', query)             ídem con operadores extra en la query
 MEDIA_CATALOG = [
@@ -1173,6 +1174,138 @@ MEDIA_CATALOG = [
         { 'd':'africanews.com','n':'Africanews','type':'tv','sector':'generalista','ambito':'internacional','region':None,'pais':'africa','langs':['en'],'lang_principal':'en','tags':['generalista','africa','panafricano'],
           'fuentes':[('rss', 'https://africanews.com/feed/'), ('scrape',)] },
     ]},
+
+    # ═══════════════════════════════════════════════════════════════
+    # INSTITUCIONES
+    # ═══════════════════════════════════════════════════════════════
+    { 'group':'Instituciones', 'items':[
+        { 'd':'consellodacultura.gal','n':'Consello da Cultura Galega','type':'digital','sector':'generalista','clase':'institucion_cultural','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['cultura'],
+          'fuentes':[('rss', 'https://consellodacultura.gal/rss.xml')] },
+        { 'd':'academia.gal','n':'Real Academia Galega','type':'digital','sector':'generalista','clase':'institucion_cultural','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['cultura'],
+          'fuentes':[('scrape', 'https://academia.gal/comunicacion/novas', 'fechadas')] },
+        { 'd':'culturagalega.gal','n':'Culturagalega.gal','type':'digital','sector':'generalista','clase':'institucion_cultural','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['cultura'],
+          'fuentes':[('rss', 'https://culturagalega.gal/novas.xml')] },
+        { 'd':'cultura.gal','n':'Cultura de Galicia','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['cultura'],
+          'fuentes':[('rss', 'https://www.cultura.gal/rss.xml')] },
+        { 'd':'xunta.gal','n':'Xunta de Galicia','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('rss', 'https://www.xunta.gal/novas_rss.htm')] },
+        { 'd':'parlamentodegalicia.gal','n':'Parlamento de Galicia','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('scrape', 'https://www.parlamentodegalicia.gal/Actualidade/', 'fechadas')] },
+        { 'd':'coruna.gal','n':'Concello da Coruña','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('scrape', 'https://www.coruna.gal/web/es/actualidad/noticias', 'fechadas')] },
+        { 'd':'concellodelugo.gal','n':'Concello de Lugo','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('scrape', 'https://concellodelugo.gal/gl/actualidad', 'fechadas')] },
+        { 'd':'ourense.gal','n':'Concello de Ourense','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('scrape', 'https://ourense.gal/gl/actualidad/', 'fechadas')] },
+        { 'd':'pontevedra.gal','n':'Concello de Pontevedra','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('rss', 'https://pontevedra.gal/feed/')] },
+        { 'd':'deputacionlugo.gal','n':'Deputación de Lugo','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('scrape', 'https://www.deputacionlugo.gal/gl/a-deputacion/novas', 'fechadas')] },
+        { 'd':'depo.gal','n':'Deputación de Pontevedra','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['administracion'],
+          'fuentes':[('scrape', 'https://www.depo.gal/noticias', 'fechadas')] },
+        { 'd':'actualidad.asturias.es','n':'Principado de Asturias','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('scrape', 'https://actualidad.asturias.es/', 'fechadas')] },
+        { 'd':'comunicacion.jcyl.es','n':'Junta de Castilla y León','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('scrape', 'https://comunicacion.jcyl.es/web/es/multimedia.html', 'fechadas')] },
+        { 'd':'comunica.gva.es','n':'Generalitat Valenciana','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['es'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('scrape', 'https://comunica.gva.es/es/', 'fechadas')] },
+        { 'd':'comunidad.madrid','n':'Comunidad de Madrid','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('scrape', 'https://www.comunidad.madrid/notas-prensa', 'fechadas')] },
+        { 'd':'govern.cat','n':'Generalitat de Catalunya','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['administracion'],
+          'fuentes':[('scrape', 'https://govern.cat/salapremsa/notes-premsa', 'fechadas')] },
+        { 'd':'irekia.euskadi.eus','n':'Gobierno Vasco','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es', 'eu'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('rss', 'https://www.irekia.euskadi.eus/es/news.rss')] },
+        { 'd':'carm.es','n':'Región de Murcia','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('rss', 'https://www.carm.es/web/pagina?IDCONTENIDO=694&IDTIPO=200&RASTRO=&CANALRSS=1&TIPORSS=rss_2.0&__EXCLUIR_BUSCADOR_CARM=SI&__PLANT_MAESTRA=/JSP/CARM/plantillasPortal/plantillaVaciaDelTodo.jsp')] },
+        { 'd':'navarra.es','n':'Gobierno de Navarra','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'navarra','pais':None,'langs':['es'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('scrape', 'https://www.navarra.es/es/sala-de-prensa', 'fechadas')] },
+        { 'd':'juntaex.es','n':'Junta de Extremadura','type':'digital','sector':'generalista','clase':'administracion','ambito':'regional','region':'extremadura','pais':None,'langs':['es'],'lang_principal':'es','tags':['administracion'],
+          'fuentes':[('scrape', 'https://www.juntaex.es/actualidad', 'fechadas')] },
+        { 'd':'ivam.es','n':'IVAM','type':'digital','sector':'generalista','clase':'institucion_cultural','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['ca', 'es'],'lang_principal':'ca','tags':['cultura'],
+          'fuentes':[('scrape', 'https://ivam.es/noticies/', 'fechadas')] },
+        { 'd':'museoreinasofia.es','n':'Museo Reina Sofía','type':'digital','sector':'generalista','clase':'institucion_cultural','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultura'],
+          'fuentes':[('scrape', 'https://www.museoreinasofia.es/prensa/', 'fechadas')] },
+    ]},
+
+    # ═══════════════════════════════════════════════════════════════
+    # FEDERACIONES
+    # ═══════════════════════════════════════════════════════════════
+    { 'group':'Federaciones', 'items':[
+        { 'd':'atletismo.gal','n':'Federación Galega de Atletismo','type':'digital','sector':'deportes','clase':'federacion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['deportes', 'atletismo'],
+          'fuentes':[('rss', 'https://atletismo.gal/feed/')] },
+        { 'd':'fgbalonman.es','n':'Federación Galega de Balonmán','type':'digital','sector':'deportes','clase':'federacion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['deportes', 'balonmano'],
+          'fuentes':[('wp',)] },
+        { 'd':'fegapi.es','n':'Federación Galega de Piragüismo','type':'digital','sector':'deportes','clase':'federacion','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'piragüismo'],
+          'fuentes':[('rss', 'https://www.fegapi.es/feed/')] },
+        { 'd':'taekwondogalego.es','n':'Federación Galega de Taekwondo','type':'digital','sector':'deportes','clase':'federacion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['deportes', 'taekwondo'],
+          'fuentes':[('rss', 'https://www.taekwondogalego.es/feed/')] },
+        { 'd':'federaciongalegadecaza.com','n':'Federación Galega de Caza','type':'digital','sector':'deportes','clase':'federacion','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['deportes', 'caza'],
+          'fuentes':[('scrape', 'https://www.federaciongalegadecaza.com/arquivo', 'fechadas')] },
+        { 'd':'rfebm.com','n':'Federación Española de Balonmano','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'balonmano'],
+          'fuentes':[('rss', 'https://www.rfebm.com/feed/')] },
+        { 'd':'ferugby.es','n':'Federación Española de Rugby','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'rugby'],
+          'fuentes':[('rss', 'https://ferugby.es/feed/')] },
+        { 'd':'eshockey.es','n':'Federación Española de Hockey','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'hockey'],
+          'fuentes':[('rss', 'https://eshockey.es/feed/')] },
+        { 'd':'rfep.es','n':'Federación Española de Piragüismo','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'piragüismo'],
+          'fuentes':[('wp',)] },
+        { 'd':'fedme.es','n':'Federación Española de Montaña','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'montaña'],
+          'fuentes':[('rss', 'https://fedme.es/feed/')] },
+        { 'd':'rfme.com','n':'Federación Española de Motociclismo','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'motociclismo'],
+          'fuentes':[('rss', 'https://rfme.com/feed/')] },
+        { 'd':'rfedi.es','n':'Federación Española de Deportes de Invierno','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'deportes de invierno'],
+          'fuentes':[('rss', 'https://rfedi.es/feed/')] },
+        { 'd':'fesurf.es','n':'Federación Española de Surf','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'surf'],
+          'fuentes':[('rss', 'https://www.fesurf.es/feed/')] },
+        { 'd':'paralimpicos.es','n':'Comité Paralímpico Español','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'deporte adaptado'],
+          'fuentes':[('rss', 'https://www.paralimpicos.es/rss.xml')] },
+        { 'd':'rfet.es','n':'Federación Española de Tenis','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'tenis'],
+          'fuentes':[('scrape', 'https://www.rfet.es/es/ultimas-noticias.html', 'fechadas')] },
+        { 'd':'rfeda.es','n':'Federación Española de Automovilismo','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'motor'],
+          'fuentes':[('scrape', 'https://www.rfeda.es/noticias', 'fechadas')] },
+        { 'd':'fedehalter.org','n':'Federación Española de Halterofilia','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'halterofilia'],
+          'fuentes':[('scrape', 'https://www.fedehalter.org/noticias', 'fechadas')] },
+        { 'd':'rfetm.es','n':'Federación Española de Tenis de Mesa','type':'digital','sector':'deportes','clase':'federacion','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'tenis de mesa'],
+          'fuentes':[('scrape', 'https://www.rfetm.es/noticias/categoria/8', 'fechadas')] },
+    ]},
+
+    # ═══════════════════════════════════════════════════════════════
+    # CLUBES
+    # ═══════════════════════════════════════════════════════════════
+    { 'group':'Clubes', 'items':[
+        { 'd':'cbbreogan.com','n':'CB Breogán','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['deportes', 'baloncesto'],
+          'fuentes':[('rss', 'https://www.cbbreogan.com/rss')] },
+        { 'd':'clubourensebaloncesto.com','n':'Club Ourense Baloncesto','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['deportes', 'baloncesto'],
+          'fuentes':[('rss', 'https://www.clubourensebaloncesto.com/feed/')] },
+        { 'd':'celtabaloncesto.com','n':'Celta Baloncesto','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto femenino'],
+          'fuentes':[('wp',)] },
+        { 'd':'hockeyclubliceo.com','n':'HC Liceo','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'galicia','pais':None,'langs':['gl'],'lang_principal':'gl','tags':['deportes', 'hockey patines'],
+          'fuentes':[('rss', 'https://www.hockeyclubliceo.com/feed/')] },
+        { 'd':'sdcompostela.com','n':'SD Compostela','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'galicia','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'fútbol'],
+          'fuentes':[('rss', 'https://sdcompostela.com/feed/')] },
+        { 'd':'penya.com','n':'Joventut Badalona','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['deportes', 'baloncesto'],
+          'fuentes':[('rss', 'https://www.penya.com/ca/club/noticies?format=feed&type=rss')] },
+        { 'd':'basquetmanresa.com','n':'Bàsquet Manresa','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['deportes', 'baloncesto'],
+          'fuentes':[('scrape', 'https://www.basquetmanresa.com/noticies/', 'fechadas')] },
+        { 'd':'flleida.cat','n':'Força Lleida','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['deportes', 'baloncesto'],
+          'fuentes':[('scrape', 'https://www.flleida.cat/es/', 'fechadas')] },
+        { 'd':'casademontzaragoza.es','n':'Casademont Zaragoza','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto'],
+          'fuentes':[('rss', 'https://www.casademontzaragoza.es/rss')] },
+        { 'd':'cbcanarias.net','n':'CB Canarias','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto'],
+          'fuentes':[('rss', 'https://cbcanarias.net/feed/')] },
+        { 'd':'unicajabaloncesto.com','n':'Unicaja','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto'],
+          'fuentes':[('scrape', 'https://www.unicajabaloncesto.com/noticia', 'fechadas')] },
+        { 'd':'valenciabasket.com','n':'Valencia Basket','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto'],
+          'fuentes':[('scrape', 'https://www.valenciabasket.com/', 'fechadas')] },
+        { 'd':'movistarestudiantes.com','n':'Estudiantes','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto femenino'],
+          'fuentes':[('rss', 'https://www.movistarestudiantes.com/feed/')] },
+        { 'd':'bilbaobasket.biz','n':'Bilbao Basket','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto'],
+          'fuentes':[('wp',)] },
+        { 'd':'araski.com','n':'Araski','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto femenino'],
+          'fuentes':[('rss', 'https://www.araski.com/feed/')] },
+        { 'd':'bca.ad','n':'BC Andorra','type':'digital','sector':'deportes','clase':'club','ambito':'nacional','region':None,'pais':None,'langs':['ca'],'lang_principal':'ca','tags':['deportes', 'baloncesto'],
+          'fuentes':[('rss', 'https://www.bca.ad/feed/')] },
+    ]},
 ]
 
 
@@ -1256,10 +1389,21 @@ def google_news_url(domain, lang='es', extra_q=None):
         f"q={quote_plus(q)}&hl={hl}&gl={gl}&ceid={ceid}"
     )
 
+CLASE_CATEGORIA = {
+    'club': ('Clubes', None),
+    'federacion': ('Federaciones', None),
+    'administracion': ('Instituciones', None),
+    'institucion_cultural': ('Instituciones', None),
+}
+
+
 def categoria_de(m):
     """(categoría, subcategoría) estructuradas; la subcategoría puede ser None.
     Es la única fuente del literal de grupo, que se conserva tal cual porque los
-    modos guardados lo usan como identidad."""
+    modos guardados lo usan como identidad. Quien no es un medio (`clase`) se
+    agrupa por lo que es, no por su sector ni su región."""
+    if m.get('clase') in CLASE_CATEGORIA:
+        return CLASE_CATEGORIA[m['clase']]
     s = m['sector']; a = m['ambito']
     if s != 'generalista':
         return SECTOR_DISPLAY.get(s, s.replace('-', ' ').title()), None
@@ -1290,8 +1434,9 @@ def total_medios():
     return sum(len(g['items']) for g in MEDIA_CATALOG)
 
 
-# Campos opcionales de emisor (ver shared/territorios/relacionador.md): ningún
-# medio actual los lleva. Ausentes, el territorio sigue saliendo de region/ambito.
+# Campos opcionales de emisor (ver shared/territorios/relacionador.md): `clase` la
+# llevan clubes, federaciones e instituciones; sede y cobertura, nadie todavía.
+# Sin cobertura, el territorio sigue saliendo de region/ambito.
 #   clase      naturaleza del emisor; ausente = 'medio'
 #   sede       [{'estado', 'territorio', 'funcion'?, 'evidencias'}]
 #   cobertura  {'estado', 'territorios': [...], 'candidatos'?, 'evidencias'}
@@ -1400,7 +1545,7 @@ def _fuente_invalida(f):
     if f[0] in ('rss', 'sitemap') or (f[0] == 'scrape' and args):
         if not str(args[0]).startswith('http'):
             return True
-        opciones = ('relay', 'noverify') if f[0] == 'scrape' else ('relay', 'relay-es')
+        opciones = ('relay', 'noverify', 'fechadas') if f[0] == 'scrape' else ('relay', 'relay-es')
         if len(args) == 2 and args[1] not in opciones:
             return True
     return False

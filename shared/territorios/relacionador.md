@@ -80,8 +80,8 @@ a todas las ediciones de una cabecera a compartir país o cobertura.
 
 ## Sede, cobertura explícita y clase del emisor
 
-Implementado como campos **opcionales** de `medios.py`; ningún medio actual los
-lleva, así que nada cambia hasta que alguno los declare.
+Implementado como campos **opcionales** de `medios.py`. Llevan `clase` los clubes,
+federaciones e instituciones; `sede` y `cobertura`, nadie todavía.
 
 | Campo | Contenido | Regla |
 | --- | --- | --- |
@@ -104,7 +104,8 @@ reactiva la cobertura heredada. Precedencia:
 
 La estructura (categoría, subcategoría) del medio la da `medios.categoria_de`;
 el literal de grupo («Regional · Galicia») se deriva de ella y no cambia, porque
-los modos guardados lo usan como identidad. El país del catálogo
+los modos guardados lo usan como identidad. Con `clase`, la categoría es
+«Instituciones», «Federaciones» o «Clubes», no la del sector o la región. El país del catálogo
 (`pais_catalogo`) sigue aparte. Una identidad que no
 existe en el catálogo territorial no se publica; `problemas_territoriales`
 la señala y `problemas_forma_emisor` (en `medios.py`) comprueba la forma.

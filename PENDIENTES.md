@@ -24,11 +24,11 @@ funciona. Las propuestas requieren diseño o validación antes de implementarse.
 
 ## Fuentes de noticias: clubes, federaciones y otros emisores
 
-El modelo ya admite `clase`, `sede` y `cobertura` (hasta provincia) y
-`medios.categoria_de`; ningún medio los usa aún
+Hay 57 altas en «Instituciones», «Federaciones» y «Clubes», con `clase`
 ([contrato](shared/territorios/relacionador.md#sede-cobertura-explícita-y-clase-del-emisor)).
-No dar de alta ningún club, federación ni institución hasta resolver la
-activación (tercer punto). La cobertura nunca baja de provincia: la
+Entran en portadas y estadísticas como cualquier medio. Falta decidir cómo
+vincular los clubes a Deportes. `sede` y `cobertura` siguen sin uso.
+La cobertura nunca baja de provincia: la
 clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
 
 - Publicar `clase` y la categoría estructurada en el catálogo, las portadas
@@ -43,12 +43,9 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   Ideal, Heraldo, Hoy). eldiario.es se queda como nacional; sus ediciones
   regionales serían canales. No usar las coberturas con municipio de los
   sondeos (El Correo, ABC).
-- Activación de fuentes nuevas (`existente`, `territorio`, `seguimiento`): el
-  filtro debe aplicarse antes del cupo y la deduplicación de portadas y de los
-  «compartidos» de estadísticas; si no, 200 fuentes alteran lo existente. Hay
-  que recuperar el histórico de las fuentes adicionales (hoy solo se relee
-  `all`), dar cadencia y umbral de suficiencia por emisor (hoy cinco titulares
-  para todos) y medir el recolector antes de crecer.
+- Cadencia y umbral de suficiencia por emisor (hoy cinco titulares para todos;
+  el Concello de Lugo suele traer cuatro) y medir el recolector antes de crecer
+  mucho más.
 - Confirmar el lanzador externo de `actualizar.yml` y su cadencia: el
   repositorio solo tiene `workflow_dispatch`. La propuesta anterior incluía
   pasadas a la 01, 02, 04 y 05 de Madrid, pero aquí no consta su configuración.

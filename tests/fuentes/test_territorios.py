@@ -89,7 +89,7 @@ class Territorios(unittest.TestCase):
     def test_sede_y_cobertura_explicitas_son_opcionales_y_no_cambian_el_catalogo(self):
         for medio in todos_los_medios():
             with self.subTest(medio=medio['d']):
-                self.assertFalse({'clase', 'sede', 'cobertura'} & set(medio))
+                self.assertFalse({'sede', 'cobertura'} & set(medio))
                 self.assertEqual(problemas_forma_emisor(medio), [])
                 self.assertEqual(problemas_territoriales(medio), [])
                 self.assertFalse([r for r in territorios_medio(medio) if r['papel'] == 'sede'])
@@ -172,7 +172,7 @@ class Territorios(unittest.TestCase):
         grupos = {m['d']: m['grupo'] for m in todos_los_medios()}
         for dominio, grupo in esperado.items():
             self.assertEqual(grupos.get(dominio), grupo, dominio)
-        self.assertEqual(len(grupos), 379)
+        self.assertEqual(len(grupos), 436)
         self.assertEqual(sum(g.startswith('Regional · ') for g in grupos.values()), 146)
 
     def test_forma_invalida_y_territorios_desconocidos_se_senalan(self):
@@ -200,6 +200,13 @@ class Territorios(unittest.TestCase):
         base = {'region': 'galicia', 'pais': 'reino-unido'}
         for (sector, ambito), esperado in casos.items():
             self.assertEqual(categoria_de({**base, 'sector': sector, 'ambito': ambito}), esperado)
+        # Un emisor que no es un medio no cae en «Deportes» ni en «Regional · Galicia».
+        for clase, esperado in {'club': ('Clubes', None),
+                                'federacion': ('Federaciones', None),
+                                'administracion': ('Instituciones', None),
+                                'institucion_cultural': ('Instituciones', None)}.items():
+            for sector in ('deportes', 'generalista'):
+                self.assertEqual(categoria_de({**base, 'sector': sector, 'ambito': 'regional', 'clase': clase}), esperado)
 
     def test_agenda_enlaza_municipio_sin_cambiar_ids_y_rechaza_control_incorrecto(self):
         n = ampliar(construir([ficha()]))['nucleo']

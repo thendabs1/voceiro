@@ -17,6 +17,7 @@ from . import config
 from .fechas import (
     _dia_de_fecha,
     _dia_de_url,
+    _dia_en_texto,
     _extract_item_date,
     _fecha_y_dia,
     _fechas_jsonld,
@@ -182,6 +183,10 @@ def _log_vacio(medio, tag, r):
           f"bytes={len(r.content)}  head={snippet[:80]!r}")
 
 
+# Feeds que mandan solo el día, pero escrito como las 00:00.
+_FEEDS_SOLO_DIA = {'carm.es', 'consellodacultura.gal'}
+
+
 def _rss(medio, url, relay=False):
     r, estado = _get_xml(medio, url, relay, 'RSS')
     if r is None:
@@ -193,6 +198,15 @@ def _rss(medio, url, relay=False):
             # una hora que permita justificar una publicación adelantada.
             hoy = datetime.now(config.TZ_MADRID).date().isoformat()
             items = [it for it in items if not it.get('dia_pub') or it['dia_pub'] <= hoy]
+        elif medio['d'] in _FEEDS_SOLO_DIA:
+            for it in items:
+                if it['fecha_pub'][11:19] == '00:00:00':
+                    it['dia_pub'], it['fecha_pub'] = it['fecha_pub'][:10], ''
+        elif medio['d'] == 'culturagalega.gal':
+            # Fecha todas las noticias en 1970: mejor la de su primera recogida.
+            for it in items:
+                if it['fecha_pub'].startswith('1970-'):
+                    it['fecha_pub'] = ''
     except Exception as e:
         print(f"  [RSS!] {medio['n']}: {type(e).__name__}: {e}")
         return None, type(e).__name__
@@ -272,7 +286,7 @@ def _news_sitemap(medio, url, relay=False):
     return None, 'vacío'
 
 
-def _scrape(medio, url=None, relay=False, verify=True):
+def _scrape(medio, url=None, relay=False, verify=True, fechadas=False):
     url = url or f"https://{medio['d']}"
     # Por el relay, `url` sigue siendo la base para resolver los enlaces
     fetch_url = config.DENO_RELAY_BASE + quote(url, safe='') if relay else url
@@ -286,7 +300,8 @@ def _scrape(medio, url=None, relay=False, verify=True):
         soup = BeautifulSoup(r.text, 'lxml')
         dominio = medio['d']
 
-        especiales = _scrape_tarjetas(soup, url, dominio)
+        especiales = (_scrape_fechadas(soup, url, dominio) if fechadas
+                      else _scrape_tarjetas(soup, url, dominio))
         candidatos = (especiales if especiales is not None else
                       _scrape_headings(soup, url, dominio) + _scrape_slugs(soup, url, dominio))
 
@@ -385,6 +400,44 @@ def _scrape_tarjetas(soup, base_url, dominio):
         if _es_valido(titulo, href, dominio):
             out.append({'titular': titulo, 'enlace': href,
                         'fecha_pub': fecha, 'dia_pub': dia})
+    return out
+
+
+def _scrape_fechadas(soup, base_url, dominio):
+    """Listados que escriben el día junto a cada noticia. Solo entran los
+    enlaces con día propio, lo que deja fuera menús y páginas fijas. El día se
+    busca subiendo desde el enlace, fuera de su titular (que puede citar otra
+    fecha) y sin llegar a un contenedor con más noticias."""
+    enlaces = {}
+    for a in soup.find_all('a', href=True):
+        cabecera = a.find(['h1', 'h2', 'h3', 'h4', 'h5'])
+        titulo = ((cabecera and cabecera.get_text(' ', strip=True))
+                  or a.get_text(' ', strip=True)).replace('\u200b', '').strip()
+        href = _normalizar_url(a['href'], base_url)
+        if href not in enlaces and _es_valido(titulo, href, dominio):
+            enlaces[href] = (a, titulo)
+
+    hoy = datetime.now(config.TZ_MADRID).date().isoformat()
+    out = []
+    for href, (a, titulo) in enlaces.items():
+        # El Parlamento de Galicia abre el propio titular con el día.
+        m = re.match(r'(\d{1,2}/\d{1,2}/\d{4})\s+(.+)', titulo, re.DOTALL)
+        dia, limpio = (_dia_de_fecha(m.group(1)), m.group(2).strip()) if m else ('', titulo)
+        nodo = a
+        for _ in range(7):
+            if dia or nodo is None or nodo.name in ('body', 'html', '[document]'):
+                break
+            if any(h != href and h in enlaces for h in
+                   (_normalizar_url(x['href'], base_url) for x in nodo.find_all('a', href=True))):
+                break
+            t = nodo.find('time')
+            dia = ((_dia_en_texto(t.get('datetime')) or _dia_en_texto(t.get_text(' ', strip=True)))
+                   if t else '')
+            dia = dia or _dia_en_texto(
+                nodo.get_text(' ', strip=True).replace('\u200b', '').replace(titulo, ' '))
+            nodo = nodo.parent
+        if dia and dia <= hoy:  # un día futuro es de un acto, no de una noticia
+            out.append({'titular': limpio, 'enlace': href, 'fecha_pub': '', 'dia_pub': dia})
     return out
 
 
@@ -572,7 +625,7 @@ ETIQUETA_FUENTE = {
 
 def _probar_fuente(medio, f):
     """Ejecuta una fuente ('rss', url[, 'relay' | 'relay-es']),
-    ('scrape'[, url[, 'relay' | 'noverify']])…"""
+    ('scrape'[, url[, 'relay' | 'noverify' | 'fechadas']])…"""
     tipo, args = f[0], f[1:]
     relay = next((a for a in args[1:] if a in ('relay', 'relay-es')), None)
     if tipo == 'rss':
@@ -583,7 +636,8 @@ def _probar_fuente(medio, f):
         return _wp_api(medio)
     if tipo == 'scrape':
         return _scrape(medio, args[0] if args else None, relay,
-                       verify='noverify' not in args[1:])
+                       verify='noverify' not in args[1:],
+                       fechadas='fechadas' in args[1:])
     if tipo == 'gn':
         return _google_news(medio, args[0] if args else None)
     return None, f'tipo desconocido {tipo!r}'

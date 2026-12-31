@@ -23,13 +23,13 @@ def _to_iso_madrid(dt):
 
 
 _MESES = {
-    'jan': 'Jan', 'ene': 'Jan', 'gen': 'Jan',
+    'jan': 'Jan', 'ene': 'Jan', 'gen': 'Jan', 'xan': 'Jan',
     'feb': 'Feb', 'fev': 'Feb', 'fév': 'Feb',
     'mar': 'Mar',
     'apr': 'Apr', 'abr': 'Apr', 'avr': 'Apr',
     'may': 'May', 'mai': 'May', 'mag': 'May',
-    'jun': 'Jun', 'giu': 'Jun',
-    'jul': 'Jul', 'lug': 'Jul',
+    'jun': 'Jun', 'giu': 'Jun', 'xuñ': 'Jun',
+    'jul': 'Jul', 'lug': 'Jul', 'xul': 'Jul',
     'aug': 'Aug', 'ago': 'Aug', 'aoû': 'Aug',
     'sep': 'Sep', 'set': 'Sep',
     'oct': 'Oct', 'out': 'Oct', 'ott': 'Oct',
@@ -79,6 +79,21 @@ def _dia_de_fecha(raw):
         return datetime(y, mo, d).date().isoformat()
     except ValueError:
         return ''
+
+
+_DIA_EN_TEXTO_RE = re.compile(
+    r'(?<!\d)(?:20\d\d-\d\d-\d\d|\d{1,2}[/-]\d{1,2}[/-]20\d\d'
+    r'|\d{1,2}\s+(?:de\s+)?[^\W\d_]{3,}\.?,?\s+(?:de\s+)?20\d\d)(?!\d)', re.IGNORECASE)
+
+
+def _dia_en_texto(texto):
+    """'AAAA-MM-DD' de la primera fecha escrita dentro de un texto, o ''."""
+    texto = re.sub(r"\bd['’]\s*", 'de ', str(texto or ''))
+    for m in _DIA_EN_TEXTO_RE.finditer(texto):
+        dia = _dia_de_fecha(re.sub(r'\s+', ' ', m.group(0)))
+        if dia:
+            return dia
+    return ''
 
 
 def _fecha_y_dia(raw):
