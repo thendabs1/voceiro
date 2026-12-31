@@ -1,11 +1,12 @@
 /* Panel de estadísticas: estado, carga y barra. Lee los resúmenes públicos ya
    calculados, bajo demanda. Cuenta los titulares guardados en el archivo de cada
    día, no artículos únicos por publicación. Las pantallas están en
-   14-estadisticas-medios.js y 14-estadisticas-temas.js. */
+   14-estadisticas-medios.js, 14-estadisticas-temas.js y 14-estadisticas-agenda.js. */
 const ESTADISTICAS = {
   // sel: '' (el total), 'f:<familia>', 'g:<grupo>' o 'm:<dominio>'; selZona, la lista de la que se abrió.
-  // vista: 'temas' o 'medios'; tema: el id del abierto.
-  vista: 'temas', tema: '', scrollTemas: 0, atras: null,
+  // vista: 'temas', 'medios' o 'agenda'; tema: el id del abierto.
+  // cita: el deporte o la competición de «Agenda»; semana: su lunes ('', la de hoy).
+  vista: 'temas', cita: '', semana: '', tema: '', scrollTemas: 0, atras: null,
   abierto: false, fecha: '', ambito: '', sel: '', selZona: '', salto: null, consulta: '', destino: null,
   indice: null, dia: null, cargando: false, error: false, abiertos: new Set(), secuencia: 0,
   controller: null, cache: new Map(), cargadoEn: 0, origen: null, scroll: 0,
@@ -88,13 +89,14 @@ function estNombreSeleccion(){
 }
 // Hasta el cuarto día la cosecha puede reescribir sus titulares.
 const estProvisional = () => ESTADISTICAS.vista === 'temas' ? !!estTemasDia()?.provisional : ESTADISTICAS.indice?.dias.find(d => d.fecha === ESTADISTICAS.fecha)?.cerrado === false;
-// ‹ día ›, en la barra y en la hoja del móvil, que la tapa.
+// ‹ día ›, en la barra y en la hoja del móvil, que la tapa. En «Agenda», ‹ semana ›.
 function estPasos(id){
-  const { fecha, indice } = ESTADISTICAS, dias = indice ? estDias(indice) : [];
-  const paso = (lado, valor, clave, icono) => `<button type="button" id="${id}-${lado}" class="est-ico" data-est="fecha" data-valor="${valor || ''}"${valor ? '' : ' disabled'} aria-label="${escapeHtml(t(clave))}" title="${escapeHtml(t(clave))}">${ico(icono)}</button>`;
-  return `<div class="est-dia">${paso('anterior', dias.filter(f => f < fecha).at(-1), 'estDiaAnterior', 'chevron-left')}
-    <b aria-live="polite">${fecha ? escapeHtml(estFecha(fecha, true)) : '—'}</b>
-    ${paso('siguiente', dias.find(f => f > fecha), 'estDiaSiguiente', 'chevron-right')}${estProvisional() ? `<span class="est-revisable">${escapeHtml(t('estRevisable'))}</span>` : ''}</div>`;
+  const { fecha, indice, vista } = ESTADISTICAS, agenda = vista === 'agenda', actual = agenda ? estLunes() : fecha;
+  const dias = agenda ? estSemanas() : indice ? estDias(indice) : [];
+  const paso = (lado, valor, clave, icono) => `<button type="button" id="${id}-${lado}" class="est-ico" data-est="${agenda ? 'semana' : 'fecha'}" data-valor="${escapeHtml(valor || '')}"${valor ? '' : ' disabled'} aria-label="${escapeHtml(t(clave))}" title="${escapeHtml(t(clave))}">${ico(icono)}</button>`;
+  return `<div class="est-dia">${paso('anterior', dias.filter(f => f < actual).at(-1), agenda ? 'estSemanaAnterior' : 'estDiaAnterior', 'chevron-left')}
+    <b aria-live="polite">${!actual ? '—' : escapeHtml(agenda ? estLapso(actual) : estFecha(fecha, true))}</b>
+    ${paso('siguiente', dias.find(f => f > actual), agenda ? 'estSemanaSiguiente' : 'estDiaSiguiente', 'chevron-right')}${!agenda && estProvisional() ? `<span class="est-revisable">${escapeHtml(t('estRevisable'))}</span>` : ''}</div>`;
 }
 // Las pantallas, ‹ día › y cerrar; en «Medios», también la selección y buscar.
 function estBarra(){
@@ -103,9 +105,9 @@ function estBarra(){
   // Las familias con varios grupos («Regional») van delante de los suyos.
   const grupos = [...new Set(Object.values(catalogo).flatMap(m => m.g.includes(' · ') ? [m.g, m.g.split(' · ')[0]] : [m.g]))].sort((a, b) => a.localeCompare(b));
   const pantalla = (vista, clave) => `<button type="button" data-est="vista" data-valor="${vista}"${s.vista === vista ? ' aria-current="page"' : ''}>${escapeHtml(t(clave))}</button>`;
-  return `<nav class="est-vistas" aria-label="${escapeHtml(t('estTitulo'))}">${pantalla('temas', 'estTemas')}${pantalla('medios', 'estMedios')}</nav>
+  return `<nav class="est-vistas" aria-label="${escapeHtml(t('estTitulo'))}">${pantalla('temas', 'estTemas')}${pantalla('medios', 'estMedios')}${pantalla('agenda', 'calAgenda')}</nav>
     ${estPasos('est-dia')}
-    ${s.vista === 'temas' ? `<span class="est-nota">${escapeHtml(t('estTemasAmbito'))}</span>` : `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
+    ${s.vista === 'agenda' ? '' : s.vista === 'temas' ? `<span class="est-nota">${escapeHtml(t('estTemasAmbito'))}</span>` : `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
     ${PRESETS.lista.length ? `<optgroup label="${escapeHtml(t('estModos'))}">${PRESETS.lista.map(p => option('modo:' + p.id, p.nombre)).join('')}</optgroup>` : ''}
     ${grupos.length ? `<optgroup label="${escapeHtml(t('estGrupos'))}">${grupos.map(g => option('grupo:' + g, g)).join('')}</optgroup>` : ''}</select>
     <input type="search" id="est-buscar-medio" placeholder="${escapeHtml(t('estBuscarMedio'))}" aria-label="${escapeHtml(t('estBuscarMedio'))}" autocomplete="off">`}
@@ -165,29 +167,30 @@ function estPintar(){
   const parte = c => panel.querySelector(c), foco = panel.contains(document.activeElement) ? estClaveFoco(document.activeElement) : '';
   panel.setAttribute('aria-label', t('estTitulo'));
   // Al cambiar de día, un tema que ese día no está no queda elegido.
-  const temas = s.vista === 'temas';
+  const temas = s.vista === 'temas', agenda = s.vista === 'agenda';
   if (temas && estTemasDia()?.temas.every(x => x.id !== s.tema)) s.tema = '';
   estPedirFicheros(estFicherosQueTocan());
   panel.setAttribute('aria-busy', String(s.cargando || estFicherosQueTocan().some(n => EST_FICHEROS.get(n)?.controller)));
   estPoner(parte('.est-cabecera'), estBarra());
   const buscar = document.getElementById('est-buscar-medio');
   if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
-  const listo = s.indice && s.fecha;
+  const listo = !agenda && s.indice && s.fecha;   // «Agenda» no depende del índice
   if (listo && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
-  const enHoja = !!(listo && !temas && s.sel && estMovil()), enPagina = !!(listo && temas && estMovil() && estTemaAbierto());
-  const detalle = !listo ? '' : temas ? estDetalleTema() : estDetalle(enHoja ? '' : s.sel);
+  const enHoja = estMovil() && !!(agenda ? estCitaAbierta() : listo && !temas && s.sel), enPagina = !!(listo && temas && estMovil() && estTemaAbierto());
+  const detalle = agenda ? enHoja ? '' : estDetalleCita() : !listo ? '' : temas ? estDetalleTema() : estDetalle(enHoja ? '' : s.sel);
   // La hoja tapa el resto y no deja pulsarlo: abierta, el aviso va dentro.
-  const ficha = enHoja ? estDetalle(s.sel, true) : '', estado = estEstado(enHoja ? ficha : detalle);
+  const ficha = !enHoja ? '' : agenda ? estDetalleCita(true) : estDetalle(s.sel, true), estado = agenda ? '' : estEstado(enHoja ? ficha : detalle);
   estPoner(parte('.est-estado'), estado);
   parte('.est-cuerpo').classList.toggle('est-tema-abierto', enPagina);
   parte('.est-detalle').hidden = !detalle;
   estVigilarAtras(enPagina);
-  estPoner(parte('.est-lista'), listo ? temas ? estTemas() : estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
+  estPoner(parte('.est-lista'), agenda ? estCitas() : listo ? temas ? estTemas() : estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
   estPonerDetalle(parte('.est-detalle'), detalle);
   estPonerDetalle(hoja, ficha && estado ? `<p class="est-estado" role="status">${estado}</p>${ficha}` : ficha);
   if (enHoja && !hoja.open) hoja.showModal();
   else if (!enHoja && hoja.open) hoja.close();
-  estPoner(parte('.est-generado'), s.indice ? escapeHtml(t('estGenerado', { fecha: estGenerado(s.indice.generado) })) : '');
+  const { generado } = (agenda ? estCitasDatos() : s.indice) || {};
+  estPoner(parte('.est-generado'), generado ? escapeHtml(t('estGenerado', { fecha: estGenerado(generado) })) : '');
   renderTotalR2();
   // Repintar no debe expulsar el teclado al body.
   if (foco && (!panel.contains(document.activeElement) || document.activeElement.disabled)) estEnfocar(foco);
@@ -222,13 +225,15 @@ async function pedirEstadisticas(nombre, signal, { tope = 10000, validar = p => 
 const EST_FICHEROS = new Map(), EST_FICHEROS_MAX = 12;
 function estFicherosQueTocan(){
   const s = ESTADISTICAS;
+  if (s.vista === 'agenda') return [EST_CITAS];
   if (!s.indice || !s.fecha) return [];
   if (s.vista !== 'temas') return s.sel.startsWith('m:') ? [estFicheroMedio(s.sel.slice(2))] : [];
   return estTemaAbierto() ? [estFicheroTemas(), estFicheroTitulares()] : [estFicheroTemas()];
 }
 // Que sea el fichero pedido; si lo de dentro está mal, se ve al pintarlo.
 function validarFicheroEstadisticas(nombre, p){
-  const suyo = nombre.startsWith('palabras-medio-') ? p?.dominio && estFicheroMedio(p.dominio) === nombre
+  const suyo = nombre === EST_CITAS ? p?.version === 1 && p.semanas?.length && p.deportes && p.competiciones
+    : nombre.startsWith('palabras-medio-') ? p?.dominio && estFicheroMedio(p.dominio) === nombre
     : p?.temas && nombre.endsWith(`-${p.fecha}.json`);
   if (!suyo) throw new Error('formato');
   return p;
@@ -277,8 +282,8 @@ async function cargarEstadisticas(renovar = false){
   s.controller?.abort();
   const controller = s.controller = new AbortController();
   s.cargando = true; s.error = false; s.salto = null; pintarEstadisticas();
-  // «Temas» no usa el fichero del día: se pide al pasar a «Medios».
-  const conDia = s.vista !== 'temas';
+  // Solo «Medios» usa el fichero del día: se pide al pasar a ella.
+  const conDia = s.vista === 'medios';
   let indice, fecha;
   try {
     indice = renovar || !s.indice ? validarIndiceEstadisticas(await pedirEstadisticas('estadisticas.json', controller.signal)) : s.indice;
@@ -328,7 +333,7 @@ function abrirEstadisticas(destino = '', origen = null){
   const s = ESTADISTICAS;
   if (!s.abierto){ s.origen = origen || document.activeElement; s.scroll = window.scrollY; }
   s.vista = destino ? 'medios' : 'temas';
-  s.abierto = true; s.destino = destino; s.tema = ''; s.sel = ''; s.consulta = '';
+  s.abierto = true; s.destino = destino; s.tema = ''; s.sel = ''; s.consulta = ''; s.cita = ''; s.semana = '';
   const carga = cargarEstadisticas(Date.now() - s.cargadoEn > EST_CADUCA), secuencia = s.secuencia;
   carga.then(() => {
     if (!s.abierto || s.secuencia !== secuencia) return;
@@ -401,9 +406,9 @@ function estSeleccionar(clave, zona = ''){
 // Cerrar el detalle devuelve el foco a la fila que lo abrió: un medio sin leer
 // también está en el árbol. Si esa ya no está, a la otra, y a la vista.
 function estVolverTotal(){
-  const { sel, selZona } = ESTADISTICAS;
-  ESTADISTICAS.sel = ''; pintarEstadisticas();
-  const filas = [...document.querySelectorAll('.est-lista [data-est="sel"]')].filter(b => b.dataset.valor === sel);
+  const { sel, selZona, cita, vista } = ESTADISTICAS, agenda = vista === 'agenda';
+  ESTADISTICAS[agenda ? 'cita' : 'sel'] = ''; pintarEstadisticas();
+  const filas = [...document.querySelectorAll(`.est-lista [data-est="${agenda ? 'cita' : 'sel'}"]`)].filter(b => b.dataset.valor === (agenda ? cita : sel));
   (filas.find(b => b.dataset.zona === selZona) || filas[0] || document.getElementById('est-vista-titulo'))?.focus();
 }
 function wireEstadisticas(){
@@ -419,6 +424,9 @@ function wireEstadisticas(){
     if (accion === 'total') return estVolverTotal();
     if (accion === 'sel') return estSeleccionar(valor, b.dataset.zona);
     if (accion === 'fecha'){ s.fecha = valor; s.abiertos.delete('medios-tema'); if (s.vista === 'temas') estDetalleArriba(); return void cargarEstadisticas(); }
+    if (accion === 'semana'){ s.semana = valor; return pintarEstadisticas(); }
+    if (accion === 'cita') return estElegirCita(valor);
+    if (accion === 'ver-agenda') return estVerEnAgenda();
     if (accion === 'vista'){ s.vista = valor; s.tema = ''; void cargarEstadisticas(); return estDetalleArriba(); }
     if (accion === 'tema') return estAbrirTema(valor);
     if (accion === 'cerrar-tema') return estCerrarTema();
@@ -440,6 +448,7 @@ function wireEstadisticas(){
   p.addEventListener('mouseover', e => {
     const c = e.target.closest('.est-tira .est-c');
     if (!c || c.title) return;
+    if (c.dataset.valor){ c.title = estTextoCita(estCita(c.closest('button').dataset.valor), estSemanas().indexOf(c.dataset.valor)); return; }
     const i = estVentana()[0] + [...c.parentElement.children].indexOf(c);
     c.title = estTexto(estDatos(estDominiosDe(c.closest('[data-valor]').dataset.valor))[i], i);
   });

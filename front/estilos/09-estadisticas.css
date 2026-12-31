@@ -89,6 +89,26 @@
 .est-barras.est-mini{height:15px;gap:1px}
 .est-barras .est-hoy i{opacity:1}
 .est-barras.est-serie{height:48px;margin-bottom:12px}
+/* Agenda: cada casilla, una semana, de cero al máximo de su fila. Nunca solo
+   color: el cero lleva su 0 y la semana sin fechas es un hueco con puntos. */
+.estadisticas-panel .est-citas>.est-fila{grid-template-columns:minmax(0,1fr) minmax(0,330px) 3.2em 4.6em}
+.est-citas small{font-size:.86em;font-weight:400;color:var(--muted)}
+.est-citas .est-tira{height:17px}
+.est-citas .est-c{background:color-mix(in srgb,var(--save) var(--est-p),var(--est-norma));font-size:9px;line-height:17px;text-align:center;font-style:normal;color:var(--fg)}
+.est-citas .est-c.hueco{background:none;border-bottom:1px dotted var(--muted)}
+:is(.est-citas .est-v,.est-propias) sup{position:absolute;line-height:1}
+.est-citas .est-ejes>span{justify-content:flex-start}
+.est-ley.est-citas .est-c{line-height:12px}
+.est-citas .est-muestra{display:inline-grid;grid-template-columns:repeat(4,12px);gap:1px}
+.est-diasem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:.86em;font-variant-numeric:tabular-nums}
+.est-diasem span{display:grid;grid-template-rows:1.4em 44px 1.4em;align-items:end}
+.est-diasem b{font-weight:400}
+.est-diasem i{height:var(--est-valor);min-height:1px;margin:0 3px;background:var(--est-alta);border-radius:2px 2px 0 0}
+.est-diasem small{color:var(--muted)}
+.est-diasem :nth-child(n+6)>small{color:var(--fg);font-weight:600}
+.est-barras .est-vacia i{height:0;border-bottom:2px dotted var(--muted);background:none;border-radius:0}
+.est-diasem .est-vacia i{height:0;min-height:0;border-bottom:2px dotted var(--muted);background:none;border-radius:0}
+.estadisticas-panel .est-ver{border:1px solid var(--btn-border);padding:0 12px;margin-top:14px}
 /* Tablas del detalle: la primera columna, el nombre; las demás, cifras. */
 .est-tabla{width:100%;border-collapse:collapse;font-size:.93em;font-variant-numeric:tabular-nums}
 .est-tabla :is(th,td){padding:2px 0 2px 10px;font-weight:400;text-align:right;vertical-align:baseline}
@@ -144,7 +164,7 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .estadisticas-panel .est-cab{min-height:20px}
 }
 /* Con el dedo no se acierta un día en el eje: están ‹ › y la hoja. */
-@media(pointer:coarse){.est-ejes{pointer-events:none}}
+@media(pointer:coarse){.est-ejes,.est-citas .est-tira{pointer-events:none}}
 @media(max-width:760px){
   .estadisticas-panel{font-size:.82em}
   .est-cabecera{gap:6px 8px}
@@ -172,5 +192,11 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .est-fila .est-p{grid-column:3}
   .estadisticas-panel .est-fila{row-gap:0}
   .est-cab .est-n{white-space:normal}
+  .estadisticas-panel .est-citas>.est-fila{grid-template-columns:minmax(0,1fr) 128px 3.2em}
+  .est-citas .est-tira{height:24px}
+  .est-citas .est-c{line-height:24px}
+  /* La unidad y «hasta», debajo del nombre: al lado no caben. */
+  .est-citas small{display:block;line-height:1.2}
+  .est-citas .est-g small{padding-left:1.3em}
   .est-hoja .est-dia{margin:-6px 0 4px -10px}
 }

@@ -7,7 +7,7 @@ import { interpretarConsulta, paraPrensa } from '../../shared/busqueda/consulta.
 import { I18N } from '../../front/idiomas/index.js';
 import { compilarRegla } from '../../shared/busqueda/reglas.js';
 
-const codigo = ['14-estadisticas-medios.js', '14-estadisticas-noticias.js', '14-estadisticas-temas.js', '14-estadisticas.js'].map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
+const codigo = ['14-estadisticas-agenda.js', '14-estadisticas-medios.js', '14-estadisticas-noticias.js', '14-estadisticas-temas.js', '14-estadisticas.js'].map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
 const catalogo = {
   'a.es': { n: 'A', g: 'Nacional' }, 'b.es': { n: 'B', g: 'Nacional' },
   'c.gal': { n: 'C', g: 'Regional · Galicia' }, 'd.es': { n: 'D', g: 'Nacional' },
