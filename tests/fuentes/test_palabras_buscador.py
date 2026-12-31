@@ -82,6 +82,17 @@ class Buscador(unittest.TestCase):
                                             ['lugo', 'Lugo', 2]])
         self.assertEqual([busca(self.ind, 'vivienda')['p']['vivienda']['n'], busca(self.ind, 'lugo')['r']['lugo']], [4, 2])
 
+    def test_una_sugerencia_se_busca_como_la_escribiria_quien_busca(self):
+        """El nombre de la tabla no pasa a singular, y el artículo elidido no cuenta."""
+        nombres = P.cargar_nombres([{'id': 'jj', 'nombre': 'Juegos Olímpicos', 'tipo': 'concepto',
+                                     'formas': ['juegos olímpicos']}])
+        xs = [P.Titular('a.test', t, nombres=nombres) for t in (
+            'Vuelven los juegos olímpicos', 'Vuelve el juego', 'Otro juego', "Obras en l'Hospitalet")]
+        voc = P.Vocabulario([xs], nombres)
+        self.assertEqual(voc.clave('juegos'), 'juego')
+        g = B.general(B.Indice({'2026-12-29': xs}, MEDIOS, voc), [], ['Juegos Olímpicos', 'juegos', "L'Hospitalet"], None)
+        self.assertEqual([x[0] for x in g['sugerencias']], ['juegos olimpicos', 'juego', 'hospitalet'])
+
     def test_van_todos_los_medios_aunque_tengan_un_caso(self):
         medios = {f'm{i}.test': MEDIOS['a.test'] for i in range(60)}
         ind = indice({'2026-12-29': [tit(f'Percebe {i}', d) for i, d in enumerate(medios)]}, medios)
@@ -316,6 +327,17 @@ class Propias(unittest.TestCase):
         self.assertEqual({k: vale[k] for k in ('sidra', 'lugo', 'estados unidos')}, dict.fromkeys(('sidra', 'lugo', 'estados unidos'), 1))
         # El nombre del medio, un trozo de otro nombre, un solo texto cada día y tres textos.
         self.assertEqual({k: vale[k] for k in ('digital', 'uu', 'percebe', 'nieva')}, dict.fromkeys(('digital', 'uu', 'percebe', 'nieva'), 0))
+
+    def test_el_nombre_de_un_medio_tambien_en_singular_y_sin_articulo(self):
+        """«aviso» no es lo propio de «Diario de Avisos», ni «eco» de «L'Eco»."""
+        medios = {'avisos.test': {'n': 'Diario de Avisos', 'g': 'Nacional', 'l': 'es'},
+                  'eco.test': {'n': "L'Eco", 'g': 'Nacional', 'l': 'es'}}
+        dias = {'2026-12-29': [tit(f'Primer aviso {i} y otros avisos por el eco', d) for d in medios for i in range(4)]}
+        ind = indice(dias, medios)
+        self.assertEqual(ind.voc.clave('avisos'), 'aviso')
+        filas = B.juntar(ind.trozo(i)[1] for i in range(aj.TROZOS))[1]
+        vale = {d: {x[1]: x[5] for x in filas[d]} for d in medios}
+        self.assertEqual([(vale[d]['aviso'], vale[d]['eco']) for d in medios], [(0, 1), (1, 0)])
 
 
 class Lugares(unittest.TestCase):
