@@ -60,11 +60,11 @@ for (const fila of FILAS){
   for (const formas of fila) for (const f of formas) if (!INDICE.has(f)) INDICE.set(f, fila);
 }
 
-// { formas, idiomas } de una palabra ya plegada; null si no está en la tabla.
+// { formas } de una palabra ya plegada; null si no está en la tabla.
 export function variantesDe(palabra){
   const fila = INDICE.get(palabra)
     ?? FILAS.find(f => f.some(formas => formas.some(x => x.endsWith('*') && palabra.startsWith(x.slice(0, -1)))));
-  return fila ? { formas: [...new Set(fila.flat())], idiomas: [...IDIOMAS] } : null;
+  return fila ? { formas: [...new Set(fila.flat())] } : null;
 }
 
 // Claves del índice que casan con las formas (con * al final, por inicio).

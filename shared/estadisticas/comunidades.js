@@ -25,17 +25,17 @@ const PREFIJO = 'Regional · ';
 export const comunidadDe = ficha => ficha?.g?.startsWith(PREFIJO) ? ficha.g.slice(PREFIJO.length) : null;
 
 // Medios de cada comunidad con titulares en el periodo y si dan para comparar:
-// [{ comunidad, dominios, sinDatos, titulares, mayor: {dominio, peso}, estado }]
+// [{ comunidad, dominios, titulares, mayor: {dominio, peso}, estado }]
 // estado: 'ok', 'sin_datos', 'pocos' (titulares) o 'un_medio'.
 export function comunidades(recuentos, fichas){
   const grupos = new Map();
   for (const [dominio, ficha] of Object.entries(fichas)){
     const c = comunidadDe(ficha);
     if (!c) continue;
-    if (!grupos.has(c)) grupos.set(c, { dominios: [], sinDatos: [] });
-    grupos.get(c)[titularesDe(recuentos, dominio) == null ? 'sinDatos' : 'dominios'].push(dominio);
+    if (!grupos.has(c)) grupos.set(c, []);
+    if (titularesDe(recuentos, dominio) != null) grupos.get(c).push(dominio);
   }
-  return [...grupos].map(([comunidad, g]) => ({ comunidad, sinDatos: g.sinDatos, ...resumen(recuentos, g.dominios) }))
+  return [...grupos].map(([comunidad, dominios]) => ({ comunidad, ...resumen(recuentos, dominios) }))
     .sort((a, b) => a.comunidad.localeCompare(b.comunidad, 'es'));
 }
 
