@@ -18,7 +18,10 @@ function estFormato(Tipo, opciones){
   return EST_FORMATOS.get(clave);
 }
 const estNumero = n => Number.isFinite(n) ? estFormato(Intl.NumberFormat, { useGrouping: 'always' }).format(n) : '—';
-const estHoy = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
+// Con su signo; sin dato, nada.
+const estPorcentaje = n => Number.isFinite(n) ? estFormato(Intl.NumberFormat, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(n / 100).replace('-', '−') : '';
+const EST_HOY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' });
+const estHoy = () => EST_HOY.format(new Date());
 const estFechaValida = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
 const estFecha = (s, semana = false) => estFormato(Intl.DateTimeFormat, { ...(semana ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(s));
 const estSemana = s => estFormato(Intl.DateTimeFormat, { weekday: 'long', timeZone: 'UTC' }).format(new Date(s));
@@ -356,7 +359,7 @@ function wireEstadisticas(){
     const c = e.target.closest('.est-tira .est-c');
     if (!c || c.title) return;
     const i = estVentana()[0] + [...c.parentElement.children].indexOf(c);
-    c.title = estTexto(estDominiosDe(c.closest('[data-valor]').dataset.valor), i);
+    c.title = estTexto(estDatos(estDominiosDe(c.closest('[data-valor]').dataset.valor))[i], i);
   });
   p.addEventListener('change', e => {
     if (e.target.id !== 'est-ambito') return;

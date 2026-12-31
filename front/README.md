@@ -76,18 +76,25 @@ barra tiene ‹ día ›, la selección, el buscador de medios y cerrar. La sele
 es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
 o familia; sin elegirla, sigue al modo activo.
 
-Da hechos y no los interpreta: títulos, cifras y etiquetas, sin frases
-redactadas; notas, solo «sin leer», «provisional» y «sin datos». A la izquierda,
-el total del día junto al de una semana antes y la parrilla de 30 días (14 en
-móvil): la selección entera, los medios «Sin leer» (ninguna lectura buena ese
-día) y el árbol familia, grupo y medio. Cada casilla se llena según lo publicado
-frente al máximo de su fila. A la derecha, el detalle de lo elegido, que se
-desplaza por su cuenta (`.est-detalle`); en móvil, el de un medio se abre encima
-(`.est-hoja`, un `<dialog>` con sus flechas de día).
+Da cifras y rótulos, sin frases redactadas; notas, solo «sin leer»,
+«provisional», «sin comparación» y «sin datos». A la izquierda, el total del día
+junto al de una semana antes y la parrilla de 30 días (14 en móvil), con los
+titulares del día y su diferencia con lo habitual: la selección entera, los
+medios con mayor diferencia (delante, los que no se pudieron leer ese día) y el
+árbol familia, grupo y medio. A la derecha, el detalle de lo elegido, con una
+marca de lo habitual sobre cada barra, que se desplaza por su cuenta
+(`.est-detalle`); en móvil, el de un medio se abre encima (`.est-hoja`, un
+`<dialog>` con sus flechas de día).
 
-- Lo habitual es solo una cifra de referencia: la mediana de los otros mismos
-  días de la semana de la ventana, dos como mínimo, sin los que no se pudieron
-  leer.
+- Lo habitual es la mediana de los otros mismos días de la semana de la ventana
+  en que se pudo leer, dos como mínimo. La diferencia, los titulares frente a
+  eso, en %. Los festivos no se corrigen.
+- Un grupo compara los mismos medios en los dos lados: los leídos ese día que
+  tienen habitual. Lo habitual del grupo es la suma de lo habitual de cada uno,
+  y el detalle dice cuántos entran.
+- El color de cada casilla sale de esa diferencia; los tramos y la leyenda, de
+  `EST_TRAMOS`. De menos se queda abajo y de más, arriba: nunca solo color. Con
+  un habitual menor de 10 (`EST_MINIMO`) no hay diferencia, color ni puesto.
 - Leído y sin titulares es un cero; sin lecturas ni titulares, un hueco.
 - La parrilla y las barras salen del índice; horas, secciones y recogida, del
   fichero del día. Si no cuadran entre sí, son de revisiones distintas: se pide

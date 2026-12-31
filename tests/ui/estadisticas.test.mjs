@@ -24,7 +24,7 @@ function contexto(){
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
   c.movil = false; c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estHabitual, estSinLeerEn, estRango, estSuma, estSeleccionar, estVolverTotal }; pintarEstadisticas = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal }; pintarEstadisticas = () => {};', c);
   const s = c.api.s;
   s.abierto = true; s.fecha = '2026-10-23';
   return c;
@@ -195,30 +195,63 @@ test('lo habitual es la mediana de los otros mismos días de la semana, sin los 
   const { api } = ventana({ 'a.es': serieDe(i => finde(i) ? 20 : i === 29 ? 5 : 100), 'b.es': serieDe(i => ({ 1: 10, 8: 20, 15: 40, 22: 90 })[i] ?? 0),
     // Lo que se rescata de un día sin lecturas no dice lo que publica el medio.
     'c.es': serieDe(i => i === 8 ? 3 : 100, { ok: i => i === 8 ? 0 : 77 }), 'd.es': serieDe(i => i < 21 ? null : 100, { pasadas: i => i < 21 ? 0 : 77, ok: i => i < 21 ? 0 : 77 }) });
-  assert.equal(api.estHabitual(['a.es'], 27), 20); assert.equal(api.estHabitual(['a.es'], 29), 100);
-  assert.equal(api.estHabitual(['b.es'], 29), 30);
-  assert.equal(api.estHabitual(['c.es'], 29), 100);
-  assert.equal(api.estHabitual(['a.es', 'b.es'], 29), 130);
+  assert.equal(api.estDatos(['a.es'])[27].habitual, 20); assert.equal(api.estDatos(['a.es'])[29].habitual, 100);
+  assert.equal(api.estDatos(['b.es'])[29].habitual, 30);
+  assert.equal(api.estDatos(['c.es'])[29].habitual, 100);
+  assert.equal(api.estDatos(['a.es', 'b.es'])[29].habitual, 130);
   // Con un solo día comparable no hay referencia ni se pinta.
-  assert.equal(api.estHabitual(['d.es'], 29), null); assert.doesNotMatch(api.estDetalle('m:d.es'), /estHabitual/);
-  assert.match(api.estDetalle('m:a.es'), /<dt>estTitulares, mar, 29 dic<\/dt><dd>5<\/dd><\/div><div><dt>estHabitual\{&quot;dia&quot;:&quot;martes&quot;\}<\/dt><dd>100<\/dd>/);
+  assert.equal(api.estDatos(['d.es'])[29].habitual, null); assert.doesNotMatch(api.estDetalle('m:d.es'), /<dt>estHabitual|<dt>estDiferencia/);
+  assert.match(api.estDetalle('m:a.es'), /<dt>estTitulares, mar, 29 dic<\/dt><dd>5<\/dd><\/div><div><dt>estHabitual\{&quot;dia&quot;:&quot;martes&quot;\}<\/dt><dd>100<\/dd><\/div><div><dt>estDiferencia<\/dt><dd>−95\s%<\/dd>/);
+});
+
+test('un grupo compara los mismos medios en los dos lados: ni los no leídos ni los que no tienen habitual', () => {
+  const { api } = ventana({ 'a.es': serieDe(i => i === 29 ? 50 : 100), 'b.es': serieDe(i => i === 29 ? null : 300, { ok: i => i === 29 ? 0 : 77 }),
+    'nuevo.es': serieDe(i => i < 28 ? null : 40, { pasadas: i => i < 28 ? 0 : 77, ok: i => i < 28 ? 0 : 77 }) });
+  const ds = ['a.es', 'b.es', 'nuevo.es'];
+  assert.equal(api.estDatos(ds)[29].titulares, 90);
+  assert.deepEqual(copia(api.estDatos(ds)[29]), { titulares: 90, habitual: 100, diferencia: -50, comparados: 1, tono: 'muy-baja' });
+  assert.match(api.estDetalle(''), /estComparados<\/dt><dd>estNDe\{&quot;n&quot;:&quot;1&quot;,&quot;total&quot;:&quot;3&quot;\}/);
+  // El medio sin leer conserva lo habitual como referencia, sin diferencia.
+  assert.deepEqual(copia(api.estDatos(['b.es'])[29]), { titulares: null, habitual: 300, diferencia: null, comparados: 0, tono: 'sin-leer' });
+});
+
+test('el color sale de la diferencia, con los límites de la leyenda; con un habitual menor de 10 no hay color ni puesto', () => {
+  const casos = { 0: 'muy-baja', 50: 'muy-baja', 51: 'baja', 70: 'baja', 71: 'parecido', 149: 'parecido', 150: 'alta', 199: 'alta', 200: 'muy-alta' };
+  for (const [n, tono] of Object.entries(casos)){
+    const { api } = ventana({ 'a.es': serieDe(i => i === 29 ? Number(n) : 100) });
+    assert.equal(api.estDatos(['a.es'])[29].tono, tono, n);
+  }
+  const { api } = ventana({ 'a.es': serieDe(i => i === 29 ? 40 : 9), 'b.es': serieDe(i => i === 29 ? 5 : 10) });
+  assert.equal(api.estDatos(['a.es'])[29].tono, 'sin-comparar'); assert.equal(api.estDatos(['b.es'])[29].tono, 'muy-baja');
+  assert.deepEqual(copia(api.estMayorDiferencia(['a.es', 'b.es'], 29)), ['b.es']);
+  assert.match(api.estParrilla(), /<ul class="est-ley"><li>estDifHabitual<\/li><li><i class="est-c muy-baja" aria-hidden="true"><\/i>≤ −50\s%<\/li>.*−49\s% … −30\s%.*−29\s% … \+49\s%.*\+50\s% … \+99\s%.*≥ \+100\s%/);
+});
+
+test('la lista de arriba: los no leídos y, detrás, de mayor a menor diferencia, de más o de menos; diez y ver el resto', () => {
+  const caido = { ok: i => i === 29 ? 0 : 77 }, en29 = (n, h = 100) => serieDe(i => i === 29 ? n : h);
+  const c = ventana({ 'a.es': en29(80), 'b.es': en29(190), 'c.es': en29(0), 'd.es': serieDe(i => i === 29 ? null : 3, caido), 'e.es': serieDe(i => i === 29 ? null : 50, caido), 'f.es': en29(0, 200) });
+  assert.deepEqual(copia(c.api.estMayorDiferencia(c.api.estDominios(), 29)), ['e.es', 'd.es', 'f.es', 'c.es', 'b.es', 'a.es']);
+  assert.match(c.api.estFilas(), /<h3 class="est-sec">estMayorDiferencia<\/h3>/);
+  const muchos = ventana(Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`m${i}.es`, en29(i)])));
+  const lista = () => muchos.api.estFilas().match(/data-zona="diferencia"/g).length;
+  assert.equal(lista(), 10); assert.match(muchos.api.estFilas(), /data-est="mas" data-valor="diferencia" aria-expanded="false">estVerTodos/);
+  muchos.api.s.abiertos.add('diferencia'); assert.equal(lista(), 15);
 });
 
 test('«Sin leer» reúne los medios sin una lectura buena ese día, aunque suelan publicar poco o haya titulares rescatados', () => {
   const caido = { ok: i => i === 29 ? 0 : 77 };
   const c = ventana({ 'a.es': serieDe(i => i === 29 ? null : 3, caido), 'b.es': serieDe(i => i === 29 ? 4 : 100, caido), 'c.es': serieDe(i => i === 29 ? 0 : 100) });
   assert.deepEqual(copia(c.api.estSinLeerEn(['a.es', 'b.es', 'c.es'], 29)), ['b.es', 'a.es']);
-  assert.match(c.api.estFilas(), /estSinLeer · 2/);
-  assert.match(c.api.estFilas(), /data-valor="m:a\.es" data-zona="sin-leer"[\s\S]*?<span class="est-v">—<span class="sr-only"> estSinLeer</);
+  assert.match(c.api.estFilas(), /data-valor="m:a\.es" data-zona="diferencia"[\s\S]*?<span class="est-v">—<\/span>\s*<span class="est-p">estsinleer</);
   assert.match(c.api.estDetalle('m:a.es'), /<dd>estSinLeer<\/dd>/); assert.match(c.api.estDetalle('m:b.es'), /<dd>4<\/dd>[\s\S]*<dd>estSinLeer<\/dd>/);
   assert.match(c.api.estDetalle(''), /estMediosSinLeer<\/dt><dd>2</);
   c.api.s.fecha = TREINTA[28];
-  assert.doesNotMatch(c.api.estFilas(), /estSinLeer/);
+  assert.doesNotMatch(c.api.estFilas(), /estsinleer/);
 });
 
 test('un hueco no es un cero: leído sin titulares cuenta 0; sin lecturas, no cuenta', () => {
   const { api } = ventana({ 'a.es': serieDe(i => i === 29 ? null : 100), 'b.es': serieDe(() => null, { ok: () => 0, pasadas: () => 0 }) });
-  assert.equal(api.estSuma(['a.es'])[29], 0); assert.equal(api.estSuma(['b.es'])[29], null); assert.equal(api.estSuma(['a.es', 'b.es'])[29], 0);
+  assert.equal(api.estDatos(['a.es'])[29].titulares, 0); assert.equal(api.estDatos(['b.es'])[29].titulares, null); assert.equal(api.estDatos(['a.es', 'b.es'])[29].titulares, 0);
   assert.match(api.estDetalle('m:a.es'), /<dd>0<\/dd>/); assert.match(api.estDetalle('m:b.es'), /<dd>estSinDatos<\/dd>/);
   api.s.consulta = 'b.es'; assert.equal(api.estFilas().match(/est-c hueco/g).length, 30);
   api.s.consulta = 'a.es'; assert.doesNotMatch(api.estFilas(), /hueco|sin-leer"/);
@@ -236,10 +269,12 @@ test('el total del día va junto al de una semana antes, cada uno con lo que fal
   c.api.s.fecha = TREINTA[3]; assert.doesNotMatch(c.api.estParrilla(), /estSemanaAntes/);
 });
 
-test('cada casilla se llena según lo publicado frente al máximo de su fila', () => {
-  const c = ventana({ 'a.es': serieDe(i => i === 28 ? 200 : i === 27 ? 0 : 50) });
-  const altos = [...c.api.estFilas().split('est-n')[1].matchAll(/--est-valor:([\d.]+)%/g)].map(m => Number(m[1]));
-  assert.equal(altos.length, 30); assert.deepEqual(altos.slice(26), [25, 0, 100, 25]);
+test('las barras del detalle llevan la marca de lo habitual, y cada día se lee sin el color', () => {
+  const c = ventana({ 'a.es': serieDe(i => i === 29 ? 50 : 200) });
+  const barra = c.api.estDetalle('m:a.es').match(/<button[^>]*data-zona="barras"[\s\S]*?<\/button>/g)[29];
+  assert.match(barra, /class="muy-baja"/); assert.match(barra, /--est-valor:25%"><i><\/i><u style="bottom:100%"><\/u>/);
+  assert.match(barra, /aria-label="mar, 29 dic: 50 esttitulares · esthabitualcorto: 200 · −75\s%"/);
+  assert.match(c.api.estFilas(), /class="est-v">50<\/span>\s*<span class="est-p">−75\s%</);
 });
 
 test('los textos del panel son etiquetas, no frases', () => {
