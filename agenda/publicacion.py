@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 import re
 
-from . import atletismo_agrupacion, atletismo_bloque, atletismo_modalidades, clasificador, nucleo, presencia
+from . import atletismo_agrupacion, atletismo_bloque, atletismo_modalidades, clasificador, estadisticas, nucleo, presencia
 from .atletismo_coincidencias import misma_sede, sede_sin_publicar
 from .clasificacion import cargar_catalogo
 from .tiempos import instante
@@ -577,6 +577,8 @@ def main(argv=None):
               f'{remoto.cliente.leidas - leidas} filas leídas, {remoto.cliente.escritas - escritas} escritas')
     if args.publicar:
         subir(datos)
+        if args.lectura_sql:
+            estadisticas.publicar(preparada)
     print(f'[agenda] Lectura: {len(datos["eventos"])} eventos, {len(datos["clasificaciones"])} tablas')
 
 
