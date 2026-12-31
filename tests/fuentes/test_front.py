@@ -73,6 +73,17 @@ class PublicacionFrontend(unittest.TestCase):
             self.assertEqual(sin_version((public / 'idiomas' / fuente.name).read_text()),
                              fuente.read_text())
 
+    def test_los_workflows_guardan_todas_las_carpetas_del_front(self):
+        # El front anterior sale del repo: si falta un módulo, app.js no carga.
+        generar_html(raiz=self.raiz)
+        carpetas = {p.name for p in (self.raiz / 'public').iterdir() if p.is_dir()}
+        self.assertIn('estadisticas', carpetas)
+        for nombre in ('publicar-front.yml', 'actualizar.yml'):
+            texto = (RAIZ / '.github/workflows' / nombre).read_text()
+            guardadas = {ruta for orden in re.findall(r'git add ([^\n;]+)', texto)
+                         for ruta in re.findall(r'public/([\w-]+)(?=\s|$)', orden)}
+            self.assertEqual(carpetas - guardadas, set(), nombre)
+
     def test_congelar_front_conserva_html_estilos_y_modulos_anteriores(self):
         generar_html(raiz=self.raiz)
         public = self.raiz / 'public'
