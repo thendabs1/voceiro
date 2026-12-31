@@ -258,7 +258,8 @@ const estMediosValidos = medios => !!medios && typeof medios === 'object' && !Ar
 // Que sea el fichero pedido; si lo de dentro está mal, se ve al pintarlo.
 function validarFicheroEstadisticas(nombre, p){
   const suyo = nombre === EST_CITAS ? p?.version === 1 && p.semanas?.length && p.deportes && p.competiciones
-    : nombre.startsWith('palabras-medio-') ? p?.dominio && estFicheroMedio(p.dominio) === nombre
+    : nombre.startsWith('palabras-medio-') ? p?.dominio && estFicheroMedio(p.dominio) === nombre && [p.titulares, p.minimo].every(Number.isFinite) && [p.palabras, p.periodo].every(Array.isArray)
+      && (p.horas === null || p.horas?.length === 24)   // `null`, el medio no da la hora; sin el campo, no se sabe
     : nombre.startsWith('palabras-temas-') ? p?.temas && nombre.endsWith(`-${p.fecha}.json`)
     : nombre === EST_COMUNIDADES ? p?.comunidades && Array.isArray(p.periodo)
     : nombre === 'palabras.json' ? p?.trozos?.indice > 0 && p.trozos.titulares > 0 && p.minimos && estMediosValidos(p.medios) && [p.gramaticales, p.sugerencias, p.periodo].every(Array.isArray)

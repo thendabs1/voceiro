@@ -109,6 +109,12 @@ test('comparar: si a uno le falta el fichero, el título dice cuáles se han com
   assert.equal(titulo({}), 'Palabras que usa más, por mil titulares');
 });
 
+test('comparar: un fichero de medio a medias no se guarda; sin hora publicada, sí', () => {
+  const valida = mas => contexto('comparar').api.validarFicheroEstadisticas('palabras-medio-abc.es.json', { ...MEDIOS['abc.es'], ...mas });
+  assert.ok(valida({})); assert.ok(valida({ horas: null }));
+  for (const mal of [{ horas: undefined }, { horas: [1, 2] }, { titulares: undefined }, { minimo: null }, { palabras: null }, { periodo: null }]) assert.throws(() => valida(mal), /formato/);
+});
+
 test('comparar: un índice con un medio incompleto no se guarda: se ofrece reintentar', () => {
   const valida = medios => contexto('comparar').api.validarFicheroEstadisticas('palabras.json', { ...INDICE, medios });
   assert.ok(valida(INDICE.medios));
