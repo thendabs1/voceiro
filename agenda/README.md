@@ -339,6 +339,55 @@ esta API; su interfaz está activada en el código.
 `node scripts/medir-lectura-calendario.mjs publicacion.json` mide la proyección
 sin red.
 
+## Estadísticas de citas
+
+[estadisticas.py](estadisticas.py) cuenta las citas por semana de cada deporte y
+competición a partir de la lectura ya preparada (`lectura.preparar`), sin otra
+carga del núcleo. Sube a R2 dos JSON: `estadisticas-agenda.json`, para la pantalla,
+y `estadisticas-agenda-historia.json`, que es además lo que lee la pasada
+siguiente. **Pendiente de enganchar** en `publicacion.py`, después de `subir`.
+
+**Qué es una cita:** lo que pertenece a una competición de `competiciones.json`:
+un partido, una prueba de atletismo, un torneo de tenis, un gran premio o una
+etapa. Fuera: canceladas y aplazadas, actos de atletismo que no son competición,
+cursos y lo que lleva «deportes» sin competición. Los días, en hora de Madrid.
+
+| Campo de `estadisticas-agenda.json` | Qué es |
+| --- | --- |
+| `version`, `generado`, `hoy`, `zona` | `hoy` es el día de Madrid al generar. |
+| `historia_desde` | Primer día que se guardó historia. |
+| `semanas` | 28 lunes: seis semanas atrás, la actual y 21 por venir. Las listas de abajo van en este orden. |
+| `deportes.<id>` | `unidad` (`partidos`, `pruebas`, `torneos`, `carreras`), `competiciones` (sus claves) y los campos comunes. |
+| `competiciones.<id>` | `nombre`, `deporte`, `alta`, `fuentes` y los campos comunes. |
+| · `semanas` | Citas de cada semana. |
+| · `dias` | De cada semana, siete números de lunes a domingo. |
+| · `desde`, `hasta` | Primer y último día con calendario conocido. |
+| · `por_venir` | Citas de hoy en adelante, también más allá de las 28 semanas. |
+| · `alta` | Día en que la competición entró en las estadísticas. |
+| · `fuentes` | `{fuente: día en que empezó a aportar citas}`. |
+
+Cómo se lee:
+
+- **`null` no es cero.** `null`: no hay calendario publicado para esa semana.
+  `0`: lo hay y no tiene citas. En la semana de `hasta`, si no ha acabado, los días
+  posteriores son `null`: esa cifra puede crecer.
+- **El total de un deporte es lo conocido:** puede incluir competiciones que aún no
+  tienen fechas para esa semana. Se ve en el `null` de cada una.
+- **Las semanas no se suman** para sacar un mes, ni los días para sacar la semana:
+  una cita de varios días cuenta una vez en cada semana y en cada día que toca.
+- **Las competiciones no suman su deporte** en atletismo: una prueba de dos
+  federaciones cuenta en las dos y una sola vez en el total.
+- **Fuente nueva:** si `alta`, o el día de una de sus `fuentes`, es posterior a
+  `historia_desde`, el salto de la serie puede venir de ahí y no de que haya más deporte.
+
+**Historia:** `{version, desde, competiciones: {id: {alta, desde, fuentes, semanas}},
+deportes: {id: {semanas}}}`, con `semanas: {lunes: [citas, [siete días]]}` y solo
+semanas acabadas; la que falta es un hueco. Cada pasada rehace las que empiezan
+dentro de los últimos 45 días (la retención borra lo anterior) y no toca las demás.
+Una semana con citas no baja a cero, aunque la lectura ya no las traiga: al cambiar
+de proveedor solo se publican las del nuevo. Si la historia no se puede leer, no se
+escribe nada; un fallo avisa y no detiene la publicación de la Agenda.
+
 ## Operación
 
 Workflow **Calendario**: `recoger` (cultura), `deportes` (temporadas y
@@ -518,7 +567,7 @@ reproducir respuestas desde la red común; constructor cultural común (hoy cada
 
 ## Pruebas
 
-`tests/fuentes/test_agenda.py`, `test_calendario_*.py`,
+`tests/fuentes/test_agenda.py`, `test_agenda_estadisticas.py`, `test_calendario_*.py`,
 `test_adaptadores_deportivos.py`, `test_deportes_actualizaciones.py`,
 `test_control_temporadas.py`, `test_temporadas.py`, `test_fuentes_oficiales.py`
 y `tests/workers/calendario.test.mjs`. Todas las peticiones son simuladas; las
