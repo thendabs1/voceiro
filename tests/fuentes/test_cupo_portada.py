@@ -38,7 +38,7 @@ class CupoPortada(unittest.TestCase):
                         self.assertEqual(urls, [f'/noticias/{i}' for i in range(len(urls))])
 
     def test_un_titular_compartido_gasta_un_solo_hueco(self):
-        ahora = datetime.now(config.TZ_MADRID).replace(microsecond=0)
+        ahora = datetime(2026, 12, 31, 12, tzinfo=config.TZ_MADRID)
         medios = {m['d']: m for m in todos_los_medios()}
         dominios = ['farodevigo.es', 'levante-emv.com', 'informacion.es']
 

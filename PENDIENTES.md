@@ -54,6 +54,10 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   pasadas a la 01, 02, 04 y 05 de Madrid, pero aquí no consta su configuración.
 - Selección por territorio (directa, contenida, superior) como operador del
   parser compartido: solo cuando se pida buscar «todo lo de Andalucía».
+- Filtro por medio y modos: solo miran el medio principal de una tarjeta, no los
+  que comparten el titular (`_pasaVista`, `_mergearItemsEnNoticias`). El 31/12/2026
+  ocultaba en torno al 1,5 % de las noticias. Aparcado: hacerlo si se echan en
+  falta o al tocar esa parte.
 - Portadas configurables o bajo demanda: aparcado. La opción recomendada es
   ampliar el ensamblado en cliente de `front/app/10-capas.js` (límite de 12
   dominios en filtros explícitos sin grupo, selección guardada como lista de
