@@ -51,12 +51,13 @@ class Extraccion(unittest.TestCase):
             return fuentes._probar_fuente(medio, fuente)[0][0]['fecha_pub']
 
     def test_la_zona_del_catalogo_manda_sobre_la_que_declara_el_feed(self):
-        # Casos reales: (hora del feed, zona del medio, hora de Madrid).
+        # (hora del feed, zona del medio, hora de Madrid que da el artículo).
         for escrita, zona, esperada in (
             ('Tue, 29 Dec 2026 13:51:32 +0100', 'Atlantic/Canary', '2026-12-29T14:51:32+01:00'),
             ('Tue, 29 Dec 2026 09:42:24 +0100', 'UTC', '2026-12-29T10:42:24+01:00'),
             ('Fri, 23 Oct 2026 09:42:24 +0200', 'UTC', '2026-10-23T11:42:24+02:00'),
-            ('2026-12-31T06:21:00Z', 'Etc/GMT-2', '2026-12-31T05:21:00+01:00'),
+            ('2026-12-31T06:21:00Z', 'Atlantic/Azores', '2026-12-31T08:21:00+01:00'),
+            ('2026-10-23T06:21:00Z', 'Atlantic/Azores', '2026-10-23T08:21:00+02:00'),
             ('Wed, 30 Dec 2026 18:40:00 +0200', 'Europe/Madrid', '2026-12-30T18:40:00+01:00'),
             ('Wed, 30 Dec 2026 12:28:24 CET', 'Europe/Madrid', '2026-12-30T12:28:24+01:00'),
             ('2026-12-30 13:25:00', 'Europe/Madrid', '2026-12-30T13:25:00+01:00'),

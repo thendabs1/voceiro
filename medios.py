@@ -192,8 +192,8 @@ MEDIA_CATALOG = [
         { 'd':'culturainquieta.com','n':'Cultura Inquieta','type':'revista','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural'],
           'fuentes':[('rss', 'https://www.culturainquieta.com/feed/'), ('scrape',)] },
         { 'd':'elsaltodiario.com','n':'El Salto','type':'digital','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','progresista'],
-          # El feed resta siempre dos horas, también en invierno: «Etc/GMT-2» es +02:00 fijo.
-          'zonas':{'rss': 'Etc/GMT-2'},
+          # El feed resta dos horas a la de Madrid todo el año, y solo en verano acierta: es la hora de Azores.
+          'zonas':{'rss': 'Atlantic/Azores'},
           'fuentes':[('rss', 'https://www.elsaltodiario.com/general/feed'), ('scrape',), ('gn',)] },
         { 'd':'ethic.es','n':'Ethic','type':'revista','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural','sociedad'],
           'fuentes':[('rss', 'https://www.ethic.es/rss/', 'relay'), ('gn',)] },
