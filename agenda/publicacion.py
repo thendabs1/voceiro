@@ -9,12 +9,14 @@ import argparse
 from copy import deepcopy
 from datetime import datetime, timezone
 from functools import lru_cache
+from itertools import combinations
 import json
 import os
 from pathlib import Path
 import re
 
 from . import atletismo_bloque, atletismo_modalidades, clasificador, nucleo, presencia
+from .atletismo_coincidencias import misma_sede, sede_sin_publicar
 from .clasificacion import cargar_catalogo
 from .tiempos import instante
 from shared.territorios import cargar as cargar_territorios
@@ -160,8 +162,22 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
         if ((atletismo and politica not in n['politicas'])
                 or s is None and bloque in ('identificadores', 'agenda', 'atletismo', 'ronda_torneo')):
             e = entidades[k]
-            s = nucleo.seleccionar(n, nucleo.objetivo(e['tipo'], e['id']), bloque, activas,
-                [i for i in n['entidades'][k]['evidencias'] if i in activas and i in observaciones])
+            candidatas = [i for i in n['entidades'][k]['evidencias'] if i in activas and i in observaciones]
+            if atletismo and bloque == 'lugar':
+                # «A Designar» no contradice a la fuente que ya publica la sede.
+                con_sede = [i for i in candidatas if not sede_sin_publicar(observaciones[i]['bloques'])]
+                candidatas = con_sede or candidatas
+            s = nucleo.seleccionar(n, nucleo.objetivo(e['tipo'], e['id']), bloque, activas, candidatas)
+            if (atletismo and bloque == 'lugar' and con_sede and s['conflicto']
+                    and s['valor'] and sede_sin_publicar({'lugar': s['valor']})):
+                # La elegida era «A Designar». Si las publicadas son la misma, escrita de otra
+                # forma, vale la primera, con su conflicto; si se contradicen, no se elige.
+                if not all(misma_sede(observaciones[a]['bloques'], observaciones[b]['bloques'])
+                           for a, b in combinations(con_sede, 2)):
+                    return {'valor': None, 'conflicto': True}
+                primera = min(con_sede, key=lambda i: (instante(observaciones[i]['observado']), i))
+                s = {**s, 'valor': observaciones[primera]['bloques']['lugar'],
+                     'referencia': observaciones[primera]['referencia'], 'observacion': primera}
         if s is None:
             return None
         # Tampoco publicar un valor anterior que proceda de una fuente excluida.
