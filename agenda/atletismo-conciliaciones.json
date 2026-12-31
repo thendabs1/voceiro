@@ -728,15 +728,19 @@
       "id": "universiada-invierno-cross-2027",
       "referencias": {
         "rfea": "69214",
-        "fga": "129087"
+        "fga": "129087",
+        "fca": "86662"
       },
       "conservar": "rfea",
       "revision": {
         "fecha": "2026-12-31",
-        "criterio": "Misma Universiada de invierno de campo a través, Changchun (China), 17-18/01/2027. FGA la titula «Univesiada de Inverno» y la declara reflejo de una autoridad internacional. Se conserva RFEA, que publica la preselección española.",
+        "criterio": "Misma Universiada de invierno de campo a través, Changchun (China), 17-18/01/2027. FGA la titula «Univesiada de Inverno» y la declara reflejo de una autoridad internacional; FCA, «Campionat del Món Universitari de Cros (FISU)», organizada por la FISU. La circular 153/2026 de RFEA la describe como el campeonato de la FISU en esa sede y fechas; el Mundial Universitario de campo a través de la FISU es otra cita (Cassino, 14-15/03/2026). Se conserva RFEA, que publica la preselección española.",
         "evidencias": [
           "https://atletismorfea.es/calendario/campeonato/universiada-de-invierno-campo-traves",
-          "https://atletismo.gal/competicions/univesiada-de-inverno-campo-a-traves-2027/"
+          "https://atletismo.gal/competicions/univesiada-de-inverno-campo-a-traves-2027/",
+          "https://fcatletisme.cat/event/campionat-del-mon-universitari-de-cros-fisu-2/",
+          "https://atletismorfea.es/sites/default/files/2026-08/153-2026%20Criterios%20espec%C3%ADficos%20de%20preselecci%C3%B3n%20para%20la%20Universiada%20de%20Invierno%202027%20-%20Campo%20a%20trav%C3%A9s%20-%20Changchun%20%28China%29.pdf",
+          "https://crosscountry2026.fisu.net/2026/01/15/cus-cassino-delegation-in-lausanne-to-organize-the-world-university-championships-scheduled-for-14-15-march/"
         ]
       }
     }
