@@ -14,6 +14,7 @@ from medios import HEADERS, fuentes_de, google_news_url
 import feedparser
 
 from . import config
+from .descartes import es_descarte
 from .fechas import (
     _dia_de_fecha,
     _dia_de_url,
@@ -707,6 +708,8 @@ def obtener_titulares(medio):
     ahora = datetime.now(config.TZ_MADRID).isoformat(timespec='seconds')
     noticias = []
     for it in items:
+        if es_descarte(medio['d'], it['enlace']):
+            continue
         noticias.append({
             'medio':          medio['n'],
             'dominio':        medio['d'],

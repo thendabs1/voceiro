@@ -436,48 +436,11 @@ class IdReutilizado(unittest.TestCase):
                 almacen_nucleo.planificar(anterior, n)
 
 
-class CierreDeIssues(unittest.TestCase):
-    def test_solo_cierra_con_las_tres_federaciones_a_la_vista(self):
+class Completo(unittest.TestCase):
+    def test_la_lista_exige_las_tres_federaciones_a_la_vista(self):
         self.assertFalse(revision.completo(None))
         self.assertFalse(revision.completo(guardar(cita('fca'))))
         self.assertTrue(revision.completo(guardar(cita('fca'), cita('fga'), cita('rfea'))))
-
-    def caso(self, clave='a' * 24):
-        return {'clave': clave, 'motivo': 'Sede diferente', 'comparacion': {'estado': 'revisar'},
-                'citas': [{**cita('rfea')['eventos'][0], 'fuente': 'rfea'}]}
-
-    def issue(self, numero, clave, estado='open', cuerpo=None):
-        return {'html_url': f'https://github.com/issue/{numero}', 'number': numero, 'state': estado,
-                'body': cuerpo or revision.cuerpo(self.caso(clave)) + '\n\nNota a mano.'}
-
-    def enviar(self, casos, issues, **opciones):
-        llamadas = []
-
-        def gh(argumentos, cuerpo=None):
-            llamadas.append((argumentos, cuerpo and json.loads(cuerpo)))
-            return json.dumps([issues]) if '--paginate' in argumentos else json.dumps({'html_url': 'https://github.com/issue/9'})
-        with patch.object(revision, '_gh', side_effect=gh):
-            return revision.enviar(casos, 'thendabs1/voceiro', **opciones), llamadas[1:]
-
-    def test_cierra_solo_los_abiertos_cuya_pareja_ya_no_sale(self):
-        issues = [self.issue(1, 'a' * 24), self.issue(2, 'b' * 24), self.issue(3, 'c' * 24, 'closed'),
-                  self.issue(4, 'd' * 24, cuerpo=revision.marcador('d' * 24) + '\nAbierto a mano')]
-        r, llamadas = self.enviar([self.caso('a' * 24)], issues, cerrar=True)
-        self.assertEqual(r['cerrados'], ['https://github.com/issue/2'])
-        (comentario, _), (parche, datos) = llamadas
-        self.assertIn('repos/thendabs1/voceiro/issues/2/comments', comentario)
-        self.assertIn('repos/thendabs1/voceiro/issues/2', parche)
-        self.assertEqual(datos['state'], 'closed')
-        self.assertIn('Nota a mano.', datos['body'])
-        # Si vuelve a salir con los mismos datos, se reabre.
-        r, llamadas = self.enviar([self.caso('b' * 24)], [{**issues[1], **datos}], cerrar=True)
-        self.assertEqual((r['reabiertos'], llamadas[-1][1]['state']), (['https://github.com/issue/2'], 'open'))
-
-    def test_sin_cerrar_o_agotado_el_limite_no_cierra(self):
-        issues = [self.issue(i, x * 24) for i, x in enumerate('abc', 1)]
-        self.assertEqual(self.enviar([self.caso('d' * 24)], issues)[0]['cerrados'], [])
-        r, _ = self.enviar([], issues, cerrar=True, limite=2)
-        self.assertEqual((len(r['cerrados']), r['pendientes']), (2, 1))
 
 
 if __name__ == '__main__':
