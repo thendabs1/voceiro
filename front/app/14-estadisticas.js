@@ -203,7 +203,7 @@ function pintarEstadisticas(){
   if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
   const linea = parte('.est-linea')?.scrollTop || 0;
   estPoner(parte('.est-contenido'), pantalla ? pantalla.lista : listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
-  estLineaALaVista(parte('.est-linea'), linea);
+  estLineaALaVista(parte('.est-linea'), linea, foco);
   estPonerDetalle(parte('.est-detalle'), detalle);
   estPonerDetalle(hoja, ficha && estado ? `<p class="est-estado" role="status">${estado}</p>${ficha}` : ficha);
   if (enHoja && !hoja.open) hoja.showModal();

@@ -953,6 +953,10 @@ test('con muchas coincidencias, la línea sigue donde estaba y la elegida queda 
   const queda = (elegida, antes) => { const l = linea(elegida); estLineaALaVista(l, antes); return l.scrollTop; };
   assert.equal(queda(null, 40), 40); assert.equal(queda(52, 40), 40); assert.equal(queda(156, 0), 82); assert.equal(queda(0, 60), 0);
   estLineaALaVista(null, 0);
+  // Con el foco en otra fila, manda la del foco; si no está en la línea, la elegida.
+  const fila = (k, y) => ({ dataset: { est: 'palabra', valor: k }, offsetTop: y + 10, offsetHeight: 26 }), con = { ...linea(0, 0), querySelectorAll: () => [fila('cuba', 0), fila('trump', 156)] };
+  estLineaALaVista(con, 82, 'palabra|trump|'); assert.equal(con.scrollTop, 82);
+  estLineaALaVista(con, 82, 'est-buscar-palabra'); assert.equal(con.scrollTop, 0);
 });
 
 test('sin publicar, con fallo o con un índice estropeado, «Palabras» lo dice', () => {

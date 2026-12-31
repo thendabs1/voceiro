@@ -89,11 +89,11 @@ function estListaPalabras(){
     ${franja((movil ? '' : aviso) + palabras + estado)}`;
 }
 // Con muchas coincidencias, la línea se desplaza. Al rehacerla sigue donde estaba, con
-// la elegida a la vista.
-function estLineaALaVista(linea, antes){
+// la del foco a la vista o, si no está en ella, la elegida.
+function estLineaALaVista(linea, antes, foco = ''){
   if (!linea) return;
   linea.scrollTop = antes;
-  const elegida = linea.querySelector('[aria-current]');
+  const elegida = foco && [...linea.querySelectorAll('.est-sug')].find(e => estClaveFoco(e) === foco) || linea.querySelector('[aria-current]');
   if (!elegida) return;
   const arriba = elegida.offsetTop - linea.offsetTop, abajo = arriba + elegida.offsetHeight - linea.clientHeight;
   if (linea.scrollTop > arriba) linea.scrollTop = arriba; else if (linea.scrollTop < abajo) linea.scrollTop = abajo;
