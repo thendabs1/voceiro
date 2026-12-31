@@ -430,14 +430,59 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
   máster) quedan como conflicto visible, sin elegir fuente.
 - Nivel II enlaza con una cita guardada mediante `decision: equivalencia` y
   una conciliación con su ID editorial (Ourense y Ordes, 12/12).
+- `atletismo_agrupacion` calcula, al publicar, qué fichas con identidad propia son la
+  misma cita: equivalencias y conciliaciones del registro y, después, `uniones` con los
+  descartes de `automaticas` por identidad (dos ID de una fuente, dos que ya reunieron
+  otra); una separación manda siempre, también por otro ID de una cita renumerada. **Apagado**: se activa con `--agrupar-atletismo` en
+  `agenda.publicacion`. No escribe en el núcleo: quitar una decisión separa el grupo en
+  la publicación siguiente. La cita sale como una identidad compartida, con una variante
+  por federación, y cuenta una vez.
+  - ID: la ficha que el registro manda `conservar`; si no, la identidad que ya absorbió
+    otra en la base, la que reúne más federaciones, y después RFEA, FGA y FCA. No depende de quién llegó antes. Una ficha
+    retirada no lo da. El nombre y, si discrepan, las fechas son los de esa ficha. La
+    sede también, salvo que no la tenga: entonces, la primera publicada si todas coinciden.
+  - Los demás IDs (`alias`) responden al detalle con la cita agrupada: tienen fila en la
+    lectura SQL, sin tramos, chips ni facetas, así que ninguna lista la ve.
+  - No se aplica, y la pasada lo dice, una decisión contradicha por una separación o que
+    arrastraría una ficha que no cita. Sí basta con las fichas que ya hayan llegado.
+  - WA cuenta para decidir, pero ni se publica ni responde por su ID mientras no se pida en
+    `--fuentes`, como sin agrupar.
+  - Resultados, preferencias y sesiones que lleguen después no parten la cita. Límites:
+    si dos federaciones publican el mismo programa, cada sesión sale dos veces (igual que
+    en una identidad compartida); y dos resultados estructurados distintos quedan en
+    conflicto, sin mostrarse si ninguno es de la ficha que da el ID (hoy no hay ninguno).
 - `atletismo_revision --issues` corre al final del workflow cuando hubo escrituras
-  en Turso o venció el reloj de publicación (siempre en ejecución manual): un issue
-  por par estable de IDs (marcador oculto, abiertos y cerrados), cinco
-  escrituras como máximo por pasada. Cerrar un issue no fusiona datos; una
-  huella de lo que usa el comparador (incluidas modalidades y enlaces, sin su versión) comenta
-  los datos nuevos y lo reabre si cambian; el cuerpo conserva lo escrito a mano.
-  Los abiertos cuya pareja ya no sale se comentan y se cierran, dentro del mismo
-  límite; si vuelve a salir, se reabren. Los que no llevan huella no se tocan.
+  en Turso o venció el reloj de publicación (siempre en ejecución manual) y mantiene
+  **un solo issue** con la lista de casos. Un caso es una competición con todas sus
+  fichas, no una pareja. Apartados: grupos propuestos, con el bloque que hay que pegar en
+  `atletismo-conciliaciones.json`; conflictos de citas ya unidas; problemas dentro de una
+  fuente; y WA, plegada. Lo registrado no sale, aunque la base aún no lo haya aplicado.
+  - Los grupos salen del comparador y de `atletismo_propuestas`, que solo propone: un
+    único Campeonato de España propio de RFEA en unas fechas exactas, uno de FCA y uno de
+    FGA, los dos reflejo de RFEA, de la misma modalidad conocida y sin contradicciones; o
+    una ficha que enlaza a la de otra federación (también por el «Sitio oficial» de RFEA)
+    con las mismas fechas. No une sola porque depende de que la recogida esté completa:
+    sin una de las dos copas de Ourense, y sin su separación, propondría un grupo falso.
+  - No se ofrece bloque para pegar si una fuente aporta dos fichas, si dos no se parecen
+    entre sí, si sus alcances acreditados dicen que una es parte de otra o que no abarcan lo
+    mismo, o si `atletismo_conciliacion` lo rechazaría. Se dice por qué.
+  - Cada caso tiene una casilla para ocultar el aviso mientras no cambie la huella de sus
+    parejas (lo que usa el comparador, sin su versión). No registra que sean citas
+    distintas: si sus datos llegan a coincidir del todo, se unen solas. Se oculta por parejas:
+    una ficha nueva parecida vuelve a sacar el caso. Haber cerrado a mano, con los mismos
+    datos, un issue por pareja de los de antes cuenta igual.
+  - Sin cambios no escribe. Al cambiar reescribe el texto entero y solo conserva las
+    casillas: las notas van en comentarios. GitHub no permite escribir solo si nadie ha
+    editado: se relee justo antes, y una casilla marcada o desmarcada en esos pocos segundos
+    vuelve a como estaba. Lo que no cabe con detalle sale en una línea; si ni así cabe, el paso
+    falla sin escribir nada.
+  - Los casos nuevos se avisan en un comentario, antes de escribir la lista: si algo falla
+    a medias, el aviso se repite en vez de perderse. Se cierra al quedarse vacía y se reabre con
+    un caso nuevo. Sin las tres federaciones en el núcleo no toca nada.
+  - Solo se reconoce la lista que abrió la pasada (`github-actions[bot]`): no la crees a mano
+    con `--issues` desde otra cuenta, porque nacería otra.
+  - Los issues por pareja que sigan abiertos no los toca la pasada: se cierran a mano.
+    Cerrar uno oculta también su pareja en la lista, así que antes se mira si sigue en ella.
 
 ## Recogida
 

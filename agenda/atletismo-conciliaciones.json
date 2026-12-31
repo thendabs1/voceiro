@@ -707,6 +707,65 @@
       }
     },
     {
+      "id": "espana-lanzamientos-largos-master-2027",
+      "referencias": {
+        "rfea": "69232",
+        "fga": "128934",
+        "fca": "89520"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-31",
+        "criterio": "Mismo Campeonato de España de Lanzamientos Largos de invierno Master, 20-21/02/2027. Las normas de RFEA para 2027 lo organizan esos dos días en lugar a designar, para categorías desde M35 y F35. FGA y FCA lo publican en las mismas fechas, con RFEA como organizadora, y tampoco dan sede (FCA: «a designar»). Las tres lo titulan máster. El de categorías absoluta a sub-16 es otra cita (26-28/02, Barcelona). Se conserva RFEA, que lo organiza.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-lanzamientos-largos-de-invierno-master-0",
+          "https://atletismorfea.es/admin/ajax/rfea/documentos/rfea_norma/65/descarga",
+          "https://atletismorfea.es/calendario/pruebas/excel/a0bQs00000OE7tSIAT",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-lanzamentos-longos-de-inverno-master-2027/",
+          "https://fcatletisme.cat/event/campionat-despanya-de-llancaments-llargs-master-2/"
+        ]
+      }
+    },
+    {
+      "id": "espana-lanzamientos-largos-2027",
+      "referencias": {
+        "rfea": "69233",
+        "fga": "128937",
+        "fca": "89517"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-31",
+        "criterio": "Mismo Campeonato de España de Lanzamientos Largos de invierno, 26-28/02/2027. Las normas de RFEA para 2027 lo sitúan en el Estadio Joan Serrahima de Barcelona, con la Federación Catalana y la A. A. Catalunya, y disputan disco, martillo y jabalina en las categorías absoluta, sub-23, sub-20, sub-18 y sub-16: las cinco que FCA pone en su título, con la misma sede y los mismos organizadores. El Excel de pruebas de RFEA no nombra las edades, pero trae cinco pruebas por especialidad y sexo. FGA lo publica en las mismas fechas, con RFEA como organizadora y sin sede. Se conserva RFEA, que lo organiza.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-lanzamientos-largos-de-invierno-4",
+          "https://atletismorfea.es/admin/ajax/rfea/documentos/rfea_norma/73/descarga",
+          "https://atletismorfea.es/calendario/pruebas/excel/a0bQs00000ODxFsIAL",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-lanzamentos-longos-de-inverno-2027/",
+          "https://fcatletisme.cat/event/campionat-despanya-de-llancaments-llargs-sub16-18-20-23-i-absolut/"
+        ]
+      }
+    },
+    {
+      "id": "espana-ruta-2027",
+      "referencias": {
+        "rfea": "69234",
+        "fga": "128939",
+        "fca": "91095"
+      },
+      "conservar": "rfea",
+      "revision": {
+        "fecha": "2026-12-31",
+        "criterio": "Mismo Campeonato de España de Ruta, A Coruña, 27-28/02/2027. Las normas de RFEA para 2027 (art. 1) lo forman con la milla (27/02), los 5 km (28/02) y la media maratón absoluta y máster (28/02), en colaboración con la Federación Gallega. FCA y FGA nombran en su título esas mismas tres distancias, y las tres fichas dan las mismas fechas y la misma sede. El Medio Maratón Coruña 21 (28/02) tiene ficha propia en RFEA y FGA y sigue siendo otra cita. Se conserva RFEA, que lo organiza.",
+        "evidencias": [
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-ruta",
+          "https://atletismorfea.es/admin/ajax/rfea/documentos/rfea_norma/71/descarga",
+          "https://atletismo.gal/competicions/campionato-de-espana-de-milla-5-km-medio-maraton-2027/",
+          "https://fcatletisme.cat/event/campionat-despanya-en-ruta-mitja-marato-absolut-i-master-5-km-i-milla-absolut-3/"
+        ]
+      }
+    },
+    {
       "id": "medio-maraton-coruna21-2027",
       "referencias": {
         "fga": "128767",
@@ -728,15 +787,19 @@
       "id": "universiada-invierno-cross-2027",
       "referencias": {
         "rfea": "69214",
-        "fga": "129087"
+        "fga": "129087",
+        "fca": "86662"
       },
       "conservar": "rfea",
       "revision": {
         "fecha": "2026-12-31",
-        "criterio": "Misma Universiada de invierno de campo a través, Changchun (China), 17-18/01/2027. FGA la titula «Univesiada de Inverno» y la declara reflejo de una autoridad internacional. Se conserva RFEA, que publica la preselección española.",
+        "criterio": "Misma Universiada de invierno de campo a través, Changchun (China), 17-18/01/2027. FGA la titula «Univesiada de Inverno» y la declara reflejo de una autoridad internacional; FCA, «Campionat del Món Universitari de Cros (FISU)», organizada por la FISU. La circular 153/2026 de RFEA la describe como el campeonato de la FISU en esa sede y fechas; el Mundial Universitario de campo a través de la FISU es otra cita (Cassino, 14-15/03/2026). Se conserva RFEA, que publica la preselección española.",
         "evidencias": [
           "https://atletismorfea.es/calendario/campeonato/universiada-de-invierno-campo-traves",
-          "https://atletismo.gal/competicions/univesiada-de-inverno-campo-a-traves-2027/"
+          "https://atletismo.gal/competicions/univesiada-de-inverno-campo-a-traves-2027/",
+          "https://fcatletisme.cat/event/campionat-del-mon-universitari-de-cros-fisu-2/",
+          "https://atletismorfea.es/sites/default/files/2026-08/153-2026%20Criterios%20espec%C3%ADficos%20de%20preselecci%C3%B3n%20para%20la%20Universiada%20de%20Invierno%202027%20-%20Campo%20a%20trav%C3%A9s%20-%20Changchun%20%28China%29.pdf",
+          "https://crosscountry2026.fisu.net/2026/01/15/cus-cassino-delegation-in-lausanne-to-organize-the-world-university-championships-scheduled-for-14-15-march/"
         ]
       }
     }

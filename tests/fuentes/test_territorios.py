@@ -172,7 +172,7 @@ class Territorios(unittest.TestCase):
         grupos = {m['d']: m['grupo'] for m in todos_los_medios()}
         for dominio, grupo in esperado.items():
             self.assertEqual(grupos.get(dominio), grupo, dominio)
-        self.assertEqual(len(grupos), 498)
+        self.assertEqual(len(grupos), 497)
         self.assertEqual(sum(g.startswith('Regional · ') for g in grupos.values()), 209)
 
     def test_forma_invalida_y_territorios_desconocidos_se_senalan(self):

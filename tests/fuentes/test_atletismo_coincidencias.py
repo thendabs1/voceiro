@@ -1,4 +1,4 @@
-"""Coincidencias automáticas, ambigüedades y issues sin duplicados."""
+"""Coincidencias automáticas y ambigüedades."""
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -576,10 +576,10 @@ class Coincidencias(unittest.TestCase):
         p['eventos'][0]['nombre'] = 'IX Cross Ponte Romana 2026'
         n = atletismo.importar(n, p, '2026-11-03T20:00:00+01:00')
         self.assertEqual(c.incidencias(n)[0]['clave'], clave)
-        texto = revision.cuerpo(c.incidencias(n)[0])
+        texto = revision.componer(revision.detectar(n), None, {}, '2026-11-03')[0]
         self.assertIn('San Martiño', texto)
         self.assertIn('Ourense', texto)
-        self.assertIn(revision.marcador(clave), texto)
+        self.assertIn(clave, texto)
 
 
 class Vetos(unittest.TestCase):
@@ -684,95 +684,6 @@ class Vetos(unittest.TestCase):
         self.assertEqual((c.comparar(fca, rfea)['estado'], c.comparar(fca, rfea)['nombre']), ('revisar', 0.8235))
         for nombre in ('Campeonato de España por Federación', 'Campeonato de España por Selecciones Autonómicas'):
             self.assertNotIn('ffaa', c.nombre_comparable(nombre))
-
-
-class Issues(unittest.TestCase):
-    def caso(self, clave='a' * 24):
-        return {'clave': clave, 'motivo': 'Sede diferente', 'comparacion': {'estado': 'revisar'},
-                'citas': [{'fuente': 'rfea', **entrada('rfea')['eventos'][0]}]}
-
-    def test_sin_casos_no_consulta_github(self):
-        with patch.object(revision, '_gh') as gh:
-            self.assertEqual(revision.enviar([], 'thendabs1/voceiro')['creados'], [])
-            gh.assert_not_called()
-
-    def test_issues_paginados_abiertos_y_cerrados_se_reutilizan(self):
-        paginas = [[{'html_url': 'https://github.com/issue/1', 'state': 'closed',
-                     'body': revision.cuerpo(self.caso())}],
-                   [{'html_url': 'https://github.com/issue/2', 'state': 'open',
-                     'body': revision.cuerpo(self.caso('b' * 24))}]]
-        with patch.object(revision, '_gh', return_value=json.dumps(paginas)) as gh:
-            r = revision.enviar([self.caso(), self.caso('b' * 24)], 'thendabs1/voceiro')
-            self.assertEqual(len(r['existentes']), 2)
-            self.assertEqual(r['creados'], [])
-            self.assertEqual(gh.call_count, 1)
-            self.assertIn('--paginate', gh.call_args.args[0])
-
-    def test_un_cambio_en_los_datos_reabre_el_issue_cerrado_y_conserva_el_cuerpo(self):
-        anterior = self.caso()
-        cambiado = self.caso()
-        cambiado['citas'][0] = {**cambiado['citas'][0], 'fin': '2026-12-06'}
-        self.assertNotEqual(revision.huella(anterior), revision.huella(cambiado))
-        nota = revision.cuerpo(anterior) + '\n\nNota editorial: pendiente de la circular.'
-        paginas = [[{'html_url': 'https://github.com/issue/1', 'number': 1, 'state': 'closed', 'body': nota}]]
-        with patch.object(revision, '_gh', side_effect=[json.dumps(paginas), '{}', '{}']) as gh:
-            r = revision.enviar([cambiado, cambiado], 'thendabs1/voceiro')
-        self.assertEqual((r['reabiertos'], r['existentes']), (['https://github.com/issue/1'], ['https://github.com/issue/1']))
-        self.assertEqual(gh.call_count, 3)
-        comentario, parche = gh.call_args_list[1].args, gh.call_args_list[2].args
-        self.assertEqual(comentario[0][:4], ['api', '--method', 'POST', 'repos/thendabs1/voceiro/issues/1/comments'])
-        self.assertIn('2026-12-06', json.loads(comentario[1])['body'])
-        self.assertEqual(parche[0][:4], ['api', '--method', 'PATCH', 'repos/thendabs1/voceiro/issues/1'])
-        datos = json.loads(parche[1])
-        self.assertEqual(datos['state'], 'open')
-        self.assertIn('Nota editorial: pendiente de la circular.', datos['body'])
-        self.assertIn(revision.marcador_huella(revision.huella(cambiado)), datos['body'])
-        self.assertNotIn(revision.marcador_huella(revision.huella(anterior)), datos['body'])
-
-    def test_la_huella_cambia_con_la_modalidad_aunque_no_cambie_el_motivo(self):
-        anterior = self.caso()
-        cambiado = self.caso()
-        cambiado['citas'][0] = {**cambiado['citas'][0], 'metadatos': {
-            **(cambiado['citas'][0].get('metadatos') or {}), 'modalidad_literal': 'Trail Running'}}
-        self.assertEqual(anterior['motivo'], cambiado['motivo'])
-        self.assertNotEqual(revision.huella(anterior), revision.huella(cambiado))
-
-    def test_la_version_del_comparador_no_cambia_la_huella(self):
-        def con(**k):
-            return revision.huella({**self.caso(), 'comparacion': {'estado': 'revisar', **k}})
-        self.assertEqual(con(version=5), con(version=c.VERSION))
-        self.assertNotEqual(con(version=5), con(version=5, misma_sede=True))
-
-    def test_issue_anterior_sin_huella_la_recibe_sin_reabrirse_ni_perder_texto(self):
-        paginas = [[{'html_url': 'https://github.com/issue/1', 'number': 1, 'state': 'closed',
-                     'body': revision.marcador('a' * 24) + '\nTexto escrito a mano'}]]
-        with patch.object(revision, '_gh', side_effect=[json.dumps(paginas), '{}']) as gh:
-            r = revision.enviar([self.caso()], 'thendabs1/voceiro')
-        self.assertEqual((r['reabiertos'], r['existentes']), ([], ['https://github.com/issue/1']))
-        datos = json.loads(gh.call_args.args[1])
-        self.assertNotIn('state', datos)
-        self.assertTrue(datos['body'].startswith(revision.marcador('a' * 24) + '\nTexto escrito a mano'))
-        self.assertIn(revision.marcador_huella(revision.huella(self.caso())), datos['body'])
-
-    def test_envio_estructurado_limite_y_repeticion_del_mismo_par(self):
-        caso = self.caso()
-        caso['citas'][0]['nombre'] = 'Carrera $(comando) `literal`\n--opcion'
-        with patch.object(revision, '_gh', side_effect=['[]', json.dumps({'html_url': 'https://github.com/issue/3'})]) as gh:
-            r = revision.enviar([caso, caso, self.caso('b' * 24)], 'thendabs1/voceiro', limite=1)
-            self.assertEqual((len(r['creados']), len(r['existentes']), r['pendientes']), (1, 1, 1))
-            argumentos, cuerpo = gh.call_args.args
-            self.assertEqual(argumentos[-2:], ['--input', '-'])
-            self.assertIn('$(comando)', json.loads(cuerpo)['body'])
-
-    def test_un_error_de_listado_o_escritura_no_se_reintenta(self):
-        with patch.object(revision, '_gh', side_effect=RuntimeError('Sin acceso')) as gh:
-            with self.assertRaises(RuntimeError):
-                revision.enviar([self.caso()], 'thendabs1/voceiro')
-            self.assertEqual(gh.call_count, 1)
-        with patch.object(revision, '_gh', side_effect=['[]', RuntimeError('Respuesta perdida')]) as gh:
-            with self.assertRaises(RuntimeError):
-                revision.enviar([self.caso()], 'thendabs1/voceiro')
-            self.assertEqual(gh.call_count, 2)
 
 
 if __name__ == '__main__':

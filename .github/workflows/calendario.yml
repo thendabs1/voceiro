@@ -191,8 +191,8 @@ jobs:
           if [ "$PUBLICAR" = true ] && [ "$LECTURA_SQL" = true ]; then paso+=" --lectura-sql"; fi
           pasos+=(--paso-final "$paso")
           # Revisa lo ya guardado; no recoge ni activa las fuentes de atletismo.
-          # Sin incidencias no consulta GitHub. El grupo de concurrencia del
-          # workflow serializa la comprobación y creación de issues.
+          # Un solo issue con la lista de casos, que solo se reescribe si cambia. El
+          # grupo de concurrencia del workflow serializa su lectura y escritura.
           pasos+=(--paso-final-tolerado "atletismo-revision --turso --issues --repo $GITHUB_REPOSITORY")
           python -m agenda.pasada "${pasos[@]}"
       - name: Vigilar los pasos que fallan seguidos
