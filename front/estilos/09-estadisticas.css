@@ -97,7 +97,8 @@
 .est-tabla thead th{white-space:nowrap}
 .est-tabla thead th:first-child{font-weight:600}
 .estadisticas-panel .est-tabla+.est-mas{padding:0}
-.est-tg>*{padding-top:8px;font-weight:600}
+.est-tabla .est-tg>*{padding-top:8px;font-weight:600}
+.est-tabla .est-tg~tr:not(.est-tg)>th{padding-left:12px}
 .est-propias td:nth-child(2){width:22%;vertical-align:middle}
 .est-propias i{display:block;height:9px;min-width:2px;background:var(--est-alta);border-radius:0 3px 3px 0}
 .est-propias tbody td:last-child{color:var(--muted)}
