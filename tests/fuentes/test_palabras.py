@@ -88,6 +88,39 @@ class Nombres(unittest.TestCase):
         x = P.Titular('a.test', 'Lluvia en Donostia y San Sebastián', nombres=n)
         self.assertEqual({i for i, _, _ in x.n}, {'municipio:20069'})
 
+    def test_la_tabla_de_verdad_junta_y_no_confunde(self):
+        n = P.cargar_nombres()
+        self.assertLessEqual(len(n.fichas), 50)
+        for t, ids in (
+            ('Atac dels EUA a Cuba', {'estados-unidos'}),
+            ('Un avión cruza medio EE. UU. sin piloto', {'estados-unidos'}),
+            ('Bravo ya dirige al Málaga y llueve en Málaga', {'malaga-cf'}),
+            ('El Valencia Basket visita Vitoria', set()),
+            ('Avanza la residencia de Quintanar del Rey', set()),
+            ('Sorteo de la Copa del Rey', set()),
+            ('Las consultas del Rey con los partidos', {'felipe-vi'}),
+            ('El Papa recibe al rey emérito Juan Carlos I', {'papa-leon-xiv', 'juan-carlos-i'}),
+            ('Plantón al Rey emérito', {'juan-carlos-i'}),
+            ('El Papá Noel de Vigo', set()),
+            ('Rafa Nadal vuelve a la pista', set()),
+            ('Els plats de Nadal', {'navidad'}),
+            ('La Real Academia de Medicina premia a la Real', {'real-sociedad'}),
+            ('Trump niega que el Congreso de EE UU lo frene', {'estados-unidos'}),
+            ('Entra en el Congreso de los Diputados', {'congreso-diputados'}),
+            ('El Tenerife viaja a Castelló', {'cd-tenerife', 'provincia:12'}),
+            ('Atlético de Madrid C - Salamanca UDS en directo', set()),
+            ('Al Pucela no le gustan las noches tranquilas', {'real-valladolid'}),
+            ('La Pucela SanSil reunirá a más de 7.000', set()),
+            ('El quinto premio sonríe al Pucela Basket', set()),
+            ('El Supremo estadounidense avala la medida', set()),
+        ):
+            with self.subTest(t):
+                self.assertEqual({i for i, _, _ in P.Titular('a.test', t, nombres=n).n}, ids)
+        x = P.Titular('a.test', 'El Congreso de EE UU y el Real Madrid-Barça en la Real Academia y la Real', nombres=n)
+        self.assertEqual([(i, x.trozo(a, b)) for i, a, b in x.n], [
+            ('estados-unidos', 'EE UU'), ('real-madrid', 'Real Madrid'),
+            ('fc-barcelona', 'Barça'), ('real-sociedad', 'la Real')])
+
 
 class Recuento(unittest.TestCase):
     def test_palabra_por_medio_sin_filtrar_y_una_vez_por_titular(self):
