@@ -24,7 +24,7 @@ funciona. Las propuestas requieren diseño o validación antes de implementarse.
 
 ## Fuentes de noticias: clubes, federaciones y otros emisores
 
-Hay 57 altas en «Instituciones», «Federaciones» y «Clubes», con `clase`
+Hay 56 altas en «Instituciones», «Federaciones» y «Clubes», con `clase`
 ([contrato](shared/territorios/relacionador.md#sede-cobertura-explícita-y-clase-del-emisor)).
 Entran en portadas y estadísticas como cualquier medio. Falta decidir cómo
 vincular los clubes a Deportes. `sede` y `cobertura` siguen sin uso.
@@ -45,6 +45,8 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   sondeos (El Correo, ABC).
 - `grupo:nacional` incluye los medios regionales alojados en un dominio nacional
   (Cordópolis, iLeón, Crónica Vasca): `pasaMedios` acepta cualquier subdominio.
+- Parlamento de Galicia y Crónica Balear, sin dar de alta: 403 a Actions y a los
+  dos relays (31/12/2026); desde casa responden.
 - BC Andorra va sin cobertura territorial: Andorra no está en `paises.json`.
 - Una noticia que llega primero sin fecha y después con día conserva la hora
   estimada al principio, aunque caiga en otro día (`historico.py`).

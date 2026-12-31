@@ -16,13 +16,11 @@ export const HOSTS = new Set([
   'www.depo.gal',
   'www.elboletin.com',
   'elnoroestedigital.com',
-  'www.cronicabalear.es',
   'www.gasteizhoy.com',
   'www.zamoranews.com',
   'www.faz.net',
   'www.flleida.cat',
   'www.navarra.es',
-  'www.parlamentodegalicia.gal',
   'www.rfebm.com',
   'www.xunta.gal',
 ]);

@@ -54,9 +54,6 @@ class Tarjetas(unittest.TestCase):
             'a': (f'{TITULO} ata o 30 de xuño de 2027', '', '2025-12-30'),
             'b': (f'{TITULO} dos', '', '2025-11-12'),
             'c': (f'{TITULO} tres', '', '2025-10-02')})
-        html = f'<a href="/n/f">28/12/2025 \u200b{TITULO} seis</a>'
-        self.assertEqual(self.fechadas('parlamentodegalicia.gal', html),
-                         {'f': (f'{TITULO} seis', '', '2025-12-28')})
 
     def test_fechadas_no_toma_el_dia_de_un_contenedor_con_varias_noticias(self):
         html = f'''<div>30/12/2025 <a href="/n/a">{TITULO}</a><a href="/n/b">{TITULO} dos</a></div>'''
@@ -70,8 +67,12 @@ class Tarjetas(unittest.TestCase):
         html = f'''<li><span>30/12/2025</span><a href="/n/a">15/01/2199 {TITULO}</a></li>
         <li><a href="/n/b"><h3>{TITULO} dos</h3><p>O acto será o 15/01/2199</p></a><i>29/12/2025</i></li>
         <li><a href="/n/c"><h3>{TITULO} tres</h3><p>{largo}</p></a><i>28/12/2025</i></li>'''
+        html += f'''<li><a href="/n/d">{TITULO} catro</a><i>15/01/2199 | 27/12/2025</i></li>
+        <li><h3><a href="/n/e">{TITULO} <b>Balance do 12/03/2025</b></a></h3><i>26/12/2025</i></li>
+        <li><h3><a href="/n/f">{TITULO} do <time datetime="2025-03-12">12 de marzo</time></a></h3><i>25/12/2025</i></li>
+        <li><a href="/n/g">{TITULO} sete</a><a href="/n/g#comentarios">Comentarios</a><i>24/12/2025</i></li>'''
         self.assertEqual({k: v[2] for k, v in self.fechadas('concello.gal', html).items()},
-                         {'a': '2025-12-30', 'b': '2025-12-29', 'c': '2025-12-28'})
+                         {k: f'2025-12-{d}' for k, d in zip('abcdefg', range(30, 23, -1))})
 
     def test_fechadas_no_toma_la_seccion_por_noticia(self):
         html = f'''<li><p><a href="/temas/accion">Acción social e igualdad</a> | 30 de diciembre de 2025</p>

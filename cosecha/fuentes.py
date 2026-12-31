@@ -420,13 +420,16 @@ def _dia_de_tarjeta(nodo, titulo, hoy):
     """Día escrito en la tarjeta de una noticia, fuera de su titular. Los textos
     largos son el resumen, que puede citar otras fechas, y un día futuro es el
     de un acto: no cuentan."""
-    for t in nodo.find_all('time'):
-        dia = (_dia_en_texto(t.get('datetime'), hoy)
-               or _dia_en_texto(t.get_text(' ', strip=True), hoy))
+    limpio = lambda x: x.get_text(' ', strip=True).replace('\u200b', '').strip()
+    titulares = {id(x) for x in [nodo, *nodo.find_all(['a', 'h1', 'h2', 'h3', 'h4', 'h5'])]
+                 if limpio(x) == titulo}
+    fuera = lambda x: not titulares & {id(p) for p in [x, *x.parents]}
+    for t in filter(fuera, nodo.find_all('time')):
+        dia = _dia_en_texto(t.get('datetime'), hoy) or _dia_en_texto(limpio(t), hoy)
         if dia:
             return dia
-    cortos = [t for t in nodo.stripped_strings if len(t) <= 60]
-    return _dia_en_texto(' '.join(cortos).replace('\u200b', '').replace(titulo, ' '), hoy)
+    return _dia_en_texto(' '.join(
+        t.strip() for t in nodo.find_all(string=True) if len(t.strip()) <= 60 and fuera(t)), hoy)
 
 
 def _scrape_fechadas(soup, base_url, dominio):
@@ -450,23 +453,20 @@ def _scrape_fechadas(soup, base_url, dominio):
     for a, href, titulo in enlaces:
         if href in out or not vale(titulo, href):
             continue
-        dia, limpio = '', titulo
-        if dominio == 'parlamentodegalicia.gal':
-            # Abre el propio titular con el día.
-            m = re.match(r'(\d{1,2}/\d{1,2}/\d{4})\s+(.+)', titulo, re.DOTALL)
-            if m and _dia_en_texto(m.group(1), hoy):
-                dia, limpio = _dia_en_texto(m.group(1)), m.group(2).strip()
+        dia = ''
         nodo = a
         for _ in range(7):
             if dia or nodo is None or nodo.name in ('body', 'html', '[document]'):
                 break
-            otros = {_normalizar_url(x['href'], base_url) for x in nodo.find_all('a', href=True)} - {href}
+            # Sin el fragmento: «/n/a#comentarios» es la misma noticia.
+            otros = {_normalizar_url(x['href'], base_url).split('#')[0]
+                     for x in nodo.find_all('a', href=True)} - {href.split('#')[0]}
             if any(h in validos or carpeta(h) == carpeta(href) for h in otros):
                 break
             dia = _dia_de_tarjeta(nodo, titulo, hoy)
             nodo = nodo.parent
         if dia:
-            out[href] = {'titular': limpio, 'enlace': href, 'fecha_pub': '', 'dia_pub': dia}
+            out[href] = {'titular': titulo, 'enlace': href, 'fecha_pub': '', 'dia_pub': dia}
     return list(out.values())
 
 
