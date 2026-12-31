@@ -194,6 +194,19 @@ class Extraccion(unittest.TestCase):
             fuentes._probar_fuente(MEDIO, ('rss', url, 'relay'))
         self.assertEqual(get.call_args.args[0], config.DENO_RELAY_BASE + fuentes.quote(url, safe=''))
 
+    def test_relay_es_firma_la_url_y_no_se_usa_sin_configurar(self):
+        fuente = ('rss', 'https://ejemplo.test/feed?a=1&b=2', 'relay-es')
+        with patch.object(fuentes.SESSION, 'get', return_value=SimpleNamespace(status_code=403)) as get:
+            with patch.multiple(fuentes, RELAY_ES_URL='', RELAY_ES_CLAVE=''):
+                self.assertEqual(fuentes._probar_fuente(MEDIO, fuente), (None, 'sin relay-es'))
+            get.assert_not_called()
+            with patch.multiple(fuentes, RELAY_ES_URL='https://relay.test', RELAY_ES_CLAVE='clave-de-prueba'), \
+                    patch.object(fuentes.time, 'time', return_value=1800000000):
+                self.assertEqual(fuentes._probar_fuente(MEDIO, fuente), (None, 'HTTP 403'))
+        self.assertEqual(get.call_args.args[0], 'https://relay.test/?u=' + fuentes.quote(fuente[1], safe=''))
+        # La misma firma que comprueba tests/workers/relay-es.test.mjs.
+        self.assertEqual(get.call_args.kwargs['headers'], {'x-ts': '1800000000', 'x-firma': 'cfc5b5f79a97dd3a2c3ae035272d3a6fe79c57acdee966452d85e6c38a5663f9'})
+
     def test_fallback_tras_fallo_y_pocos_hasta_fuente_suficiente(self):
         with patch.object(fuentes, '_probar_fuente', side_effect=[(None, 'HTTP 403'), (items(2), 'ok'), (items(5), 'ok')]) as probar:
             _, noticias, fuente, intentos = fuentes.obtener_titulares(MEDIO)

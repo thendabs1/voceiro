@@ -82,7 +82,7 @@ class CatalogoReal(unittest.TestCase):
                             self.assertIsNone(url.username)
                             self.assertIsNone(url.password)
                         if len(args) == 2:
-                            self.assertIn(args[1], {'relay', 'noverify'} if tipo == 'scrape' else {'relay'})
+                            self.assertIn(args[1], {'relay', 'noverify'} if tipo == 'scrape' else {'relay', 'relay-es'})
 
     def test_hosts_de_fuente_coherentes_con_d_o_excepcion_explicita(self):
         excepciones_usadas = set()

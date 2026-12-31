@@ -1,8 +1,10 @@
 name: Probar relay
 
-# Una sola petición por el relay de Deno a la URL indicada, para saber si una
-# fuente que bloquea a Actions responde desde Deno. El host debe estar en
-# permitidos.json o agenda.json del relay. Muestra estado, tipo y tamaño.
+# Una sola petición por un relay a la URL indicada, para saber si una fuente
+# que bloquea a Actions responde desde él. El host debe estar en su lista:
+# permitidos.json o agenda.json (Deno), HOSTS de workers/cf-relay-es (Madrid).
+# Muestra estado, tipo y tamaño. En sitios de Cloudflare, /cdn-cgi/trace dice
+# con qué IP y país ven llegar la petición.
 
 on:
   workflow_dispatch:
@@ -10,6 +12,11 @@ on:
       url:
         description: 'URL de destino (https://…)'
         required: true
+      via:
+        description: 'Relay'
+        type: choice
+        options: [relay, relay-es]
+        default: relay
 
 permissions:
   contents: read
@@ -21,13 +28,23 @@ jobs:
       - name: Petición por el relay
         env:
           URL: ${{ inputs.url }}
+          VIA: ${{ inputs.via }}
           RELAY_CLAVE: ${{ secrets.RELAY_CLAVE }}
+          RELAY_ES_URL: ${{ secrets.RELAY_ES_URL }}
+          RELAY_ES_CLAVE: ${{ secrets.RELAY_ES_CLAVE }}
         run: |
+          if [ "$VIA" = relay-es ]; then
+            ts=$(date +%s)
+            firma=$(printf '%s\n%s' "$ts" "$URL" | openssl dgst -sha256 -hmac "$RELAY_ES_CLAVE" -r | cut -d' ' -f1)
+            destino="$RELAY_ES_URL/"
+            cabeceras=(-H "x-ts: $ts" -H "x-firma: $firma")
+          else
+            destino=https://voceiro-relay.thendabs1.deno.net/rss
+            cabeceras=(-H "X-Voceiro-Relay: $RELAY_CLAVE")
+          fi
           estado=$(curl -sS -o cuerpo -D cabeceras -w '%{http_code}' --max-time 40 \
-            -H "X-Voceiro-Relay: $RELAY_CLAVE" \
-            --get --data-urlencode "u=$URL" \
-            https://voceiro-relay.thendabs1.deno.net/rss)
+            "${cabeceras[@]}" --get --data-urlencode "u=$URL" "$destino")
           echo "Estado: $estado"
-          grep -i '^content-type:' cabeceras || true
+          grep -iE '^(content-type|x-relay-status|cf-placement):' cabeceras || true
           echo "Bytes: $(wc -c < cuerpo)"
           head -c 300 cuerpo; echo

@@ -1,0 +1,11 @@
+name = "voceiro-relay-es"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+# Junto a la región de Google Cloud en Madrid, llame quien llame: sale por España.
+[placement]
+region = "gcp:europe-southwest1"
+
+# Secreto: RELAY_ES_CLAVE. Sin ella no atiende nada.
