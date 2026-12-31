@@ -48,6 +48,12 @@ class Descartes(unittest.TestCase):
              'https://www.rtve.es/noticias/20261229/audiencia-rtve/17377496.shtml'),
             ('lasexta.com', 'https://www.lasexta.com/programas/zapeando/vestido-campanadas_1.html',
              'https://www.lasexta.com/programas/al-rojo-vivo/borrell-carga-trump-cuba_1.html'),
+            ('theofficer.es', 'https://theofficer.es/acciones-de-acs-hoy-ganan-un-069-hasta-8810-euros/',
+             'https://theofficer.es/acciones-de-acs-se-disparan-tras-su-contrato/'),
+            ('lanacion.com.ar', 'https://www.lanacion.com.ar/loterias/resultados-del-quini-6-nid1/',
+             'https://www.lanacion.com.ar/loterias/que-numero-salio-en-el-gordo-de-navidad-nid1/'),
+            ('lne.es', 'https://www.lne.es/sociedad/2026/12/29/eurojackpot-once-resultado-sorteo-martes-1.html',
+             'https://www.lne.es/sociedad/2026/12/29/resultado-sorteo-viviendas-protegidas-1.html'),
             ('g1.globo.com', 'https://g1.globo.com/sp/previsao-do-tempo/noticia/mutum.ghtml',
              'https://g1.globo.com/sp/noticia/2026/12/29/temporal-em-sao-paulo.ghtml'),
         ):

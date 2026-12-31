@@ -42,10 +42,12 @@ _REGLAS = (
         r'^estaticos-cdn\.prensaiberica\.es/',   # PDF adjuntos
         r'/sociedad/.*(?:resultados-(?:gordo-)?primitiva|sorteo-bonoloto'
         r'|sorteo-euromillones|sorteo-gordo-primitiva|eurodreams-resultado'
-        r'|cupon-(?:diario-)?once|resultado-sorteo)',
+        r'|cupon-(?:diario-)?once|(?:bonoloto|primitiva|once'
+        r'|euromillones|loteria-nacional)[^/]*-resultado-sorteo)',
         r'/ocio/cine/[^/]+-\d+\.html$',          # fichas; las críticas llevan fecha
         r'^[^/]+/(?:esquelas|necrologiques|humor)/',
         r'/es/(?:noticias/)?shopping/',
+        r'^elcorteingles\.es/',
     )),
     (VOCENTO, (
         r'^[^/]+/de-tiendas/',
@@ -67,6 +69,10 @@ _REGLAS = (
     (('elcorreo.com', 'lasprovincias.es'), (r'^[^/]+/sociedad/horoscopos?/',)),
     (('oglobo.globo.com',), (r'^[^/]+/cultura/horoscopo/',)),
     (('elcomercio.pe',), (r'/vida-social/horoscopo-',)),
+    (('atlantico.net', 'elcomercio.es', 'elespectador.com', 'elheraldo.hn',
+      'elnortedecastilla.es', 'elperiodico.com', 'hoy.es', 'prensalibre.com',
+      'que.es'), (r'/horoscopo-',)),
+    (('folha.uol.com.br',), (r'/astrologia/',)),
     (('elnuevoherald.com',), (r'/walter-mercado/',)),
     (('clarin.com',), (r'^' + _SORTEO + r'[^/]+/loterias-y-quinielas/',)),
     (('elcorreo.com',),
@@ -76,9 +82,14 @@ _REGLAS = (
     (('abc.es', 'antena3.com', 'elcorreo.com', 'estadao.com.br',
       'huffingtonpost.es', 'larazon.es', 'vozpopuli.com'),
      (r'^' + _SORTEO + r'[^/]+/(?:.*/)?loterias?/.*(?:bonoloto|primitiva|euromillon'
-      r'|once|triplex|loteria-nacional|resultados-sorteos|sueldazo|resultado-da-)',)),
+      r'|\bonce\b|triplex|loteria-nacional|resultados-sorteos|sueldazo|resultado-da-)',)),
     (('elpais.com.uy',), (r'^[^/]+/informacion/servicios/.*(?:quiniela|5-de-oro)',)),
+    (('elpais.com.uy',), (r'/numeros-ganadores-(?:de-mega-millions|del-powerball)-',)),
     (('elespectador.com',), (r'/resultados-de-loterias-y-chances',)),
+    (('g1.globo.com',), (r'/loterias/.*-hoje-resultado-do-concurso-',)),
+    (('infobae.com',),
+     (r'/espana/.*/[^/]*(?:super-once|triplex-de-la-once|cupon-diario-de-la-once)',)),
+    (('lanacion.com.ar',), (r'^' + _SORTEO + r'[^/]+/loterias/',)),
 
     # Compras, cupones y apuestas
     (('elindependiente.com',), (r'^[^/]+/de-tiendas/',)),
@@ -90,8 +101,10 @@ _REGLAS = (
     (('mundodeportivo.com',), (r'^[^/]+/elrecomendador/',)),
     (('eleconomista.es',), (r'^[^/]+/(?:compras|branded-content)/',)),
     (('okdiario.com',), (r'^[^/]+/(?:okshopping|curiosidades)/',)),
+    (('marca.com',), (r'^[^/]+/regalos-promociones/',)),
     (('nbcnews.com',), (r'^[^/]+/select/shopping/',)),
     (('muyinteresante.okdiario.com',), (r'^[^/]+/bazar/',)),
+    (('revistamongolia.com',), (r'^tienda\.',)),
     (('foxnews.com',), (r'^[^/]+/(?:deals|outkick-betting)/',)),
     (('estadao.com.br',), (r'/guia-de-compras/',)),
     (('eluniversal.com.mx',), (r'^[^/]+/descubre-y-compra/',)),
@@ -111,13 +124,35 @@ _REGLAS = (
     (('clarin.com',), (r'^[^/]+/brandstudio/',)),
     (('elheraldo.hn',), (r'^[^/]+/brandedcontent/',)),
     (('ilmessaggero.it',), (r'^[^/]+/partner/',)),
+    (('latercera.com',), (r'^[^/]+/(?:branded|publirreportajes)/',)),
     (('politico.eu',), (r'^[^/]+/sponsored-content/',)),
     (('elcomercio.pe', 'gestion.pe', 'rpp.pe'), (r'/publirreportaje/',)),
 
     # Lo demás que no es noticia
+    (('atlantico.net',), (r'^[^/]+/vigo/esquelas-',)),
     (('pontevedraviva.com',), (r'/necroloxicas/',)),
+    (('segre.com',), (r'/esqueles/',)),
+    # Viñetas: sin la imagen, el titular no dice nada.
+    (('berria.eus',), (r'/zaldieroa/',)),
+    (('haaretz.com', 'newyorker.com'), (r'/daily-cartoon',)),
+    (('larazon.es',), (r'/opinion/vineta-',)),
+    # Portada del periódico en papel
+    (('diaridetarragona.com',), (r'/portada-diari-',)),
+    (('diariodevalladolid.es',), (r'^[^/]+/portadas/',)),
+    (('elperiodico.com',), (r'/portada-periodico-',)),
+    (('eluniversal.com.mx',), (r'^[^/]+/portada-impresa/',)),
+    (('ituser.es',), (r'^[^/]+/portada-',)),
+    (('sport.es',), (r'/portada-sport-',)),
+    # Fichas automáticas, cartelera y capítulos de series
+    (('theofficer.es',), (r'/acciones-de-[^/]*-hoy-[^/]*-\d+-(?:hasta|a)-\d',)),
+    (('rpp.pe',), (r'/cartelera-cine-en-lima-',)),
+    (('elperiodico.com',), (r'/tele/yotele/.*-avance-(?:capitulo|semanal)',)),
+    (('ilmessaggero.it',), (r'/schede/[^/]*_anticipazioni_(?:\d|settimana)',)),
     (('observador.pt',), (r'^[^/]+/programas/noticiario/',)),   # boletín de cada hora
     (('newyorker.com',), (r'^[^/]+/puzzles-and-games-dept/',)),
+    (('estadao.com.br',), (r'^[^/]+/jogos/',)),
+    (('expresso.pt',), (r'/jogos/palavras-cruzadas/',)),
+    (('elcomercio.pe',), (r'/reto-matematico-',)),
     (('elnacional.cat',), (r'/sudoku-\d',)),
     (('rtve.es',), (r'^[^/]+/rtve/',)),                         # promoción propia
     (('lasexta.com',), (r'^[^/]+/programas/(?:arusitys|zapeando)/',)),
