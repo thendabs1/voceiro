@@ -73,6 +73,11 @@ class Extraccion(unittest.TestCase):
                 '<time datetime="2026-12-30 23:59">x</time></article>')
         mexico = {**MEDIO, 'zonas': {'scrape': 'America/Mexico_City'}}
         self.assertEqual(self._hora_leida(mexico, ('scrape',), html), '2026-12-31T06:59:00+01:00')
+        # Fuera de la lectura no queda nada puesto, tampoco si falla.
+        self.assertEqual(fechas._rss_date_to_iso('2026-12-30 23:59'), '2026-12-31T00:59:00+01:00')
+        with patch.object(fuentes, '_scrape', side_effect=ValueError), self.assertRaises(ValueError):
+            fuentes._probar_fuente(mexico, ('scrape',))
+        self.assertEqual(fechas._rss_date_to_iso('2026-12-30 23:59'), '2026-12-31T00:59:00+01:00')
         self.assertEqual(self._hora_leida({**MEDIO, 'zonas': {'rss': 'America/Mexico_City'}}, ('scrape',), html),
                          '2026-12-31T00:59:00+01:00')
         self.assertEqual(self._hora_leida(MEDIO, ('scrape',), html), '2026-12-31T00:59:00+01:00')

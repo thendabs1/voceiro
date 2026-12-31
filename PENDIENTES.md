@@ -75,8 +75,9 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   protección de seis horas no identifica el significado de una fecha.
 - Revisar procedencia y precisión de las fechas históricas antes de utilizarlas
   en análisis intradiarios. No corregirlas automáticamente ni asumir que toda
-  medianoche es inventada. Quedan por contrastar horas sistemáticas de fuentes
-  concretas y fechas ISO sin zona; solo modificar reglas con ejemplos reales.
+  medianoche es inventada. Los desfases fijos de ocho medios se corrigieron el
+  31/12/2026 con `zonas`, sin tocar lo ya publicado, que sigue desplazado. Queda
+  el scraping de respaldo de RAC1: horas erróneas sin un desfase constante.
 - Mejorar el control de actividad con los logs y `runs.intentos` existentes:
   extracción correcta, frescura y periodicidad son señales diferentes. No
   repetir un barrido diario de todos los medios ni retirarlos por el umbral
