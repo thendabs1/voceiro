@@ -56,6 +56,22 @@ APARTE = {
         una('fca', '87421', 'Campionat d’Espanya de Marxa per Federacions Autonòmiques S20 i S16', 'Valencia', '2027-02-14', metadatos=REFLEJO)]}
 
 
+def decision(i, conservar, **referencias):
+    return {'id': i, 'referencias': referencias, 'conservar': conservar,
+            'revision': {'fecha': '2026-12-31', 'criterio': 'x', 'evidencias': ['https://example.org']}}
+
+
+def renumerar(n, fuente, *ids):
+    """La fuente da a la cita, uno tras otro, los `ids`; el primero es el guardado."""
+    for dia, (viejo, nuevo) in enumerate(zip(ids, ids[1:]), 3):
+        e, cuando = cita(fuente, nuevo), f'2026-11-{dia:02}T20:00:00+01:00'
+        e['eventos'][0]['renumerada_de'] = viejo
+        n = atletismo.registrar_ausencias(atletismo.importar(n, e, cuando), fuente, [
+            {'id': a, 'motivo': 'renumerada', 'url': 'https://example.org', 'comprobado': cuando,
+             'detalle': {'renumerada_como': b}} for a, b in zip(ids, ids[1:dia - 1])])
+    return n
+
+
 def cortas(p, entradas):
     nombres = {e['eventos'][0]['url']: e['eventos'][0]['id'] for e in entradas}
     return {frozenset(nombres[u] for u in g) for g in fichas(p)}
@@ -117,19 +133,58 @@ class Grupos(unittest.TestCase):
                              {frozenset(['rfea']), frozenset(['fca', 'fga'])})
 
     def test_con_dudas_la_decision_no_se_aplica_y_se_avisa(self):
-        entradas = APARTE['Castro'][:2]
-        citas = c.vigentes(guardar(*entradas, separadas=True))
+        n = guardar(*APARTE['Castro'][:2], separadas=True)
         contradicha = {'id': 'mala', 'referencias': {'rfea': '64834', 'fca': '80237'}, 'conservar': 'rfea'}
-        self.assertEqual(agrupacion.agrupar(citas, [contradicha]),
+        self.assertEqual(agrupacion.agrupar(n, c.vigentes(n), [contradicha]),
                          ([], [{'decision': 'mala', 'motivo': 'la contradice una separación'}]))
         # Una ficha que ya comparte identidad con otra que nadie citó no la arrastra.
-        citas = c.vigentes(guardar(*[cita(f) for f in PUBLICAS], separadas=True))
+        n = guardar(*[cita(f) for f in PUBLICAS], separadas=True)
+        citas = c.vigentes(n)
         fga = next(x for x in citas if x['fuente'] == 'fga')
         next(x for x in citas if x['fuente'] == 'fca')['destino'] = fga['destino']
         with patch.object(c, 'uniones', return_value=[]):
-            grupos, avisos = agrupacion.agrupar(citas, [
+            grupos, avisos = agrupacion.agrupar(n, citas, [
                 {'id': 'corta', 'referencias': {'rfea': 'rfea', 'fga': 'fga'}, 'conservar': 'rfea'}])
         self.assertEqual((grupos, [a['decision'] for a in avisos]), ([], ['corta']))
+
+    def igual_que_la_base(self, n, decisiones, esperado):
+        """`esperado`: cuántas fichas publicadas lleva cada cita."""
+        unida, _ = conciliacion.conciliar(n, decisiones)
+        unida, _ = conciliacion.conciliar(unida, conciliacion.automaticas(unida))
+        with patch.object(agrupacion, 'registradas', return_value=decisiones):
+            p = publicar(n)
+        self.assertEqual(sorted(map(len, fichas(p))), esperado)
+        self.assertEqual(fichas(p), fichas(publicar(unida, agrupar_atletismo=False)))
+
+    def test_lo_automatico_no_junta_dos_id_de_una_fuente(self):
+        for otras in ([], [cita('fga')], [cita('fga'), cita('fca')]):
+            n = guardar(cita('rfea'), cita('rfea', 'nivel-ii:x'), *otras, separadas=True)
+            self.assertEqual(len(c.uniones(c.vigentes(n))), 1)
+            self.igual_que_la_base(n, [], [1] * (2 + len(otras)))
+
+    def test_lo_automatico_no_junta_dos_identidades_que_ya_reunieron_otra(self):
+        wa = cita('wa', nombre=cita('rfea')['eventos'][0]['nombre'])
+        n = guardar(*[cita(f) for f in PUBLICAS], wa, separadas=True)
+        dos = [decision('a', 'rfea', rfea='rfea', fga='fga'), decision('b', 'fca', fca='fca', wa='wa')]
+        # Da igual que las reuniera la base o que las reúna el registro en esta publicación.
+        for guardada in (n, conciliacion.conciliar(n, dos)[0]):
+            self.igual_que_la_base(guardada, dos, [1, 2])
+        self.igual_que_la_base(n, dos[:1], [3])
+
+    def test_una_cita_renumerada_se_cita_por_cualquiera_de_sus_id(self):
+        n = renumerar(guardar(cita('rfea'), cita('fca', '1'), separadas=True), 'fca', '1', '2', '3')
+        vigente, = (x for x in c.vigentes(n) if x['fuente'] == 'fca')
+        self.assertEqual((vigente['id'], vigente['metadatos']['renumerada_de']), ('3', '1'))
+        for i in '123':
+            with self.subTest(i):
+                separacion = {'id': 's', 'referencia': {'fuente': 'rfea', 'id': 'rfea'},
+                              'contiene': [['fca', i]], 'revision': {}}
+                with patch.object(c, 'separaciones', return_value=[separacion]):
+                    self.igual_que_la_base(n, [], [1, 1])
+                    for citada in '123':
+                        self.igual_que_la_base(n, [decision('d', 'fca', rfea='rfea', fca=citada)], [1, 1])
+                with patch.object(c, 'uniones', return_value=[]):
+                    self.igual_que_la_base(n, [decision('d', 'fca', rfea='rfea', fca=i)], [2])
 
     def test_basta_con_las_fichas_que_ya_han_llegado(self):
         p = publicar(guardar(*APARTE['marcha de Valencia'][:2], separadas=True))

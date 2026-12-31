@@ -8,7 +8,7 @@ registro separa el grupo en la siguiente publicación: no hay datos que migrar.
 from collections import defaultdict
 from itertools import combinations
 
-from . import atletismo, atletismo_coincidencias as coincidencias, nucleo
+from . import atletismo, atletismo_coincidencias as coincidencias, atletismo_conciliacion as conciliacion, nucleo
 
 # A igualdad de lo demás, qué fuente da el ID y los textos: la de ámbito mayor que se publica.
 ORDEN = ('rfea', 'fga', 'fca', 'wa')
@@ -23,17 +23,26 @@ def registradas():
     return [*equivalencias.values(), *coincidencias.revisiones_identidad()]
 
 
-def agrupar(citas, decisiones=None):
+def agrupar(n, citas, decisiones=None):
     """(grupos, avisos). Cada grupo lista sus identidades; la primera es la preferida.
 
-    `citas` son las de `coincidencias.vigentes`; las que ya comparten identidad no se
-    separan. Una separación registrada manda siempre (`relacion_revisada`). Después, las
-    decisiones y, por último, `uniones`. Con cualquier duda la decisión no se aplica entera
-    y queda en `avisos`. El orden de `citas` no cambia el resultado.
+    `citas` son las de `coincidencias.vigentes(n)`; las que ya comparten identidad no se
+    separan. Una separación registrada manda siempre, también por otro ID de una cita
+    renumerada (`contradicha`). Después, las decisiones y, por último, `uniones`, con los
+    descartes de `automaticas`. Con cualquier duda la decisión no se aplica entera y queda en
+    `avisos`. El orden de `citas` no cambia el resultado.
     """
+    guardadas = conciliacion.competiciones(n)
+
+    def claves(c):
+        # Todos sus ID si la fuente la renumeró, salvo el que después dio a otra cita.
+        return coincidencias.claves(c) | {
+            k for i in conciliacion.renumeradas(n, c['fuente'], c['id'])
+            if (k := (c['fuente'], i)) in guardadas and guardadas[k]['destino'] == c['destino']}
+
     fichas = defaultdict(list)
     for c in sorted(citas, key=lambda c: (c['fuente'], c['id'])):
-        fichas[c['destino']['id']].append(c)
+        fichas[c['destino']['id']].append({**c, 'claves': claves(c)})
     grupo_de = {i: frozenset([i]) for i in fichas}
     conservadas, avisos = set(), []
 
@@ -43,16 +52,17 @@ def agrupar(citas, decisiones=None):
 
     for d in registradas() if decisiones is None else decisiones:
         refs = {(f, str(i)) for f, i in d['referencias'].items()}
-        citadas = [c for f in fichas.values() for c in f if coincidencias.claves(c) & refs]
+        citadas = [c for f in fichas.values() for c in f if c['claves'] & refs]
         partes = {grupo_de[c['destino']['id']] for c in citadas}
         conservar = {c['destino']['id'] for c in citadas if c['fuente'] == d.get('conservar')}
         if len(partes) < 2:
             continue  # Ya comparten identidad, o aún falta la otra ficha.
         juntas = frozenset().union(*partes)
         todas = [c for i in sorted(juntas) for c in fichas[i]]
-        if any(coincidencias.relacion_revisada(a, b) for a, b in combinations(todas, 2)):
+        if (conciliacion.contradicha(d, n)
+                or any(coincidencias.relacion_revisada(a, b) for a, b in combinations(todas, 2))):
             motivo = 'la contradice una separación'
-        elif any(not coincidencias.claves(c) & refs for c in todas):
+        elif any(not c['claves'] & refs for c in todas):
             motivo = 'arrastraría otra ficha que la decisión no cita'
         else:
             unir(juntas)
@@ -60,10 +70,19 @@ def agrupar(citas, decisiones=None):
             continue
         avisos.append({'decision': d['id'], 'motivo': motivo})
 
+    def absorbio(i):
+        return bool(n['entidades'][nucleo.clave(nucleo.objetivo('evento', i))].get('conciliaciones'))
+
     # `uniones` ve cada grupo como una sola identidad, igual que si estuviera guardado así.
     agrupadas = [{**c, 'destino': {**c['destino'], 'id': min(grupo_de[i])}} for i, f in fichas.items() for c in f]
     for union in coincidencias.uniones(agrupadas):
-        unir(frozenset().union(*(grupo_de[f[0]['destino']['id']] for f in union)))
+        partes = [grupo_de[f[0]['destino']['id']] for f in union]
+        # Lo que `automaticas` deja en revisión en la base tampoco se junta aquí: dos ID de una
+        # fuente, o dos identidades que ya reunieron otra, guardada así o por el registro.
+        referencias = conciliacion._referencias(union)
+        if (referencias and sum(len(p) > 1 or any(map(absorbio, p)) for p in partes) < 2
+                and not conciliacion.contradicha({'referencias': referencias}, n)):
+            unir(frozenset().union(*partes))
 
     def preferencia(i):
         fuentes = {c['fuente'] for c in fichas[i]}
@@ -80,7 +99,7 @@ def aplicar(n, permitidas, observaciones, decisiones=None):
     grupo por la preferencia de su ficha, para que los textos no dependan de quién llegó antes.
     """
     citas = coincidencias.vigentes(n)
-    grupos, avisos = agrupar(citas, decisiones)
+    grupos, avisos = agrupar(n, citas, decisiones)
     # Una fuente que no se publica cuenta para decidir, pero ni aporta datos ni da su ID.
     publicables = {c['destino']['id'] for c in citas if c['fuente'] in permitidas}
     propias = defaultdict(list)
