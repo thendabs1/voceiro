@@ -33,8 +33,9 @@ function estPorComunidad(k){
   if (!comunidades?.datos || x.formas.some(f => f.estado === 'cargando')) return { falta: 'cargando' };
   if (!x.ficha) return { falta: 'ficha', x };
   const con = [...new Map(x.formas.filter(f => f.ficha).map(f => [f.clave, f])).values()], recuentos = recuentosDe(con);
-  // De noches distintas: no se puede dividir uno entre los titulares de otro.
-  if (!recuentos) return { falta: 'error', ficheros: trozos };
+  // De noches distintas no se mezclan: ni la palabra de una entre los titulares de
+  // otra, ni la cifra de hoy con lo que ayer daba para darla.
+  if (!recuentos || comunidades.datos.generado !== con[0].trozo.generado) return { falta: 'error', ficheros: [...trozos, EST_COMUNIDADES] };
   const medios = { ...ESTADISTICAS.indice.medios, ...estPalabras().medios };
   let claves = [x.clave];
   // La forma pedida puede llevar a otra clave.
@@ -71,7 +72,9 @@ function estMotivo(f, x){
 function estDetalleComunidad(r, f, hoja){
   const x = r.de.comunidades[f.comunidad], ok = f.porMil != null, propias = x?.propias || [];
   const todas = ESTADISTICAS.abiertos.has('propias-comunidad'), larga = propias.length > EST_PROPIAS_TRAMO + 2;
-  const titulo = estTitulo('estPropias', [r.de.periodo.join() === r.periodo.join() ? '' : estEntre(r.de.periodo), x?.solo_nombres ? `${t('estPrensaEn', { idioma: estIdiomas([x.l]) })}, ${t('estSoloNombres')}` : ''].filter(Boolean).join(' · '));
+  // Salen de los medios en el idioma en que más se publica allí: si los hay en otro, se dice.
+  const varios = propias.length > 0 && Object.values(estPalabras().medios).some(m => comunidadDe(m) === f.comunidad && m.l !== x?.l);
+  const titulo = estTitulo('estPropias', [varios || x?.solo_nombres ? t('estPrensaEn', { idioma: estIdiomas([x.l]) }) : '', x?.solo_nombres ? t('estSoloNombres') : ''].filter(Boolean).join(', '));
   return `<div class="est-det-cab"><h2 id="${hoja ? 'est-hoja' : 'est-detalle'}-titulo" tabindex="-1">${escapeHtml(f.comunidad)}</h2>
     ${hoja ? `<button type="button" class="est-ico" data-est="total" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
     <h3>«${escapeHtml(r.texto)}»</h3>

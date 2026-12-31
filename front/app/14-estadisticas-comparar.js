@@ -52,12 +52,15 @@ const estParte = x => estFormato(Intl.NumberFormat, { style: 'percent', maximumF
 // Cada día frente a la media del propio medio: así caben en la misma escala uno
 // de 60 titulares y otro de 400.
 function estCompararDias(ids){
-  const { serie_dias: dias } = ESTADISTICAS.indice, r = titularesPorDia(ids.map(d => estSerie(d) ? estMedio(d).valores : dias.map(() => null))), max = Math.max(100, ...r.medios.flatMap(m => m.ritmo.map(v => v || 0)));
+  const { serie_dias: dias } = ESTADISTICAS.indice;
+  // Un día sin leer puede traer titulares rescatados: se dicen, y no entran en la media.
+  const leidos = ids.map(d => { const { valores, sinLeer } = estMedio(d); return valores.map((v, i) => sinLeer[i] ? null : v); });
+  const r = titularesPorDia(leidos), max = Math.max(100, ...r.medios.flatMap(m => (m.ritmo || []).map(v => v || 0)));
   return estColumnas(estTitulo('estPorDiaMedia', estPeriodo([0, dias.length - 1]), estParte(max / 100)), ids, (d, k) => {
-    const { ritmo, media } = r.medios[k], valores = estMedio(d).valores;
+    const { ritmo, media } = r.medios[k], { valores, sinLeer } = estMedio(d), hueco = i => leidos[k][i] == null;
     if (media == null) return estNotaDe('estSinDatos');
-    const textos = ritmo.map((v, i) => `${estFecha(dias[i], true)}: ${v == null ? t('estSinDatos').toLowerCase() : `${estCuentaTitulares(valores[i])} · ${estParte(v / 100)}`}`);
-    return `<div class="est-barras est-serie est-media" style="--est-media:${100 / max * 100}%" role="img" aria-label="${escapeHtml(textos.join('; '))}">${ritmo.map((v, i) => `<span class="${v == null ? 'sin-leer' : ''}" style="--est-valor:${estAlto(v, max)}" title="${escapeHtml(textos[i])}"><i></i></span>`).join('')}</div>`;
+    const textos = valores.map((n, i) => `${estFecha(dias[i], true)}: ${[n == null ? '' : estCuentaTitulares(n), sinLeer[i] ? t('estSinLeer').toLowerCase() : n == null ? t('estSinDatos').toLowerCase() : ritmo ? estParte(ritmo[i] / 100) : ''].filter(Boolean).join(' · ')}`);
+    return `<div class="est-barras est-serie est-media" style="--est-media:${100 / max * 100}%" role="img" aria-label="${escapeHtml(textos.join('; '))}">${valores.map((_, i) => `<span class="${hueco(i) ? 'sin-leer' : ''}" style="--est-valor:${estAlto(ritmo?.[i], max)}" title="${escapeHtml(textos[i])}"><i></i></span>`).join('')}</div>`;
   });
 }
 function estCompararHoras(ids){
@@ -66,7 +69,7 @@ function estCompararHoras(ids){
   const max = Math.max(...repartos.flatMap(x => x.horas || []));
   return estColumnas(estTitulo('estPorHoraDeclarada', '', estParte(max / 100)), ids, (d, k) => {
     const { estado, horas } = repartos[k];
-    if (!horas) return estNotaDe(estado === 'pocos' ? 'estPocosDatos' : 'estSinHora');
+    if (!horas) return estNotaDe(!estFicheroDe(d)?.datos ? 'estSinDatos' : estado === 'pocos' ? 'estPocosDatos' : 'estSinHora');
     const textos = horas.map((v, h) => `${h} h: ${estParte(v / 100)}`);
     return `<div class="est-barras est-horas" role="img" aria-label="${escapeHtml(textos.join('; '))}">${horas.map((v, h) => `<span style="--est-valor:${estAlto(v, max)}" title="${escapeHtml(textos[h])}"><i></i></span>`).join('')}</div>
       <div class="est-eje">${[0, 6, 12, 18, 23].map(h => `<span>${h} h</span>`).join('')}</div>`;
@@ -99,10 +102,10 @@ function estPantallaComparar(){
 // Lo que lleva la barra: volver y añadir. La lista sale de `palabras.json`: solo
 // esos medios tienen fichero.
 function estBarraComparar(){
-  const { comparados } = ESTADISTICAS, medios = estPalabras()?.medios || {}, grupos = new Map();
+  const { comparados } = ESTADISTICAS, indice = EST_FICHEROS.get('palabras.json'), medios = indice?.datos?.medios || {}, grupos = new Map();
   for (const [d, m] of Object.entries(medios)) if (!comparados.includes(d)) grupos.set(m.g, [...(grupos.get(m.g) || []), [d, m.n]]);
   const opciones = [...grupos].sort((a, b) => a[0].localeCompare(b[0])).map(([g, ds]) => `<optgroup label="${escapeHtml(g || t('estSinSeguimiento'))}">${ds.sort((a, b) => a[1].localeCompare(b[1])).map(([d, n]) => `<option value="${escapeHtml(d)}">${escapeHtml(n)}</option>`).join('')}</optgroup>`).join('');
-  return `${estBoton('salir-comparar', `‹ ${t('estTodos')}`)}${comparados.length >= MAX_MEDIOS ? '' : EST_FICHEROS.get('palabras.json')?.error ? estReintentar('palabras.json', 'estErrorPalabras')
+  return `${estBoton('salir-comparar', `‹ ${t('estTodos')}`)}${comparados.length >= MAX_MEDIOS ? '' : indice?.error || indice?.datos === null ? estReintentar('palabras.json', 'estErrorPalabras')
     : `<select id="est-anadir-medio" aria-label="${escapeHtml(t('estAnadirMedio'))}"><option value="">+ ${escapeHtml(t('estAnadirMedio'))}</option>${opciones}</select>`}`;
 }
 
@@ -119,16 +122,20 @@ function estSalirDeComparar(){
   document.querySelector('#estadisticas-panel [data-est="comparar-medios"]')?.focus({ preventScroll: true });
 }
 // Con la lista cerrada, una letra o una flecha ya cambia el valor: entonces se
-// añade con Intro y no a cada tecla. Desplegada, o con ratón, al elegir.
-let EST_TANTEO = false;
+// añade con Intro y no a cada tecla. Desplegada (Espacio, Alt y flecha o el ratón), al elegir.
+let EST_TANTEO = false, EST_DESPLEGADA = false;
 function estAnadirMedio(lista){
   if (EST_TANTEO || !lista.value) return;
+  EST_DESPLEGADA = false;
   estCambiarComparados([...ESTADISTICAS.comparados, lista.value]);
 }
 function estTeclaAnadir(e){
   if (e.target.id !== 'est-anadir-medio') return false;
   const { value } = e.target;
-  EST_TANTEO = !e.altKey && (/^(Arrow|Page|Home|End)/.test(e.key) || e.key.length === 1 && (e.key !== ' ' || !!value));
+  const flecha = /^(Arrow|Page|Home|End)/.test(e.key);
+  if (flecha && e.altKey || e.key === 'F4' || e.key === ' ' && !value) EST_DESPLEGADA = true;
+  else if (/^(Enter|Escape|Tab)$/.test(e.key)) EST_DESPLEGADA = false;
+  EST_TANTEO = !EST_DESPLEGADA && (flecha || e.key.length === 1);
   if (e.key !== 'Enter' || !value) return false;
   e.preventDefault(); estAnadirMedio(e.target);
   return true;
@@ -136,7 +143,7 @@ function estTeclaAnadir(e){
 // Lo tanteado y no confirmado no se queda puesto como si estuviera elegido.
 function estDejarAnadir(e){
   if (e.target.id !== 'est-anadir-medio') return;
-  EST_TANTEO = false;
+  EST_TANTEO = false; EST_DESPLEGADA = e.type === 'pointerdown';
   if (e.type === 'focusout') e.target.value = '';
 }
 function estCambiarComparados(comparados){

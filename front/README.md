@@ -150,7 +150,8 @@ en `shared/estadisticas/comparar.js`.
   medio. No se sabe cuál: no se dice.
 - El periodo va una vez, en el título; si los ficheros son de noches distintas,
   cada medio lleva el suyo. Los titulares por día, frente a la media del propio
-  medio, para que quepan juntos uno de 60 y otro de 400.
+  medio, para que quepan juntos uno de 60 y otro de 400. Los rescatados de un día
+  sin leer se dicen en su texto y no entran en la media.
 - Con teclado, un medio se añade con Intro: con la lista cerrada, cada letra o
   flecha ya cambia su valor.
 - Lo que baja, comprimido (muestra del 31/12/2026): El País, ABC y Faro de Vigo,
@@ -166,6 +167,10 @@ lleva a donde se estaba. La caja cambia de palabra y conserva la comunidad. Lee
 - La comunidad es la del medio, no la del asunto.
 - «Pocos datos», «otro idioma» y «sin datos» son cosas distintas y ninguna es un
   cero, que lleva su 0,0. El motivo va en el detalle.
+- Si `palabras-comunidades.json` y los trozos no son de la misma noche no hay
+  cifra: lo que ayer daba para una puede no darlo hoy. Se reintentan juntos.
+- Las palabras de una comunidad salen de su prensa en el idioma en que más se
+  publica allí, sin fórmulas; si la hay en otro, el título dice de cuál.
 - Una palabra con traducción (`shared/estadisticas/variantes.js`) suma sus formas
   en cada idioma, y se dice cuáles. Sin ella, los medios en un idioma en que no
   parece escribirse así no cuentan.

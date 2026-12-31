@@ -22,14 +22,15 @@ function diasComunes(series){
 
 // Titulares por día. `ritmo` es cada día frente a su propia media (100 = un
 // día suyo cualquiera), sobre los días comunes: así caben en la misma gráfica
-// un medio de 60 titulares y otro de 400. Un hueco sigue siendo null.
+// un medio de 60 titulares y otro de 400. Un hueco sigue siendo null; con media
+// cero no hay proporción que dar y `ritmo` es null entero.
 export function titularesPorDia(series){
   const comunes = diasComunes(series);
   return {
     comunes,
     medios: series.map(s => {
       const media = comunes.length ? suma(comunes.map(i => s[i])) / comunes.length : null;
-      return { media, ritmo: s.map(n => n == null || !media ? null : 100 * n / media) };
+      return { media, ritmo: media ? s.map(n => n == null ? null : 100 * n / media) : null };
     }),
   };
 }

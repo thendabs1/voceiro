@@ -300,6 +300,7 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .est-sug b{grid-column:1/-1}
   .est-cols{grid-template-columns:minmax(0,1fr)}
   .est-cols-cab{position:static}
+  .est-frente :is(th,td):nth-child(n+4){width:4.8em;padding-left:12px}
   .est-comparar-sec div{grid-template-columns:minmax(0,1fr);gap:0}.est-comparar-sec i{height:5px}
   .est-col-n{display:block;margin-top:8px}
   .est-ficha{display:block}

@@ -50,7 +50,9 @@ test('un día a cero cuenta y un medio sin ningún día no se inventa', () => {
   assert.deepEqual(titularesPorDia([[0, 20], [10, 10]]).medios[0].ritmo, [0, 200]);
   const r = titularesPorDia([[null, null], [10, 10]]);
   assert.deepEqual(r.comunes, []);
-  assert.deepEqual(r.medios[0], { media: null, ritmo: [null, null] });
+  assert.deepEqual(r.medios[0], { media: null, ritmo: null });
+  // Media cero en los días comunes: no hay proporción, y no por eso falta el dato.
+  assert.deepEqual(titularesPorDia([[0, 0, 20], [10, 10, null]]).medios[0], { media: 0, ritmo: null });
   assert.deepEqual(titularesPorDia([]), { comunes: [], medios: [] });
 });
 

@@ -36,7 +36,7 @@ function contexto(vista, ficheros = {}){
   const panel = { ...nodo('panel'), querySelector: parte, contains: () => false };
   c.document = { getElementById: id => id === 'estadisticas-panel' ? panel : parte('#' + id), querySelector: q => parte(q.split(' ').at(-1)), querySelectorAll: () => [], body: nodo('body'), activeElement: null };
   const indice = { generado: '2026-12-30T12:00:00+01:00', medios: INDICE.medios, dias: DIAS.map(fecha => ({ fecha })), serie_dias: DIAS,
-    serie: Object.fromEntries(Object.keys(INDICE.medios).map((d, i) => [d, { titulares: DIAS.map((_, j) => 10 + i + j % 7) }])) };
+    serie: Object.fromEntries(Object.keys(INDICE.medios).map((d, i) => [d, { titulares: DIAS.map((_, j) => 10 + i + j % 7), ok: DIAS.map(() => 1), pasadas: DIAS.map(() => 1) }])) };
   Object.assign(c.api.s, { vista, abierto: true, fecha: DIAS[29], indice, dia: { fecha: DIAS[29], medios: {} }, cargadoEn: Date.now() });
   const todos = { 'palabras.json': INDICE, 'palabras-b-000.json': TROZO, 'palabras-comunidades.json': { generado: INDICE.generado, periodo: INDICE.periodo, comunidades: COM.comunidades },
     ...Object.fromEntries(Object.values(MEDIOS).map(m => [`palabras-medio-${m.dominio}.json`, m])), ...ficheros };
@@ -94,6 +94,20 @@ test('comparar: con menos de dos pide los que faltan; mientras llega uno, espera
   assert.match(columnas(ver(['elpais.com', 'abc.es', 'farodevigo.es'], { [abc]: { nulo: true } }))[1], /Sin datos/);
 });
 
+test('comparar: sin el índice de medios se puede reintentar; un medio sin fichero no «no da la hora»', () => {
+  for (const f of [{ nulo: true }, { error: true }]) assert.match(comparados(['abc.es'], { 'palabras.json': f }).api.estBarra(), /reintentar-fichero" data-valor="palabras.json"/);
+  const h = comparados(tres, { 'palabras-medio-abc.es.json': { nulo: true } }).api.estPantallaComparar().lista, horas = h.slice(h.indexOf('Hora de'));
+  assert.match(texto(columnas(horas)[1]), /Sin datos/); assert.doesNotMatch(columnas(horas)[1], /No da la hora/);
+});
+
+test('comparar: un día sin leer lleva sus titulares rescatados y no entra en la media; con media cero, las cifras sin %', () => {
+  const dias = serie => { const c = comparados(['elpais.com', 'abc.es']); c.api.s.indice.serie['elpais.com'] = serie; const { lista } = c.api.estPantallaComparar(); return [...columnas(lista.slice(lista.lastIndexOf('est-tit')))[0].matchAll(/<span class="([^"]*)" style="--est-valor:([^"]+)" title="([^"]+)"/g)].map(m => m.slice(1)); };
+  const n = DIAS.map((_, i) => i === 29 ? 900 : 100), ok = DIAS.map((_, i) => i === 29 ? 0 : 1), pasadas = DIAS.map(() => 1);
+  const con = dias({ titulares: n, ok, pasadas });
+  assert.match(con[29][2], /900 titulares · sin leer$/); assert.equal(con[29][0], 'sin-leer'); assert.match(con[0][2], /100 titulares · 100\s%$/);
+  const cero = dias({ titulares: DIAS.map(() => 0), ok: pasadas, pasadas }); assert.equal(cero[3][0], ''); assert.match(cero[3][2], /0 titulares$/);
+});
+
 test('comparar: secciones con su tilde; las que no se sabe si faltan son «< X»', () => {
   const { lista } = comparados(['elpais.com', 'farodevigo.es']).api.estPantallaComparar(), fila = s => texto(lista.match(new RegExp(`<tr><th scope="row">${s}<.*?</tr>`, 's'))[0]);
   assert.equal(fila('españa'), 'españa 26,8 % 7,9 %'); assert.equal(fila('gran vigo'), 'gran vigo &lt; 0,1 % 6,8 %');
@@ -114,6 +128,12 @@ test('comparar: con la lista cerrada, teclear no añade medios hasta pulsar Intr
   const tecla = (key, value = lista.value, mas) => { c.api.estTeclaAnadir({ target: lista, key, altKey: false, preventDefault(){}, ...mas }); if (value !== lista.value){ lista.value = value; c.api.estAnadirMedio(lista); } };
   tecla('e', 'eldesmarque.com'); tecla('l'); tecla(' '); tecla('p', 'elpais.com'); tecla('ArrowDown', 'abc.es'); assert.equal(ids(), '');
   tecla('Enter'); assert.equal(ids(), 'abc.es');
+  // Desplegada, las flechas son para elegir y Intro lo confirma, llegue o no a la página.
+  for (const abre of [[' '], ['ArrowDown', '', { altKey: true }]]){
+    c.api.s.comparados = ['abc.es']; lista.value = ''; tecla(...abre); tecla('ArrowDown'); tecla('e'); lista.value = 'elpais.com'; c.api.estAnadirMedio(lista); assert.equal(ids(), 'abc.es,elpais.com');
+    lista.value = ''; tecla('ArrowDown', 'farodevigo.es'); assert.equal(ids(), 'abc.es,elpais.com');
+  }
+  c.api.s.comparados = ['abc.es'];
   // Desplegada con Espacio o Alt+↓ y con ratón, al elegir. Lo no confirmado se quita al salir.
   lista.value = ''; tecla(' '); lista.value = 'elpais.com'; c.api.estAnadirMedio(lista); assert.equal(ids(), 'abc.es,elpais.com');
   lista.value = ''; tecla('f', 'farodevigo.es'); c.api.estDejarAnadir({ target: lista, type: 'focusout' }); assert.deepEqual([ids(), lista.value], ['abc.es,elpais.com', '']);
@@ -127,13 +147,23 @@ const filaDe = (h, com) => h.match(new RegExp(`<button[^>]*data-valor="c:${com}"
 test('por comunidad: cifra con barra, y «pocos datos», «otro idioma» y «sin datos» sin ella', () => {
   const vacia = { ...COM.comunidades, Murcia: { medios: 0, titulares: 0, estado: 'sin_datos' } }, medios = Object.entries(COM.medios).flatMap(([d, m]) => m.g === 'Regional · Murcia' ? [d] : []);
   const trozo = { ...TROZO, titulares_medio: TROZO.titulares_medio.map((n, i) => medios.includes(TROZO.medios[i]) ? 0 : n) };
-  const { lista } = por('percebe', {}, { 'palabras-b-000.json': trozo, 'palabras-comunidades.json': { generado: 'x', periodo: INDICE.periodo, comunidades: vacia } }).api.estPantallaComunidades();
+  const { lista } = por('percebe', {}, { 'palabras-b-000.json': trozo, 'palabras-comunidades.json': { generado: INDICE.generado, periodo: INDICE.periodo, comunidades: vacia } }).api.estPantallaComunidades();
   assert.match(texto(filaDe(lista, 'Murcia')), /^Murcia sin datos$/); assert.match(texto(filaDe(lista, 'Ceuta')), /^Ceuta pocos datos$/);
   const vivienda = por('vivienda').api.estPantallaComunidades();
   assert.match(texto(filaDe(vivienda.lista, 'Madrid')), /^Madrid 31,4$/); assert.match(filaDe(vivienda.lista, 'Madrid'), /<i style="width:100%"/);
   assert.match(vivienda.lista, /Por mil titulares de la prensa regional · 9 dic – 30 dic.*todas: 14,9/is); assert.match(vivienda.lista, /habitatge/);
   // En catalán no se dice así y no está en la tabla de traducciones.
   const sequia = por('secano', {}, { 'palabras-b-000.json': { ...TROZO, p: { secano: TROZO.p.sequia } } }).api.estPantallaComunidades(); assert.match(texto(filaDe(sequia.lista, 'Cataluña')), /^Cataluña otro idioma$/); assert.match(sequia.lista, /catalán/);
+});
+
+test('por comunidad: con los ficheros de noches distintas no hay cifra, y se reintentan juntos', () => {
+  const { lista, detalle } = por('vivienda', {}, { 'palabras-comunidades.json': { generado: 'ayer', periodo: INDICE.periodo, comunidades: COM.comunidades } }).api.estPantallaComunidades();
+  assert.match(lista, /reintentar-fichero" data-valor="palabras-b-000.json palabras-comunidades.json"/); assert.doesNotMatch(lista, /est-com"/); assert.equal(detalle, '');
+});
+
+test('por comunidad: donde se publica en dos idiomas, sus palabras dicen de cuál salen', () => {
+  const titulo = com => texto(por('vivienda', { sel: 'c:' + com }).api.estPantallaComunidades().detalle.match(/<h3 class="est-tit">.*?<\/h3>/)[0]);
+  assert.equal(titulo('Galicia'), 'Palabras que usa más, por mil titulares · prensa en español'); assert.equal(titulo('Madrid'), 'Palabras que usa más, por mil titulares');
 });
 
 test('por comunidad: un cero lleva su 0,0 y ninguna barra', () => {
