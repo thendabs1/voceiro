@@ -35,6 +35,12 @@ import {
   filtrarAvisos, agruparAvisos,
 } from './tiempo/avisos.js';
 
+// Estadísticas: comparar medios y ver una palabra por comunidad.
+import { porMil } from './estadisticas/numeros.js';
+import { MAX_MEDIOS, nombreSeccion, palabrasPropias, repartoHoras, repartoSecciones, titularesPorDia } from './estadisticas/comparar.js';
+import { comunidadDe, idiomasSinPalabra, palabraPorComunidad, recuentosDe } from './estadisticas/comunidades.js';
+import { variantesDe } from './estadisticas/variantes.js';
+
 import { I18N, traducir, idiomaValido } from './idiomas/index.js';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
 import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, destinoResultados } from './consultas/registro.js';
