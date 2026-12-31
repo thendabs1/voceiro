@@ -32,6 +32,10 @@ Añadir/editar medios NO requiere tocar la lógica de recolector.py.
 #   ('scrape', url, 'noverify') ídem, sin verificar el certificado TLS
 #   ('gn',)                   búsqueda site:dominio en Google News
 #   ('gn', query)             ídem con operadores extra en la query
+#
+# 'zonas' (opcional): zona IANA en la que escribe la hora cada tipo de fuente,
+# {'rss': 'UTC'}, si no es la que declara o no declara ninguna. No es un
+# desfase: así vale en verano y en invierno. Solo rss, sitemap y scrape.
 MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     # DEPORTES
@@ -51,6 +55,8 @@ MEDIA_CATALOG = [
         { 'd':'mundodeportivo.com','n':'Mundo Deportivo','type':'diario','sector':'deportes','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes','futbol','catalan'],
           'fuentes':[('rss', 'https://www.mundodeportivo.com/feed/rss/home/'), ('scrape',)] },
         { 'd':'palco23.com','n':'Palco23','type':'digital','sector':'deportes','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes','negocio'],
+          # El feed escribe «CET», que no se reconoce como zona.
+          'zonas':{'rss': 'Europe/Madrid'},
           'fuentes':[('rss', 'https://www.palco23.com/rss.xml'), ('scrape',)] },
         { 'd':'relevo.com','n':'Relevo','type':'digital','sector':'deportes','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes','digital'],
           'fuentes':[('rss', 'https://www.relevo.com/rss/'), ('scrape',)] },
@@ -92,6 +98,8 @@ MEDIA_CATALOG = [
         { 'd':'finect.com','n':'Finect','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','finanzas'],
           'fuentes':[('rss', 'https://www.finect.com/v4/bff/rss/articles.rss'), ('scrape',)] },
         { 'd':'idealista.com','n':'Idealista News','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','vivienda'],
+          # Una hora de menos en invierno y dos en verano (oct.-dic. 2026): escribe la hora UTC.
+          'zonas':{'rss': 'UTC'},
           'fuentes':[('rss', 'https://www.idealista.com/news/rss/v2/latest-news.xml', 'relay'), ('gn',)] },
         { 'd':'invertia.com','n':'Invertia','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','mercados'],
           'fuentes':[('rss', 'https://www.elespanol.com/rss/invertia/'), ('scrape',)] },
@@ -184,6 +192,8 @@ MEDIA_CATALOG = [
         { 'd':'culturainquieta.com','n':'Cultura Inquieta','type':'revista','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural'],
           'fuentes':[('rss', 'https://www.culturainquieta.com/feed/'), ('scrape',)] },
         { 'd':'elsaltodiario.com','n':'El Salto','type':'digital','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','progresista'],
+          # El feed resta siempre dos horas, también en invierno: «Etc/GMT-2» es +02:00 fijo.
+          'zonas':{'rss': 'Etc/GMT-2'},
           'fuentes':[('rss', 'https://www.elsaltodiario.com/general/feed'), ('scrape',), ('gn',)] },
         { 'd':'ethic.es','n':'Ethic','type':'revista','sector':'cultura','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural','sociedad'],
           'fuentes':[('rss', 'https://www.ethic.es/rss/', 'relay'), ('gn',)] },
@@ -276,6 +286,8 @@ MEDIA_CATALOG = [
         { 'd':'nuevarevista.net','n':'Nueva Revista','type':'revista','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['cultural','ideas'],
           'fuentes':[('rss', 'https://www.nuevarevista.net/feed/'), ('scrape',), ('gn',)] },
         { 'd':'okdiario.com','n':'OK Diario','type':'digital','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','digital','conservador'],
+          # La portada no pone zona; el feed, sí.
+          'zonas':{'scrape': 'Europe/Madrid'},
           'fuentes':[('rss', 'https://okdiario.com/feed/'), ('scrape',)] },
         { 'd':'ondacero.es','n':'Onda Cero','type':'radio','sector':'generalista','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','radio'],
           'fuentes':[('rss', 'https://www.ondacero.es/rss/8145.xml'), ('scrape',)] },
@@ -352,6 +364,8 @@ MEDIA_CATALOG = [
         { 'd':'diariodelaltoaragon.es','n':'Diario del AltoAragón','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon','huesca'],
           'fuentes':[('rss', 'https://www.diariodelaltoaragon.es/rss/'), ('scrape',)] },
         { 'd':'diariodeteruel.es','n':'Diario de Teruel','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon','teruel'],
+          # El feed marca +0200 también en invierno.
+          'zonas':{'rss': 'Europe/Madrid'},
           'fuentes':[('rss', 'https://www.diariodeteruel.es/rss'), ('scrape',)] },
         { 'd':'elperiodicodearagon.com','n':'El Periódico de Aragón','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon'],
           'fuentes':[('rss', 'https://www.elperiodicodearagon.com/rss/'), ('scrape',)] },
@@ -402,6 +416,8 @@ MEDIA_CATALOG = [
         { 'd':'atlanticohoy.com','n':'Atlántico Hoy','type':'digital','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
           'fuentes':[('rss', 'https://www.atlanticohoy.com/uploads/feeds/feed_atlantico-hoy_es.xml'), ('sitemap', 'https://www.atlanticohoy.com/uploads/feeds/google_sitemap_atlantico-hoy_es.xml'), ('scrape',)] },
         { 'd':'canarias7.es','n':'Canarias 7','type':'diario','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
+          # El feed escribe la hora canaria, pero la marca como peninsular.
+          'zonas':{'rss': 'Atlantic/Canary'},
           'fuentes':[('rss', 'https://www.canarias7.es/rss/portada.xml'), ('scrape',)] },
         { 'd':'diariodeavisos.com','n':'Diario de Avisos','type':'diario','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
           'fuentes':[('rss', 'https://www.diariodeavisos.com/rss/'), ('scrape',)] },
@@ -514,6 +530,8 @@ MEDIA_CATALOG = [
         { 'd':'regio7.cat','n':'Regió7','type':'diario','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','catalan'],
           'fuentes':[('rss', 'https://www.regio7.cat/rss/'), ('scrape',), ('gn',)] },
         { 'd':'reusdigital.cat','n':'Reus Digital','type':'digital','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','local'],
+          # El feed no pone zona.
+          'zonas':{'rss': 'Europe/Madrid'},
           'fuentes':[('rss', 'https://reusdigital.cat/rss'), ('scrape',)] },
         { 'd':'segre.com','n':'Segre','type':'diario','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','catalan'],
           'fuentes':[('rss', 'https://www.segre.com/ca/rss/home.xml'), ('scrape',)] },
@@ -995,6 +1013,8 @@ MEDIA_CATALOG = [
         { 'd':'ilsole24ore.com','n':'Il Sole 24 Ore','type':'diario','sector':'economia','ambito':'internacional','region':None,'pais':'italia','langs':['it'],'lang_principal':'it','tags':['economia','italia'],
           'fuentes':[('rss', 'https://www.ilsole24ore.com/rss/homepage.xml'), ('scrape',), ('gn',)] },
         { 'd':'lastampa.it','n':'La Stampa','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'italia','langs':['it'],'lang_principal':'it','tags':['generalista','italia'],
+          # El feed escribe la hora UTC, pero la marca como italiana.
+          'zonas':{'rss': 'UTC'},
           'fuentes':[('rss', 'https://www.lastampa.it/rss/copertina.xml'), ('scrape',), ('gn',)] },
         { 'd':'repubblica.it','n':'La Repubblica','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'italia','langs':['it'],'lang_principal':'it','tags':['generalista','italia'],
           'fuentes':[('rss', 'https://www.repubblica.it/rss/homepage/rss2.0.xml'), ('scrape',), ('gn',)] },
@@ -1015,6 +1035,8 @@ MEDIA_CATALOG = [
         { 'd':'eluniversal.com.mx','n':'El Universal','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'mexico','langs':['es'],'lang_principal':'es','tags':['generalista','mexico'],
           'fuentes':[('rss', 'https://www.eluniversal.com.mx/arc/outboundfeeds/rss/?outputType=xml'), ('scrape',), ('gn',)] },
         { 'd':'milenio.com','n':'Milenio','type':'diario','sector':'generalista','ambito':'internacional','region':None,'pais':'mexico','langs':['es'],'lang_principal':'es','tags':['generalista','mexico'],
+          # Su portada escribe la hora de México y se leía como UTC.
+          'zonas':{'scrape': 'America/Mexico_City'},
           'fuentes':[('scrape', 'https://www.milenio.com', 'relay'), ('gn',)] },
     ]},
 
@@ -1242,6 +1264,7 @@ GN_LOCALE = {
 # HELPERS (opcionales, útiles para análisis y depuración)
 # ================================================================
 from urllib.parse import quote_plus
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 def google_news_url(domain, lang='es', extra_q=None):
     """
     Construye la URL del RSS de búsqueda de Google News para un dominio.
@@ -1383,6 +1406,8 @@ def _validar_catalogo():
         for f in fuentes_de(it):
             if _fuente_invalida(f):
                 warnings.warn(f"{d}: fuente mal formada {f!r}")
+        if _zonas_invalidas(it):
+            warnings.warn(f"{d}: zonas mal formadas {it['zonas']!r}")
 
 
 # Aridad válida por tipo de fuente (sin contar el tipo): (mín, máx)
@@ -1404,6 +1429,20 @@ def _fuente_invalida(f):
         if len(args) == 2 and args[1] not in opciones:
             return True
     return False
+
+
+def _zonas_invalidas(medio):
+    """`zonas` solo nombra tipos que el medio usa y zonas que existen."""
+    zonas = medio.get('zonas')
+    if zonas is None:
+        return False
+    if not isinstance(zonas, dict) or not zonas:
+        return True
+    usados = {f[0] for f in fuentes_de(medio)} & {'rss', 'sitemap', 'scrape'}
+    try:
+        return any(t not in usados or not ZoneInfo(z) for t, z in zonas.items())
+    except (ValueError, TypeError, ZoneInfoNotFoundError):
+        return True
 
 
 def fuentes_de(medio):

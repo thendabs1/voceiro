@@ -1,9 +1,12 @@
 """Fechas de fuentes y noticias: interpretación, estimación y formato corto."""
 
 from collections import defaultdict
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 import json
 import re
 
@@ -87,6 +90,28 @@ def _fecha_y_dia(raw):
     return (iso, '') if iso else ('', _dia_de_fecha(raw))
 
 
+# Zona en la que escribe la hora la fuente que se está leyendo, si no es la que
+# declara (`zonas` del catálogo). Cada hilo de la cosecha tiene la suya.
+_ZONA_FUENTE = ContextVar('zona_fuente', default=None)
+
+
+@contextmanager
+def leer_en_zona(zona):
+    """Dentro del bloque, las fechas escritas se leen en `zona` (nombre IANA),
+    diga lo que diga la fuente. Con None no cambia nada."""
+    token = _ZONA_FUENTE.set(ZoneInfo(zona) if zona else None)
+    try:
+        yield
+    finally:
+        _ZONA_FUENTE.reset(token)
+
+
+def _escrita_a_iso(dt):
+    """ISO de una hora escrita por la fuente, en su zona real si se conoce."""
+    zona = _ZONA_FUENTE.get()
+    return _to_iso_madrid(dt.replace(tzinfo=zona) if zona else dt)
+
+
 def _rss_date_to_iso(raw):
     if not raw:
         return ''
@@ -96,7 +121,7 @@ def _rss_date_to_iso(raw):
 
     try:
         dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
-        return _to_iso_madrid(dt)
+        return _escrita_a_iso(dt)
     except (ValueError, AttributeError):
         pass
 
@@ -106,7 +131,7 @@ def _rss_date_to_iso(raw):
     try:
         dt = parsedate_to_datetime(raw)
         if dt is not None:
-            return _to_iso_madrid(dt)
+            return _escrita_a_iso(dt)
     except (TypeError, ValueError):
         pass
 
@@ -121,7 +146,7 @@ def _rss_date_to_iso(raw):
                     f"{d} {mes_en} {y} {hms}" + (f" {tz.upper()}" if tz else ''))
                 if dt.tzinfo is None:
                     dt = dt.replace(tzinfo=config.TZ_MADRID)
-                return _to_iso_madrid(dt)
+                return _escrita_a_iso(dt)
             except (TypeError, ValueError):
                 pass
 
@@ -133,7 +158,7 @@ def _rss_date_to_iso(raw):
             dt = datetime(int(y), int(mo), int(d),
                           int(h or 0), int(mi or 0), int(se or 0),
                           tzinfo=config.TZ_MADRID)
-            return _to_iso_madrid(dt)
+            return _escrita_a_iso(dt)
         except ValueError:
             pass
 

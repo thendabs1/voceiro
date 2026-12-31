@@ -25,6 +25,7 @@ from .fechas import (
     _rss_date_to_iso,
     _solo_dia,
     _to_iso_madrid,
+    leer_en_zona,
 )
 from .texto import (
     SLUG_RE,
@@ -571,6 +572,12 @@ ETIQUETA_FUENTE = {
 
 
 def _probar_fuente(medio, f):
+    """Ejecuta una fuente leyendo sus horas en la zona que diga el catálogo."""
+    with leer_en_zona((medio.get('zonas') or {}).get(f[0])):
+        return _ejecutar_fuente(medio, f)
+
+
+def _ejecutar_fuente(medio, f):
     """Ejecuta una fuente ('rss', url[, 'relay' | 'relay-es']),
     ('scrape'[, url[, 'relay' | 'noverify']])…"""
     tipo, args = f[0], f[1:]

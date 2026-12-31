@@ -62,6 +62,12 @@ mejora de precisión. La agrupación usa la declarada dentro del margen de seis
 horas desde la primera recogida; después, estimada o recogida. Este margen
 no demuestra que una fecha sea de publicación y no de celebración.
 
+Si una fuente escribe la hora en una zona que no declara, o declara otra, se
+anota en `zonas` del catálogo (`medios.py`), por tipo de fuente. Afecta solo a
+las horas escritas, no a las relativas ni a los timestamps, y no corrige lo ya
+publicado. Para detectarlo: un retraso mínimo entre publicación y recogida
+pegado a 60, 120… minutos, contrastado con la hora del artículo.
+
 ## Diagnóstico y límites de cobertura
 
 Empezar por los logs y `runs.intentos`: indican alternativas probadas y fuente
