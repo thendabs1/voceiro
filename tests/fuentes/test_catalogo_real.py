@@ -3,7 +3,7 @@ from collections import Counter
 import unittest
 from urllib.parse import urlsplit
 
-from medios import MEDIA_CATALOG, todos_los_medios
+from medios import MEDIA_CATALOG, _zonas_invalidas, todos_los_medios
 from cosecha import catalogo, config
 
 
@@ -35,6 +35,13 @@ HOSTS_DE_FUENTE_EXTERNOS = {
 
 
 class CatalogoReal(unittest.TestCase):
+    def test_zonas_nombran_fuentes_del_medio_y_zonas_reales(self):
+        self.assertEqual([m['d'] for m in todos_los_medios() if _zonas_invalidas(m)], [])
+        rss = {'fuentes': [('rss', 'https://ejemplo.test/feed'), ('gn',)]}
+        for zonas in ({}, {'scrape': 'UTC'}, {'gn': 'UTC'}, {'rss': 'Europa/Madrid'}, {'rss': ''}, {'rss': None}):
+            with self.subTest(zonas=zonas):
+                self.assertTrue(_zonas_invalidas({**rss, 'zonas': zonas}))
+
     def test_dominios_unicos_y_metadatos_publicables(self):
         originales = [m for g in MEDIA_CATALOG for m in g['items']]
         duplicados = {d: n for d, n in Counter(m['d'] for m in originales).items() if n > 1}
