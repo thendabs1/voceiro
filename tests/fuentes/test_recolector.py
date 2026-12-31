@@ -46,6 +46,42 @@ class Extraccion(unittest.TestCase):
                 self.assertEqual(datetime.fromisoformat(extraidos[0]['fecha_pub']).timestamp(),
                                  datetime.fromisoformat('2026-10-20T10:00:00+00:00').timestamp())
 
+    def _hora_leida(self, medio, fuente, contenido):
+        with patch.object(fuentes.SESSION, 'get', return_value=respuesta(contenido.encode())):
+            return fuentes._probar_fuente(medio, fuente)[0][0]['fecha_pub']
+
+    def test_la_zona_del_catalogo_manda_sobre_la_que_declara_el_feed(self):
+        # (hora del feed, zona del medio, hora de Madrid que da el artículo).
+        for escrita, zona, esperada in (
+            ('Tue, 29 Dec 2026 13:51:32 +0100', 'Atlantic/Canary', '2026-12-29T14:51:32+01:00'),
+            ('Tue, 29 Dec 2026 09:42:24 +0100', 'UTC', '2026-12-29T10:42:24+01:00'),
+            ('Fri, 23 Oct 2026 09:42:24 +0200', 'UTC', '2026-10-23T11:42:24+02:00'),
+            ('2026-12-31T06:21:00Z', 'Atlantic/Azores', '2026-12-31T08:21:00+01:00'),
+            ('2026-10-23T06:21:00Z', 'Atlantic/Azores', '2026-10-23T08:21:00+02:00'),
+            ('Wed, 30 Dec 2026 18:40:00 +0200', 'Europe/Madrid', '2026-12-30T18:40:00+01:00'),
+            ('Wed, 30 Dec 2026 12:28:24 CET', 'Europe/Madrid', '2026-12-30T12:28:24+01:00'),
+            ('2026-12-30 13:25:00', 'Europe/Madrid', '2026-12-30T13:25:00+01:00'),
+        ):
+            with self.subTest(escrita=escrita, zona=zona):
+                xml = (f'<rss><channel><item><title>{TITULO}</title><link>https://ejemplo.test/a</link>'
+                       f'<pubDate>{escrita}</pubDate></item></channel></rss>')
+                self.assertEqual(self._hora_leida({**MEDIO, 'zonas': {'rss': zona}},
+                                                  ('rss', 'https://ejemplo.test/feed'), xml), esperada)
+
+    def test_la_zona_es_de_un_tipo_de_fuente_y_no_pasa_a_la_siguiente(self):
+        html = (f'<article><h2><a href="/noticias/un-nuevo-presupuesto-municipal-123">{TITULO}</a></h2>'
+                '<time datetime="2026-12-30 23:59">x</time></article>')
+        mexico = {**MEDIO, 'zonas': {'scrape': 'America/Mexico_City'}}
+        self.assertEqual(self._hora_leida(mexico, ('scrape',), html), '2026-12-31T06:59:00+01:00')
+        # Fuera de la lectura no queda nada puesto, tampoco si falla.
+        self.assertEqual(fechas._rss_date_to_iso('2026-12-30 23:59'), '2026-12-31T00:59:00+01:00')
+        with patch.object(fuentes, '_scrape', side_effect=ValueError), self.assertRaises(ValueError):
+            fuentes._probar_fuente(mexico, ('scrape',))
+        self.assertEqual(fechas._rss_date_to_iso('2026-12-30 23:59'), '2026-12-31T00:59:00+01:00')
+        self.assertEqual(self._hora_leida({**MEDIO, 'zonas': {'rss': 'America/Mexico_City'}}, ('scrape',), html),
+                         '2026-12-31T00:59:00+01:00')
+        self.assertEqual(self._hora_leida(MEDIO, ('scrape',), html), '2026-12-31T00:59:00+01:00')
+
     def test_feed_recupera_xml_si_feedparser_no_extrae(self):
         xml = f'<rss><channel><item><title>{TITULO}</title><link>https://ejemplo.test/a</link></item></channel></rss>'
         with patch.object(fuentes.feedparser, 'parse', return_value=SimpleNamespace(entries=[])):
