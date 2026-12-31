@@ -302,5 +302,5 @@ function estDetalle(clave, hoja = false){
     ${clave ? `<button type="button" class="est-ico" data-est="total" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
     ${estCifras([[`${t('estTitulares')}, ${estDiaCorto()}`, y ?? t(tono === 'sin-leer' ? 'estSinLeer' : 'estSinDatos')], [t('estHabitual', { dia: estSemana(s.fecha) }), estCifraHabitual(habitual)], [t('estDiferencia'), estPorcentaje(diferencia) || null]])}${estLista(dominio ? [[t('estLectura'), sinLeer && y != null ? t('estSinLeer') : null]]
       : [[t('estComparados'), habitual == null ? null : t('estNDe', { n: estNumero(comparados), total: estNumero(dominios.length) })], [t('estMediosSinLeer'), sinLeer || null]])}
-    ${estBarras(datos)}${dominio ? estPropias(dominio) : ''}${estDetalleDia(dominios, dominio)}`;
+    ${estBarras(datos)}${dominio ? estConDatos(() => estPropias(dominio)) : ''}${estDetalleDia(dominios, dominio)}`;
 }

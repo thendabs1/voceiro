@@ -137,19 +137,17 @@ function estEstado(detalle){
   return s.salto ? escapeHtml(t('estDiaFuera', { de: estFecha(s.salto), a: estFecha(s.fecha) })) : '';
 }
 const estClaveFoco = el => el?.id || (el?.dataset?.est ? [el.dataset.est, el.dataset.valor, el.dataset.zona].join('|') : '');
-// Un fichero que no cumple su contrato puede fallar al pintarse, ahora o al abrir
-// otro tema: se tira lo guardado y la pantalla ofrece reintentar.
-function pintarEstadisticas(){
-  try { estPintar(); }
+// Un fichero que no cumple su contrato puede fallar al preparar lo que se enseña
+// de él: se tira lo guardado y se ofrece reintentar.
+function estConDatos(preparar){
+  try { return preparar(); }
   catch (e){
-    const malos = estFicherosQueTocan().filter(n => EST_FICHEROS.get(n)?.datos);
-    if (!malos.length) throw e;
-    console.warn('[estadísticas]', malos.join(' '), e);
-    for (const n of malos) EST_FICHEROS.set(n, { error: true });
-    estPintar();
+    console.warn('[estadísticas]', e);
+    for (const n of estFicherosQueTocan()) if (EST_FICHEROS.get(n)?.datos) EST_FICHEROS.set(n, { error: true });
+    return preparar();
   }
 }
-function estPintar(){
+function pintarEstadisticas(){
   const s = ESTADISTICAS, panel = document.getElementById('estadisticas-panel');
   if (!panel) return;
   panel.hidden = !s.abierto;
@@ -162,29 +160,27 @@ function estPintar(){
       <div class="est-cuerpo"><div class="est-lista"></div><aside class="est-detalle" aria-labelledby="est-detalle-titulo"></aside></div>
       <dialog class="est-hoja" aria-labelledby="est-hoja-titulo"></dialog>
       <p class="est-nota est-pie"><span id="total-r2" hidden></span> <span class="est-generado"></span></p>`;
-    return estPintar();
+    return pintarEstadisticas();
   }
   const parte = c => panel.querySelector(c), foco = panel.contains(document.activeElement) ? estClaveFoco(document.activeElement) : '';
   panel.setAttribute('aria-label', t('estTitulo'));
-  // Al cambiar de día, un tema que ese día no está no queda elegido.
-  const temas = s.vista === 'temas', agenda = s.vista === 'agenda';
-  if (temas && estTemasDia()?.temas.every(x => x.id !== s.tema)) s.tema = '';
+  const temas = s.vista === 'temas', agenda = s.vista === 'agenda', listo = !agenda && s.indice && s.fecha;   // «Agenda» no depende del índice
+  const pantalla = agenda ? estConDatos(estPantallaAgenda) : listo && temas && estConDatos(estPantallaTemas);
   estPedirFicheros(estFicherosQueTocan());
   panel.setAttribute('aria-busy', String(s.cargando || estFicherosQueTocan().some(n => EST_FICHEROS.get(n)?.controller)));
   estPoner(parte('.est-cabecera'), estBarra());
   const buscar = document.getElementById('est-buscar-medio');
   if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
-  const listo = !agenda && s.indice && s.fecha;   // «Agenda» no depende del índice
   if (listo && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
-  const enHoja = estMovil() && !!(agenda ? estCitaAbierta() : listo && !temas && s.sel), enPagina = !!(listo && temas && estMovil() && estTemaAbierto());
-  const detalle = agenda ? enHoja ? '' : estDetalleCita() : !listo ? '' : temas ? estDetalleTema() : estDetalle(enHoja ? '' : s.sel);
+  const enHoja = estMovil() && !!(agenda ? pantalla.ficha : listo && !temas && s.sel), enPagina = !!(temas && pantalla?.detalle && estMovil());
+  const detalle = agenda || listo && temas ? pantalla.detalle : listo ? estDetalle(enHoja ? '' : s.sel) : '';
   // La hoja tapa el resto y no deja pulsarlo: abierta, el aviso va dentro.
-  const ficha = !enHoja ? '' : agenda ? estDetalleCita(true) : estDetalle(s.sel, true), estado = agenda ? '' : estEstado(enHoja ? ficha : detalle);
+  const ficha = !enHoja ? '' : agenda ? pantalla.ficha : estDetalle(s.sel, true), estado = agenda ? '' : estEstado(enHoja ? ficha : detalle);
   estPoner(parte('.est-estado'), estado);
   parte('.est-cuerpo').classList.toggle('est-tema-abierto', enPagina);
   parte('.est-detalle').hidden = !detalle;
   estVigilarAtras(enPagina);
-  estPoner(parte('.est-lista'), agenda ? estCitas() : listo ? temas ? estTemas() : estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
+  estPoner(parte('.est-lista'), pantalla ? pantalla.lista : listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
   estPonerDetalle(parte('.est-detalle'), detalle);
   estPonerDetalle(hoja, ficha && estado ? `<p class="est-estado" role="status">${estado}</p>${ficha}` : ficha);
   if (enHoja && !hoja.open) hoja.showModal();
@@ -228,7 +224,8 @@ function estFicherosQueTocan(){
   if (s.vista === 'agenda') return [EST_CITAS];
   if (!s.indice || !s.fecha) return [];
   if (s.vista !== 'temas') return s.sel.startsWith('m:') ? [estFicheroMedio(s.sel.slice(2))] : [];
-  return estTemaAbierto() ? [estFicheroTemas(), estFicheroTitulares()] : [estFicheroTemas()];
+  // Sin mirar lo de dentro: puede estar mal. En el móvil, la lista sola no pide los titulares.
+  return estMovil() && !s.tema ? [estFicheroTemas()] : [estFicheroTemas(), estFicheroTitulares()];
 }
 // Que sea el fichero pedido; si lo de dentro está mal, se ve al pintarlo.
 function validarFicheroEstadisticas(nombre, p){
@@ -239,27 +236,34 @@ function validarFicheroEstadisticas(nombre, p){
   return p;
 }
 // Deja de pedir lo que ya no hace falta: cambiar deprisa de día no acumula descargas.
-function estPedirFicheros(nombres){
+// La hora se mira solo cuando la persona cambia algo (`cambia`): lo que se ve no caduca solo.
+function estPedirFicheros(nombres, cambia = false){
   for (const [nombre, f] of EST_FICHEROS){
     if (nombres.includes(nombre)) continue;
     f.controller?.abort();
     if (f.controller || f.error || EST_FICHEROS.size > EST_FICHEROS_MAX) EST_FICHEROS.delete(nombre);
   }
-  // También con el panel abierto. Los dos ficheros de un día se renuevan juntos.
-  if (nombres.some(n => Date.now() - EST_FICHEROS.get(n)?.en > EST_CADUCA)) for (const n of nombres){
-    EST_FICHEROS.get(n)?.controller?.abort(); EST_FICHEROS.delete(n);
-  }
-  for (const nombre of nombres) if (!EST_FICHEROS.has(nombre)) estPedirFichero(nombre);
+  if (cambia && nombres.some(n => Date.now() - EST_FICHEROS.get(n)?.en > EST_CADUCA)) estPedirLote(nombres);
+  else for (const nombre of nombres) if (!EST_FICHEROS.has(nombre)) estPedirLote([nombre]);
 }
-async function estPedirFichero(nombre){
-  const f = { controller: new AbortController() }, { signal } = f.controller;
-  EST_FICHEROS.set(nombre, f);
-  // Los titulares de un día pesan más que el resto.
-  try { f.datos = await pedirEstadisticas(nombre, signal, { tope: 30000, validar: p => validarFicheroEstadisticas(nombre, p) }); }
-  catch (e){ if (e.status === 404) f.datos = null; else f.error = true; }
-  if (signal.aborted) return;
-  f.controller = null; f.en = Date.now();
-  pintarEstadisticas();
+const estRenovar = () => estPedirFicheros(estFicherosQueTocan(), true);
+// Se cambian a la vez; si uno falla, queda lo que había. Lo de la misma noche no se
+// cambia: rehacer la lista perdería el sitio y el foco.
+async function estPedirLote(nombres){
+  const lote = await Promise.all(nombres.map(async nombre => {
+    const antes = EST_FICHEROS.get(nombre), controller = new AbortController(), { signal } = controller;
+    antes?.controller?.abort(); EST_FICHEROS.set(nombre, { datos: antes?.datos, en: antes?.en, controller });
+    // Los titulares de un día pesan más que el resto.
+    const nuevo = await pedirEstadisticas(nombre, signal, { tope: 30000, validar: p => validarFicheroEstadisticas(nombre, p) })
+      .then(datos => ({ datos }), e => e.status === 404 ? { datos: null } : { error: true });
+    return { nombre, antes, signal, nuevo };
+  }));
+  const falla = lote.some(x => x.nuevo.error), vivos = lote.filter(x => !x.signal.aborted);
+  for (const { nombre, antes, nuevo } of vivos){
+    const sigue = antes?.datos !== undefined && (falla || antes.datos?.generado === nuevo.datos?.generado);
+    EST_FICHEROS.set(nombre, { ...(sigue ? { datos: antes.datos } : nuevo), en: sigue && falla ? antes.en : Date.now() });
+  }
+  if (vivos.length) pintarEstadisticas();
 }
 // Índice y día se publican en ficheros sueltos: entre las dos peticiones puede
 // salir otra revisión. Si no cuadran, el total sería de una y las horas de otra.
@@ -316,7 +320,7 @@ async function cargarEstadisticas(renovar = false){
     s.error = true;
     // Sin nada anterior que conservar, la parrilla vale aunque falte el fichero del día.
     if (!s.indice && indice && fecha){ s.indice = indice; s.fecha = fecha; s.cargadoEn = Date.now(); estIrADestino(); }
-  } finally { if (secuencia === s.secuencia){ s.cargando = false; pintarEstadisticas(); } }
+  } finally { if (secuencia === s.secuencia){ s.cargando = false; estRenovar(); pintarEstadisticas(); } }
 }
 function estIrADestino(){
   const s = ESTADISTICAS, destino = s.destino;
@@ -400,7 +404,7 @@ function estSeleccionar(clave, zona = ''){
   if (grupo && (estMovil() || !abierto || s.sel === clave)) abierto ? s.abiertos.delete(clave) : s.abiertos.add(clave);
   if (grupo && estMovil()) return pintarEstadisticas();
   const cambia = s.sel !== clave;
-  s.sel = clave; s.selZona = zona; pintarEstadisticas();
+  s.sel = clave; s.selZona = zona; estRenovar(); pintarEstadisticas();
   if (cambia) estDetalleArriba();
 }
 // Cerrar el detalle devuelve el foco a la fila que lo abrió: un medio sin leer

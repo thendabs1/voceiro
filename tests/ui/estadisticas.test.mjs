@@ -24,7 +24,7 @@ function contexto(){
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
   c.movil = false; c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarTema, abrirEstadisticas, pintarBien: f => { estPintar = f; }, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarTema, abrirEstadisticas, estPantallaTemas, estRenovar, estConDatos, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
   const s = c.api.s;
   s.vista = 'medios'; s.abierto = true; s.fecha = '2026-10-23';
   return c;
@@ -599,7 +599,7 @@ test('sin publicar (404), otra fecha o un formato roto: null solo lo primero', a
 
 test('«Temas» no pide el fichero del día, y al pasar a «Medios» se pide', async () => {
   const c = contexto(), pedidos = []; c.api.s.vista = 'temas';
-  c.fetch = async url => { pedidos.push(url.split('/').at(-1)); return { ok: true, json: async () => url.endsWith('estadisticas.json') ? indice() : dia('2026-10-23') }; };
+  c.fetch = async url => { if (!url.includes('palabras')) pedidos.push(url.split('/').at(-1)); return { ok: true, json: async () => url.endsWith('estadisticas.json') ? indice() : dia('2026-10-23') }; };
   await c.api.cargarEstadisticas(); assert.deepEqual(pedidos, ['estadisticas.json']);
   c.api.s.vista = 'medios'; await c.api.cargarEstadisticas();
   assert.deepEqual(pedidos, ['estadisticas.json', 'estadisticas-dia-2026-10-23.json']); assert.equal(c.api.s.dia.fecha, '2026-10-23');
@@ -666,25 +666,67 @@ test('un fichero solo falta si lo dicen todos los servidores, y uno que no es el
   assert.equal(c.api.ficheros.get('palabras-medio-a.es.json').error, true);
 });
 
-test('lo guardado caduca con el panel abierto, los dos ficheros del día a la vez; también un «no publicado»', () => {
-  const c = conTemas(), pedidos = [], temas = 'palabras-temas-2026-12-29.json', titulares = 'palabras-temas-titulares-2026-12-29.json';
-  c.fetch = async url => { pedidos.push(url.split('/').at(-1)); return new Promise(() => {}); };
-  const pon = (a, b) => { c.api.ficheros.set(temas, { datos: temasDe('2026-12-29', [tema('cuba', 1, 1)]), en: Date.now() - a }); c.api.ficheros.set(titulares, { datos: titularesDe('2026-12-29', { cuba: [fila(1)] }), en: Date.now() - b }); };
-  pon(59 * 6e4, 0); c.api.estPedirFicheros(c.api.estFicherosQueTocan()); assert.deepEqual(pedidos, []);
-  pon(61 * 6e4, 0); c.api.estPedirFicheros(c.api.estFicherosQueTocan()); assert.deepEqual(pedidos, [temas, titulares]);
-  c.api.ficheros.clear(); pedidos.length = 0;
-  c.api.ficheros.set(temas, { datos: null, en: Date.now() - 61 * 6e4 }); c.api.estPedirFicheros(c.api.estFicherosQueTocan()); assert.deepEqual(pedidos, [temas]);
+const TEMAS = 'palabras-temas-2026-12-29.json', TITULARES = 'palabras-temas-titulares-2026-12-29.json';
+const deLaNoche = (generado, n) => [{ ...temasDe('2026-12-29', [tema('cuba', 1, n)]), generado }, { ...titularesDe('2026-12-29', { cuba: Array.from({ length: n }, (_, i) => fila(i)) }), generado }];
+const guardar = (c, [a, b], minutos) => [[TEMAS, a], [TITULARES, b]].forEach(([n, datos]) => c.api.ficheros.set(n, { datos, en: Date.now() - minutos * 6e4 }));
+
+test('lo que se ve no caduca solo: la hora se mira al cambiar algo, y los dos ficheros del día se cambian a la vez', async () => {
+  const c = conTemas(), pendientes = new Map(), viejos = deLaNoche('noche 1', 1), nuevos = deLaNoche('noche 2', 2);
+  c.fetch = url => new Promise(bien => pendientes.set(url.split('/').at(-1), p => bien({ ok: true, json: async () => p })));
+  guardar(c, viejos, 61);
+  c.api.estPedirFicheros(c.api.estFicherosQueTocan()); assert.equal(pendientes.size, 0);
+  guardar(c, viejos, 59); c.api.estRenovar(); assert.equal(pendientes.size, 0);
+  guardar(c, viejos, 61); c.api.estRenovar(); assert.deepEqual([...pendientes.keys()], [TEMAS, TITULARES]);
+  // Mientras llegan, y con uno solo, sigue lo de antes con sus noticias.
+  assert.match(c.api.estPantallaTemas().detalle, /data-noticias/);
+  pendientes.get(TEMAS)(nuevos[0]); await espera();
+  assert.equal(c.api.ficheros.get(TEMAS).datos, viejos[0]); assert.match(c.api.estPantallaTemas().detalle, /data-noticias/);
+  pendientes.get(TITULARES)(nuevos[1]); await espera();
+  assert.equal(c.api.ficheros.get(TEMAS).datos, nuevos[0]); assert.equal(c.api.ficheros.get(TITULARES).datos, nuevos[1]);
+  assert.match(c.api.estPantallaTemas().detalle, /data-noticias/);
 });
 
-test('si falla el pintado se tira lo guardado y se ofrece reintentar; un fallo ajeno no se tapa', () => {
-  const c = conTemas(), temas = 'palabras-temas-2026-12-29.json'; let vez = 0;
-  c.console = { warn(){} };
-  c.api.ficheros.set(temas, { datos: temasDe('2026-12-29', [tema('cuba', 8, 9, { grupos: { Nacional: null } })]) });
-  c.api.pintarBien(() => { vez++; c.api.estDetalleTema(); });
-  c.api.pintar();
-  assert.equal(vez, 2); assert.equal(c.api.ficheros.get(temas).error, true); assert.match(c.api.estTemas(), /estErrorTemas/);
-  c.api.pintarBien(() => { throw new Error('ajeno'); });
-  assert.throws(() => c.api.pintar(), /ajeno/);
+test('si falla la renovación queda lo que había; si es de la misma noche, también, y no se vuelve a pedir', async () => {
+  const c = conTemas(), viejos = deLaNoche('noche 1', 1); let pedidos = 0;
+  const responde = f => { c.fetch = async url => { pedidos++; return f(url); }; };
+  guardar(c, viejos, 61);
+  responde(url => url.includes('titulares') ? { ok: false, status: 503 } : { ok: true, json: async () => deLaNoche('noche 2', 2)[0] });
+  c.api.estRenovar(); await espera(); await espera();
+  assert.equal(c.api.ficheros.get(TEMAS).datos, viejos[0]); assert.equal(c.api.ficheros.get(TITULARES).datos, viejos[1]);
+  assert.match(c.api.estPantallaTemas().detalle, /data-noticias/);
+  responde(url => ({ ok: true, json: async () => deLaNoche('noche 1', 1)[url.includes('titulares') ? 1 : 0] }));
+  c.api.estRenovar(); await espera(); await espera();
+  assert.equal(c.api.ficheros.get(TITULARES).datos, viejos[1]);
+  pedidos = 0; c.api.estRenovar(); assert.equal(pedidos, 0);
+});
+
+test('un contenido estropeado se tira entero y ofrece reintentar; un fallo ajeno no se le achaca', () => {
+  for (const mal of [{ temas: {} }, { temas: [tema('cuba', 8, 9, { grupos: { Nacional: null } })] }]) for (const movil of [false, true]){
+    const c = conTemas(); c.console = { warn(){} }; c.movil = movil; c.api.s.tema = 'cuba';
+    guardar(c, [{ ...temasDe('2026-12-29', []), ...mal }, titularesDe('2026-12-29', {})], 0);
+    assert.match(c.api.estConDatos(c.api.estPantallaTemas).lista, /estErrorTemas.*reintentar-fichero/);
+    assert.equal(c.api.ficheros.get(TEMAS).error, true); assert.equal(c.api.ficheros.get(TITULARES).error, true);
+  }
+  const c = conTemas(); guardar(c, deLaNoche('noche 1', 1), 0);
+  const nodo = () => ({ classList: { toggle(){} }, setAttribute(){}, contains: () => false, querySelector: () => nodo(), scrollTop: 0 });
+  Object.assign(c, { document: { getElementById: nodo, body: nodo(), activeElement: null }, IntersectionObserver: class { observe(){} disconnect(){} }, estMontarNoticias(){}, renderTotalR2(){ throw new Error('ajeno'); } });
+  assert.throws(() => c.api.pintar(), /ajeno/); assert.equal(c.api.ficheros.get(TEMAS).error, undefined);
+});
+
+test('sin `generado`, o con una noticia rota, los titulares no se dan por buenos', () => {
+  const c = conTemas();
+  guardar(c, deLaNoche(undefined, 1), 0); assert.match(c.api.estPantallaTemas().detalle, /estErrorTitulares/);
+  const [a, b] = deLaNoche('noche 1', 2); b.temas.cuba[1] = null;
+  guardar(c, [a, b], 0); assert.match(c.api.estPantallaTemas().detalle, /estErrorTitulares/);
+});
+
+test('al cerrar un tema en el móvil se despliega la lista solo si su fila quedaba recogida', () => {
+  for (const [id, abierta] of [['t2', false], ['t11', true], ['otro', false]]){
+    const c = conTemas(); c.movil = true; c.document = { querySelectorAll: () => [], getElementById: () => null }; c.requestAnimationFrame = () => {};
+    c.api.ficheros.set(TEMAS, { datos: temasDe('2026-12-29', Array.from({ length: 12 }, (_, i) => tema('t' + i, 8, 9))) });
+    c.api.s.tema = id; c.api.estCerrarTema();
+    assert.equal(c.api.s.abiertos.has('temas'), abierta); assert.equal(c.api.s.tema, '');
+  }
 });
 
 test('el botón general abre siempre en «Temas»; pedir un medio, en «Medios»', () => {

@@ -145,6 +145,11 @@ function estDetalleCita(hoja = false){
     ${deporte ? estTablaCompeticiones(x, i) : estLista([[t('estCalendarioPublicado'), estHasta(x)]])}${estFuentesNuevas(x)}
     ${estCodigosAgenda(x).length ? `<button type="button" class="est-ver" data-est="ver-agenda">${escapeHtml(t('estVerAgenda'))}</button>` : ''}`;
 }
+// En móvil, el detalle va en la hoja (`ficha`).
+function estPantallaAgenda(){
+  const hoja = estMovil();
+  return { lista: estCitas(), detalle: hoja ? '' : estDetalleCita(), ficha: hoja ? estDetalleCita(true) : '' };
+}
 // Un deporte se despliega y se enseña a la vez; ya desplegado, el segundo toque
 // lo pliega. Al lado del detalle, pulsar uno que no era el suyo solo lo enseña.
 function estElegirCita(clave){
