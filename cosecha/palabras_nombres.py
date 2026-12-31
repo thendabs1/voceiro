@@ -30,6 +30,7 @@ class Nombres:
             self.fichas[f['id']] = {
                 'id': f['id'], 'nombre': f['nombre'], 'tipo': f['tipo'], 'clave': propia,
                 'formas': list(dict.fromkeys(' '.join(c) for c, _ in formas)),
+                'escrita': sorted({*f['formas'], *(f'-{x}' for x in f.get('salvo', ()))}),
             }
             if propia not in self.fichas[f['id']]['formas']:
                 raise ValueError(f"nombres: {f['nombre']!r} no está entre sus formas")

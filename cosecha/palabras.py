@@ -189,24 +189,44 @@ class Vocabulario:
         return {f'={self.nombre_de[p]}' if p in self.nombre_de else raiz(p)
                 for p in clave.split(' ') if util(p)} or {raiz(clave)}
 
+    def _con_articulo(self, c):
+        return self._det[c] / self._medio[c] if self._medio[c] else 0
+
+    def _verbo(self, c):
+        """¿Existen también su plural y su infinitivo? «gana», «ganan», «ganar»."""
+        fines = {'a': ('ar',), 'e': ('er', 'ir')}.get(c[-1], ())
+        return self.cuenta[c + 'n'] >= 2 and any(self.cuenta[c[:-1] + f] >= 2 for f in fines)
+
     def _variantes(self):
         """{forma: singular}, si el singular existe y ninguna de las dos es
-        nombre propio: «Reyes» no se junta con «rey» ni «Estados» con «Estado»."""
-        out = {}
-        for c, n in self.cuenta.items():
-            if len(c) < 4 or not c.endswith('s') or c in aj.VACIAS:
+        nombre propio: «Reyes» no se junta con «rey» ni «Estados» con «Estado».
+        Ante la duda, separadas: juntar dos palabras distintas da una cifra
+        falsa; dejarlas aparte, dos ciertas."""
+        out, n, art = {}, self.cuenta, self._con_articulo
+        for c in n:
+            if len(c) < 4 or not c.endswith('s') or c in aj.VACIAS or self.nombre_propio(c):
                 continue
             posibles = []
             for fin, sing in _PLURALES:
                 b = c[:-len(fin)] + sing
-                if (c.endswith(fin) and len(b) > 2 and b not in aj.VACIAS and self.cuenta[b] >= 2
+                if (c.endswith(fin) and len(b) > 2 and n[b] >= 2
                         and (fin != 's' or b[-1] in 'aeiou') and (fin != 'es' or b[-1] in 'rlndjys')
-                        # «crisis» no es el plural del «crisi» catalán; «taxis», sí.
-                        and (b[-1] not in 'iu' or self.cuenta[b] >= 0.1 * n)
-                        and not self.nombre_propio(c) and not self.nombre_propio(b)):
+                        # «taxis» es el plural de «taxi»; «crisi» y «esclerosi» son el singular catalán.
+                        and (b[-1] not in 'iu' or n[b] >= 0.1 * n[c]) and not b.endswith('si')):
                     posibles.append(b)
-            if posibles:        # «líderes»: antes «líder» que «lidere»
-                out[c] = max(posibles, key=lambda b: (self.cuenta[b], b))
+            if not posibles:
+                continue
+            b, *otras = sorted(posibles, key=lambda b: (-n[b], b))      # «líderes»: antes «líder» que «lidere»
+            seguro = b.endswith(('on', 'ad', 'or'))                     # «funciones», aunque exista «funciona»
+            solo_plural = art(b) < aj.SUSTANTIVO <= art(c)              # sustantivo en plural y en singular no
+            if (b in aj.VACIAS or self.nombre_propio(b)                 # «mares» no es de «mare» si «Mar» es un nombre
+                    # «sales»: de «sale» o de «sal».
+                    or (not seguro and otras and n[b] < 10 * n[otras[0]] and art(otras[0]) >= aj.SUSTANTIVO)
+                    or (solo_plural and self._verbo(b))                 # «las ganas» y «gana»
+                    # El plural catalán en -es de una palabra en -a: «les obres» no es de «obre».
+                    or (solo_plural and not seguro and c.endswith('es') and n[c[:-2] + 'a'] > n[b])):
+                continue
+            out[c] = b
         return out
 
     def clave(self, c):
@@ -246,6 +266,20 @@ class Vocabulario:
                 out[k] = v
         return out
 
+    def claves_en(self, x):
+        """{(clave, i, j)} de lo que cuenta en un titular, con su sitio: la única
+        cuenta, para el índice y para el recuento que se guarda. Una palabra que
+        por sí sola es un nombre de la tabla («IA») cuenta como ese nombre."""
+        out = {(self.fichas[n]['clave'], i, j) for n, i, j in x.n}
+        for i, c in enumerate(x.claves):
+            k = self.clave(c)
+            if buscable(c) and k not in self.nombre_de and c not in self.nombre_de:
+                out.add((k, i, i + 1))
+        for k, (i, j) in self.expresiones_de(x).items():
+            if ' '.join(x.claves[i:j]) not in self.forma_de:
+                out.add((k, i, j))
+        return out
+
     def _asociacion(self, ps, v, uno, cuentas):
         """La más floja de las particiones de la expresión: log2 de cuánto
         más van juntas las dos partes de lo que tocaría por azar."""
@@ -279,24 +313,44 @@ class Vocabulario:
 # ─── Recuento de un día ───
 
 def recuento(lista, voc, fecha):
-    """En cuántos titulares de cada medio sale cada palabra, sin filtrar nada
-    (cosecha/README.md). Es lo que se guarda para siempre: las listas y
-    umbrales de palabras_ajustes.py se aplican después, al leerlo."""
+    """En cuántos titulares de cada medio sale cada palabra (cosecha/README.md).
+    Es lo que queda cuando ya no hay titulares: las palabras, tal cual; y lo
+    que entonces no se podrá deducir, ya contado: los plurales juntos, las
+    expresiones y los nombres. De estos dos, lo que se buscó y no salió va
+    vacío; lo que no está, no se buscaba."""
     medios = sorted({x.d for x in lista})
     sitio = {d: i for i, d in enumerate(medios)}
     titulares = Counter(x.d for x in lista)
-    mapas = {'palabras': defaultdict(Counter), 'expresiones': defaultdict(Counter),
-             'nombres': defaultdict(Counter)}
+    formas = defaultdict(set)
+    for c in {c for x in lista for c in x.claves}:
+        formas[voc.clave(c)].add(c)
+    varias = {k for k, v in formas.items() if len(v) > 1}
+    palabras, juntas, nombres = (defaultdict(Counter) for _ in range(3))
+    expresiones = defaultdict(Counter, {k: Counter() for k in voc.expresiones if k not in voc.forma_de})
+    for i in voc.fichas:
+        nombres[i] = Counter()
     for x in lista:
         i = sitio[x.d]
-        for mapa, claves in (('palabras', set(x.claves)), ('expresiones', voc.expresiones_de(x)),
-                             ('nombres', {n[0] for n in x.n})):
-            m = mapas[mapa]
+        for mapa, claves in ((palabras, set(x.claves)), (nombres, {n[0] for n in x.n}),
+                             (juntas, {voc.clave(c) for c in x.claves} & varias),
+                             (expresiones, {k for k, _, _ in voc.claves_en(x) if k in voc.expresiones})):
             for c in claves:
-                m[c][i] += 1
+                mapa[c][i] += 1
+    filas = lambda m: {c: [y for par in sorted(v.items()) for y in par] for c, v in sorted(m.items())}
     return {'fecha': fecha, 'medios': medios, 'titulares': [titulares[d] for d in medios],
-            **{k: {c: [y for par in sorted(v.items()) for y in par] for c, v in sorted(m.items())}
-               for k, m in mapas.items()}}
+            'palabras': filas(palabras), 'juntas': filas(juntas),
+            'formas': {k: sorted(v) for k, v in sorted(formas.items()) if v != {k}},
+            'expresiones': filas(expresiones), 'nombres': filas(nombres),
+            'tabla': {i: f['escrita'] for i, f in voc.fichas.items()}}
+
+
+def recuento_valido(r, fecha):
+    """¿Es el recuento entero de ese día? Uno a medias o de otro formato es
+    un día sin dato, no un motivo para quedarse sin los demás."""
+    mapas = ('palabras', 'juntas', 'formas', 'expresiones', 'nombres', 'tabla')
+    return (isinstance(r, dict) and r.get('fecha') == fecha and all(isinstance(r.get(m), dict) for m in mapas)
+            and all(isinstance(r.get(m), list) for m in ('medios', 'titulares'))
+            and len(r['medios']) == len(r['titulares']) > 0 and bool(r['palabras']))
 
 
 # ─── Temas del día ───
@@ -459,6 +513,10 @@ class Dia:
         self.vectores = [self.vector(xs[0]) for xs in self.textos]
         self.medios = [len({x.d for x in xs}) for xs in self.textos]
 
+    def por_grupo(self, medios):
+        """Lo mirado: el divisor de los titulares de un tema, por grupo."""
+        return _por_grupo((x for xs in self.textos for x in xs), medios)
+
     def peso(self, r):
         return math.log((len(self.textos) + 1) / (self.base[r] / self.n_base + 1))
 
@@ -479,6 +537,11 @@ class Dia:
             r = self.alias.get(r, r)
             v[r] = max(v.get(r, 0), self.peso(r) * (aj.PESO_NOMBRE if nombre else 1))
         return _normal({r: p for r, p in v.items() if p > 0})
+
+
+def buscable(c):
+    """Fuera del índice (no del recuento): gramaticales y cifras cortas."""
+    return c not in aj.VACIAS and not (c.isdigit() and len(c) < 3)
 
 
 def util(c):
@@ -624,7 +687,7 @@ def temas(dia, anteriores, medios):
         if habitual < aj.DE_SIEMPRE * len(doms):
             notas.append((nota, g, doms, serie, habitual))
     notas.sort(key=lambda x: (-x[0], x[1].textos[0]))
-    total = Counter(medios.get(x.d, {}).get('g', '') for xs in dia.textos for x in xs)
+    total = dia.por_grupo(medios)
     out, titulares = [], {}
     for nota, g, doms, serie, habitual in notas:
         nombre = etiqueta(g.textos, dia)
@@ -645,19 +708,13 @@ def temas(dia, anteriores, medios):
             if len(ejemplos) == aj.EJEMPLOS:
                 break
         todos = sorted((x for i in g.textos for x in dia.textos[i]), key=lambda x: (x.h, x.d), reverse=True)
-        por_grupo = defaultdict(lambda: [0, set()])
-        for x in todos:
-            por = por_grupo[medios.get(x.d, {}).get('g', '')]
-            por[0] += 1
-            por[1].add(x.d)
+        grupos = _por_grupo(todos, medios)
         out.append({
             'id': ident, 'nombre': [p['t'] for p in nombre], 'claves': [p['k'] for p in nombre],
             'titulares': len(todos), 'medios': len(doms), 'habitual': habitual,
             'serie': {'titulares': [n for n, _ in serie] + [len(todos)],
                       'medios': [m for _, m in serie] + [len(doms)]},
-            'grupos': {k: [n, len(ds)] for k, (n, ds) in
-                       sorted(por_grupo.items(), key=lambda y: (-y[1][0], y[0]))},
-            'concentra': _concentra({k: n for k, (n, _) in por_grupo.items()}, total),
+            'grupos': grupos, 'concentra': _concentra(grupos, total),
             'ejemplos': ejemplos,
         })
         titulares[ident] = [_fila(x) for x in todos]
@@ -675,13 +732,20 @@ def _mediana(valores):
     return v[len(v) // 2] if v else 0
 
 
+def _por_grupo(lista, medios):
+    """{grupo: [titulares, medios]}, de más a menos."""
+    out = defaultdict(lambda: [0, set()])
+    for x in lista:
+        por = out[medios.get(x.d, {}).get('g', '')]
+        por[0] += 1
+        por[1].add(x.d)
+    return {g: [n, len(ds)] for g, (n, ds) in sorted(out.items(), key=lambda y: (-y[1][0], y[0]))}
+
+
 def _concentra(casos, total):
-    """Territorios que llevan el tema bastante más de lo que les toca."""
-    n, todos, out = sum(casos.values()), sum(total.values()), []
-    for g, c in casos.items():
-        if not g.startswith('Regional') or c < 3 or c < 0.25 * n:
-            continue
-        fuera = (n - c + 0.5) / (todos - total[g] + 1)
-        if c / total[g] >= aj.CONCENTRA * fuera:
-            out.append(g)
-    return sorted(out, key=lambda g: (-casos[g], g))
+    """Territorios que llevan el tema más del doble que los demás. Con las
+    cifras que se publican, para que quien las lea llegue a lo mismo."""
+    n, todos = (sum(c for c, _ in x.values()) for x in (casos, total))
+    return [g for g, (c, _) in casos.items()
+            if g.startswith('Regional') and c >= 3 and c >= 0.25 * n
+            and c * (todos - total[g][0]) > aj.CONCENTRA * (n - c) * total[g][0]]

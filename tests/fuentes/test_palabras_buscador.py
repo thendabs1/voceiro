@@ -26,7 +26,20 @@ def tit(t, d='a.test', h='10:00', s=None):
 
 
 def indice(dias, medios=MEDIOS, antiguos=None):
+    antiguos = {f: lambda r=r: r for f, r in (antiguos or {}).items()}
     return B.Indice(dias, medios, P.Vocabulario(dias.values(), NOMBRES), antiguos)
+
+
+def guardar(titulares, base=(), fecha='2026-12-26', nombres=NOMBRES):
+    """Un día antiguo como queda en R2, contado con el vocabulario de entonces
+    (el suyo y el de `base`)."""
+    xs = [x if isinstance(x, P.Titular) else P.Titular('a.test', x, nombres=nombres) for x in titulares]
+    voc = P.Vocabulario([xs, [P.Titular('a.test', x, nombres=nombres) for x in base]], nombres)
+    return json.loads(json.dumps(P.recuento(xs, voc, fecha)))
+
+
+def serie(ind, k):
+    return busca(ind, k)['p'][k]['s']
 
 
 def busca(ind, k):
@@ -82,14 +95,92 @@ class Buscador(unittest.TestCase):
         self.assertEqual(sorted(x[5] for x in filas), [0, 0, 1])
 
     def test_los_dias_antiguos_salen_de_su_recuento(self):
-        viejos = [tit('Viviendas y pisos'), tit('La IA', 'b.test')]
-        r = json.loads(json.dumps(P.recuento(viejos, P.Vocabulario([viejos], NOMBRES), '2026-12-26')))
-        ind = indice(self.dias, antiguos={'2026-12-26': r})
+        ind = indice(self.dias, antiguos={'2026-12-26': guardar(['Viviendas y pisos', tit('La IA', 'b.test')])})
         self.assertEqual(ind.fechas[0], '2026-12-26')
         self.assertEqual(busca(ind, 'vivienda')['p']['vivienda']['s'], [1, 3, None, 1])
         ia = busca(ind, 'inteligencia artificial')['p']['inteligencia artificial']
         self.assertEqual((ia['s'], ia['n']), ([1, 0, None, 3], 3))     # n es del periodo con titulares
         self.assertEqual(ind.total_dia, [2, 3, None, 4])
+
+
+    def test_el_mismo_texto_con_otra_mayuscula_no_depende_del_orden(self):
+        otros = [tit(f'La IA {i} manda') for i in range(3)]
+        for xs in ([tit('Ella ia dormir'), tit('Ella IA dormir', 'b.test')],
+                   [tit('Ella IA dormir', 'b.test'), tit('Ella ia dormir')]):
+            f = busca(indice({'2026-12-29': xs + otros}), 'inteligencia artificial')
+            x = f['p']['inteligencia artificial']
+            self.assertEqual(x['n'], 4)
+            # El texto lo llevan los dos medios, aunque solo uno lo escriba así.
+            self.assertEqual(x['d'], [f['medios'].index('a.test'), 3, 0, f['medios'].index('b.test'), 1, 1])
+
+    def test_una_letra_se_busca(self):
+        ind = indice({'2026-12-29': [tit(f'La red X {i} cae') for i in ('uno', 'dos', 'tres')]})
+        self.assertEqual(busca(ind, 'x')['p']['x']['n'], 3)
+
+    def test_cada_trozo_trae_los_totales_que_lo_dividen(self):
+        f = busca(self.ind, 'vivienda')
+        self.assertEqual((f['periodo'], f['titulares_dia']), (['2026-12-27', '2026-12-29'], [3, None, 4]))
+        self.assertEqual(dict(zip(f['medios'], f['titulares_medio'])), {'a.test': 4, 'b.test': 1, 'c.test': 2})
+
+    def test_lo_que_solo_usa_un_medio_llega_a_su_fichero(self):
+        ind = indice({'2026-12-29': [tit('Percebe caro'), tit('Percebe bueno'), tit('Un erizo'),
+                                     tit('Otro erizo', 'b.test')]})
+        self.assertEqual(busca(ind, 'percebe')['r']['percebe'], 2)
+        filas = B.juntar(ind.trozo(i)[1] for i in range(aj.TROZOS))[1]
+        self.assertIn((2, 'percebe', 'Percebe', 0, 0), [(*x[:4], 0) for x in filas['a.test']])
+        self.assertNotIn('erizo', [x[1] for xs in filas.values() for x in xs])
+
+
+class Historia(unittest.TestCase):
+    """Un día sin titulares: la misma cifra que daría con ellos o, si ya no se
+    puede saber, sin dato."""
+    IA = 'inteligencia artificial'
+
+    def con(self, guardado, hoy):
+        return indice({'2026-12-27': [tit(x) for x in hoy]}, antiguos={'2026-12-26': guardado})
+
+    def test_dos_formas_en_un_titular_cuentan_una(self):
+        r = guardar(['La vivienda y las viviendas', 'Las viviendas', 'La vivienda'])
+        ind = self.con(r, [f'Vivienda y viviendas en {x}' for x in ('Lugo', 'Vigo', 'Soria')])
+        self.assertEqual(serie(ind, 'vivienda'), [3, 3])
+
+    def test_dos_formas_que_entonces_no_se_juntaban_es_sin_dato(self):
+        # Un solo singular ese día: entonces no bastaba para juntarlos.
+        hoy = [f'Vivienda y viviendas en {x}' for x in ('Lugo', 'Vigo', 'Soria')]
+        self.assertEqual(serie(self.con(guardar(['La vivienda y las viviendas']), hoy), 'vivienda'), [None, 3])
+        self.assertEqual(serie(self.con(guardar(['Las viviendas', 'Llueve']), hoy), 'vivienda'), [1, 3])
+
+    def test_lo_que_no_paso_por_nombre_no_vuelve_como_nombre(self):
+        ind = self.con(guardar(['Ella ia dormir']), [f'La IA en {x}' for x in ('Lugo', 'Vigo', 'Soria')])
+        self.assertEqual(serie(ind, self.IA), [0, 3])
+
+    def test_un_nombre_nuevo_o_ampliado_es_sin_dato(self):
+        hoy = [f'La IA en {x}' for x in ('Lugo', 'Vigo', 'Soria')]
+        sin = P.cargar_nombres([])
+        corta = P.cargar_nombres([{'id': 'ia', 'nombre': 'Inteligencia artificial', 'tipo': 'concepto',
+                                   'formas': ['inteligencia artificial']}])
+        for tabla in (sin, corta):
+            self.assertEqual(serie(self.con(guardar(['La IA manda'], nombres=tabla), hoy), self.IA), [None, 3])
+            # Si ninguna de sus palabras salió ese día, es un cero seguro.
+            self.assertEqual(serie(self.con(guardar(['Llueve poco'], nombres=tabla), hoy), self.IA), [0, 3])
+
+    def test_una_expresion_que_entonces_no_lo_era_es_sin_dato(self):
+        junta = [f'El precio justo {x}' for x in 'sube baja cambia llega sale vuelve'.split()]
+        otros = [f'Otra cosa {x} de {y}' for x in 'sube baja cambia llega sale'.split() for y in ('Lugo', 'Vigo', 'Soria', 'Cuenca')]
+        hoy = junta + otros
+        k = 'precio justo'
+        self.assertEqual(serie(self.con(guardar(junta[:4], otros), hoy), k), [None, 6])
+        self.assertEqual(serie(self.con(guardar(junta[:4], hoy), hoy), k), [4, 6])
+        self.assertEqual(serie(self.con(guardar(['Un justo pone precio'], hoy), hoy), k), [0, 6])
+        self.assertEqual(serie(self.con(guardar(['Llueve poco'], otros), hoy), k), [0, 6])
+
+    def test_un_recuento_estropeado_es_un_dia_sin_dato(self):
+        hoy = [f'Vivienda en {x}' for x in ('Lugo', 'Vigo', 'Soria')]
+        bueno = guardar(['La vivienda'])
+        for malo in (None, [], {'fecha': '2026-12-26'}, {**bueno, 'fecha': '2026-12-25'}, {**bueno, 'titulares': []}):
+            with contextlib.redirect_stdout(io.StringIO()):
+                ind = self.con(malo, hoy)
+            self.assertEqual((serie(ind, 'vivienda'), ind.total_dia), ([None, 3], [None, 3]))
 
 
 class Propias(unittest.TestCase):
@@ -174,6 +265,7 @@ class Guion(unittest.TestCase):
         self.assertEqual((g['temas'], g['provisional_desde']),
                          (['2026-12-29', '2026-12-28', '2026-12-27'], '2026-12-27'))
         self.assertEqual((dia['provisional'], dia['titulares'], len(dia['dias'])), (True, 4, 10))   # sin c.test
+        self.assertEqual(dia['grupos'], {'Nacional': [2, 1], 'Regional · Galicia': [2, 1]})
 
 
 class Cubo:
@@ -236,6 +328,37 @@ class Publicacion(unittest.TestCase):
         self.assertEqual(g['titulares'][-3:], [9, 9, 9])
         f = json.loads(cubo.objetos[f"palabras-b-{B.numero('vivienda', aj.TROZOS):03}.json"])
         self.assertEqual((f['p']['vivienda']['n'], f['p']['vivienda']['s'][0]), (27, 1))
+
+    def test_un_hueco_de_la_ventana_se_llena_con_su_recuento(self):
+        del self.inventario['dias'][2]
+        self.objetos['inventario.json'] = json.dumps(self.inventario).encode()
+        r = guardar(['La vivienda', 'La casa'], fecha=self.dia(2))
+        self.objetos[f'palabras-recuento-{self.dia(2)}.json'] = json.dumps(r).encode()
+        self.objetos[f'palabras-recuento-{self.dia(19)}.json'] = b'{"fecha":'       # cortado a medias
+        cubo = Cubo(self.objetos)
+        self.ejecutar(cubo)
+        f = json.loads(cubo.objetos[f"palabras-b-{B.numero('vivienda', aj.TROZOS):03}.json"])
+        x = f['p']['vivienda']
+        self.assertEqual((x['s'][:2], x['s'][-3:]), ([1, None], [9, 1, 9]))
+        self.assertEqual((f['titulares_dia'][-3:], x['n'], sum(f['titulares_medio'])), ([9, 2, 9], 18, 18))
+        self.assertEqual(json.loads(cubo.objetos['palabras.json'])['sin_titulares'], [self.dia(2)])
+
+    def test_un_trozo_nuevo_con_el_indice_de_ayer(self):
+        """Lo que dice el contrato: casar por fecha y dividir siempre dentro."""
+        cubo = Cubo(self.objetos)
+        self.ejecutar(cubo)
+        ayer = json.loads(cubo.objetos['palabras.json'])
+        dias = {self.dia(i): [tit(f'La vivienda {n}') for n in range(i + 1)] for i in range(4)}     # la noche siguiente
+        ind = indice(dias)
+        trozo = busca(ind, 'vivienda')
+        x = trozo['p']['vivienda']
+        fechas = [(date.fromisoformat(trozo['hasta']) - timedelta(days=i)).isoformat()
+                  for i in range(len(x['s']))][::-1]
+        por_fecha = dict(zip(fechas, x['s']))
+        self.assertEqual({d: por_fecha[d] for d in ayer['dias'] if d in por_fecha},
+                         {self.dia(i): i + 1 for i in (3, 2, 1)})
+        self.assertEqual(len(trozo['titulares_dia']), len(x['s']))
+        self.assertEqual(sum(x['d'][1::3]), sum(trozo['titulares_medio']))
 
     def test_si_algo_no_sube_el_indice_se_queda_como_estaba(self):
         cubo = Cubo({**self.objetos, 'palabras.json': b'{"viejo":1}'}, falla='palabras-lista')

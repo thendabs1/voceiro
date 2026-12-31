@@ -94,11 +94,23 @@ class Recuento(unittest.TestCase):
         xs = [P.Titular(d, t, nombres=Nombres.N) for d, t in (
             ('a.test', 'La vivienda y las viviendas de la IA'), ('a.test', 'La vivienda sube'),
             ('b.test', 'Más inteligencia artificial, la IA'))]
-        r = P.recuento(xs, P.Vocabulario([xs]), '2026-12-29')
+        r = P.recuento(xs, P.Vocabulario([xs], Nombres.N), '2026-12-29')
         self.assertEqual((r['medios'], r['titulares']), (['a.test', 'b.test'], [2, 1]))
         self.assertEqual(r['palabras']['la'], [0, 2, 1, 1])
         self.assertEqual((r['palabras']['vivienda'], r['palabras']['viviendas']), ([0, 2], [0, 1]))
-        self.assertEqual(r['nombres'], {'ia': [0, 1, 1, 1]})
+        self.assertEqual(r['nombres'], {'barça': [], 'ia': [0, 1, 1, 1]})
+
+    def test_ya_contado_y_lo_que_se_busco_sin_salir(self):
+        voc = P.Vocabulario([[P.Titular('a.test', f'Una expresión hecha {i} y la vivienda', nombres=Nombres.N)
+                              for i in 'abcdef'] + [tit(f'Llueve {i}') for i in range(20)]], Nombres.N)
+        xs = [P.Titular('a.test', t, nombres=Nombres.N) for t in ('La vivienda y las viviendas', 'Ella ia dormir')]
+        voc.canon['viviendas'] = 'vivienda'
+        r = P.recuento(xs, voc, '2026-12-29')
+        self.assertEqual((r['formas'], r['juntas']), ({'vivienda': ['vivienda', 'viviendas']}, {'vivienda': [0, 1]}))
+        self.assertEqual(r['nombres'], {'barça': [], 'ia': []})
+        self.assertEqual(r['expresiones'].get('expresion hecha'), [])
+        self.assertTrue(P.recuento_valido(r, '2026-12-29'))
+        self.assertFalse(P.recuento_valido(r, '2026-12-28'))
 
 
 class Vocabulario(unittest.TestCase):
@@ -122,6 +134,17 @@ class Vocabulario(unittest.TestCase):
             ('vino', 5), ('vi', 5), ('lluvia', 5)) for i in range(n)]])
         self.assertEqual([voc.clave(c) for c in ('crisis', 'lideres', 'taxis', 'vino')],
                          ['crisis', 'lider', 'taxi', 'vino'])
+
+    def test_ante_la_duda_el_plural_va_aparte(self):
+        frases = {'el equipo gana': 9, 'ellos ganan': 2, 'van a ganar': 2, 'vuelve con las ganas': 5,
+                  'el juez obre bien': 3, 'acaben les obres': 5, 'fan una obra': 9, 'hoy sales tarde': 3, 'ella sale': 6,
+                  'echa la sal': 4, 'la enfermedad de esclerosis': 6, 'recerca de esclerosi': 3,
+                  'cumplen sus funciones': 6, 'es una funcion': 4, 'eso funciona': 9,
+                  'compra la casa': 9, 'vende las casas': 5}
+        voc = P.Vocabulario([[tit(f'Hoy {f} {i}') for f, n in frases.items() for i in range(n)]])
+        self.assertEqual({c: voc.clave(c) for c in ('ganas', 'obres', 'sales', 'esclerosis', 'funciones', 'casas')},
+                         {'ganas': 'ganas', 'obres': 'obres', 'sales': 'sales', 'esclerosis': 'esclerosis',
+                          'funciones': 'funcion', 'casas': 'casa'})
 
     def test_junta_plurales_pero_no_nombres(self):
         self.assertEqual(self.voc.clave('incendios'), 'incendio')
@@ -152,6 +175,17 @@ class Temas(unittest.TestCase):
         self.assertEqual(tema['grupos'], {'Nacional': [5, 5], 'Regional · Asturias': [5, 5]})
         self.assertEqual(len(tema['serie']['medios']), 9)
         self.assertEqual(len({e['d'] for e in tema['ejemplos']}), len(tema['ejemplos']))
+
+    def test_concentra_es_mas_del_doble_con_las_cifras_publicadas(self):
+        total = {'Regional · A': [100, 3], 'Regional · B': [100, 3], 'Nacional': [100, 3]}
+        for casos, sale in ((20, ['Regional · A']), (10, []), (3, [])):      # 10 es el doble justo
+            self.assertEqual(P._concentra({'Regional · A': [casos, 2], 'Nacional': [10, 2]}, total), sale)
+
+    def test_las_formulas_no_estan_en_ninguna_de_las_dos_partes(self):
+        xs = [tit('Horóscopo de Aries'), tit('Sube la luz'), tit('Sube la luz', 'b.test')]
+        dia = P.Dia(xs, [], P.Vocabulario([xs]))
+        self.assertEqual(dia.por_grupo({'a.test': {'g': 'Nacional'}, 'b.test': {'g': 'Regional · A'}}),
+                         {'Nacional': [1, 1], 'Regional · A': [1, 1]})
 
     def test_lo_de_todos_los_dias_no_es_tema(self):
         voc = P.Vocabulario([self.hoy])

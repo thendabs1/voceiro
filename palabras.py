@@ -14,6 +14,7 @@ Uso: python palabras.py
 
 import argparse
 from datetime import date, datetime, timedelta
+from functools import partial
 import gc
 import json
 from multiprocessing import get_context
@@ -46,12 +47,13 @@ def _escribir(nombre, payload):
 def _temas(dia):
     antes = [d for d in sorted(G['previos']) if d < dia]
     lista = [x for x in G['dias'][dia] if aj.en_temas(G['medios'][x.d]['g'])]
-    temas, titulares = palabras.temas(
-        palabras.Dia(lista, [G['previos'][d] for d in antes[-aj.DIAS_BASE:]], G['voc']),
-        [G['previos'][d] for d in antes], G['medios'])
+    mirado = palabras.Dia(lista, [G['previos'][d] for d in antes[-aj.DIAS_BASE:]], G['voc'])
+    temas, titulares = palabras.temas(mirado, [G['previos'][d] for d in antes], G['medios'])
+    grupos = mirado.por_grupo(G['medios'])
     cabeza = {'fecha': dia, 'provisional': not est.cerrado(dia, G['hoy'])}
     _escribir(f'palabras-temas-{dia}.json', {
-        **cabeza, 'titulares': len(lista), 'medios': len({x.d for x in lista}),
+        **cabeza, **{que: sum(x[i] for x in grupos.values()) for i, que in enumerate(('titulares', 'medios'))},
+        'grupos': grupos,
         'dias': [*antes, dia], 'temas': temas})
     _escribir(f'palabras-temas-titulares-{dia}.json', {**cabeza, 'temas': titulares})
     return temas
@@ -83,7 +85,7 @@ def dias_de_temas(dias, guardados, hoy):
 
 def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=None, procesos=None):
     """Escribe en `carpeta` todos los ficheros. leidos: {día: [Titular]};
-    antiguos: {día: recuento}; guardados: {día: cuándo se guardaron sus temas}."""
+    antiguos: {día: función que lee su recuento}; guardados: {día: cuándo se guardaron sus temas}."""
     t0 = time.monotonic()
     def paso(que):
         print(f'[palabras] {que}: {time.monotonic() - t0:.0f} s', flush=True)
@@ -149,6 +151,16 @@ def bajar_ventana(client, hoy, nombres):
     return {d: x for d, x in leidos.items() if x}, medios
 
 
+def leer_recuento(client, clave):
+    """Un recuento guardado, o None si está estropeado. Si lo que falla es la
+    red, que falle todo: publicarlo como «sin dato» sería peor que esperar."""
+    cuerpo = client.get_object(Bucket=r2.R2_BUCKET, Key=clave)['Body'].read()
+    try:
+        return json.loads(cuerpo)
+    except ValueError:
+        return None
+
+
 def main():
     client = r2._r2_client()
     if not client:
@@ -161,8 +173,9 @@ def main():
     print(f'[palabras] {len(leidos)} días, {sum(map(len, leidos.values()))} titulares', flush=True)
     recuentos, guardados = leer_guardados(client)
     desde = (hoy - timedelta(days=DIAS_SERIE)).isoformat()
-    antiguos = {d: json.loads(client.get_object(Bucket=r2.R2_BUCKET, Key=k)['Body'].read())
-                for d, k in recuentos.items() if desde <= d < min(leidos)}
+    # También los huecos de dentro de la ventana: un día sin `all` pudo contarse.
+    antiguos = {d: partial(leer_recuento, client, k)
+                for d, k in recuentos.items() if desde <= d < hoy.isoformat() and d not in leidos}
     with tempfile.TemporaryDirectory() as carpeta:
         rutas = construir(carpeta, leidos, medios, nombres, hoy, antiguos, guardados)
         indice = [p for p in rutas if os.path.basename(p) == 'palabras.json']
