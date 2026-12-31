@@ -64,9 +64,14 @@ def partir(n):
         k = nucleo.clave(r['destino'])
         dueno[k] = min(dueno.get(k, r['proveedor']), r['proveedor'])
     # Una identidad conciliada ya no tiene referencias: viaja con la conservada.
-    for k, e in n['entidades'].items():
-        if k not in dueno and e.get('conciliada_en') and nucleo.clave(e['conciliada_en']) in dueno:
-            dueno[k] = dueno[nucleo.clave(e['conciliada_en'])]
+    # También si a esa la absorbió después otra.
+    for k in n['entidades']:
+        final, vistas = k, set()
+        while final not in dueno and final not in vistas and (e := n['entidades'].get(final, {}).get('conciliada_en')):
+            vistas.add(final)
+            final = nucleo.clave(e)
+        if final in dueno:
+            dueno.setdefault(k, dueno[final])
     sin_fuente = n['entidades'].keys() - dueno.keys()
     if sin_fuente:
         raise ValueError(f'Entidad sin referencia de ninguna fuente: {min(sin_fuente)}')

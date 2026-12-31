@@ -1,7 +1,7 @@
 // Selección estructurada compartida por el feed, la agenda y sus tres vistas.
-import { tokenizeQuery, normalize } from '../parser.js?v=29678e4d07';
-import { COMPETICIONES } from '../consultas/competiciones.js?v=29678e4d07';
-import { compilarTexto, coincide, palabrasDe, textoVacio } from '../busqueda/texto.js?v=29678e4d07';
+import { tokenizeQuery, normalize } from '../parser.js?v=2bfa1ddb6d';
+import { COMPETICIONES } from '../consultas/competiciones.js?v=2bfa1ddb6d';
+import { compilarTexto, coincide, palabrasDe, textoVacio } from '../busqueda/texto.js?v=2bfa1ddb6d';
 
 // Modalidad común de atletismo: códigos de shared/calendario/atletismo-modalidades.json
 // (una prueba lo comprueba). Los calcula la publicación; aquí solo se filtra.

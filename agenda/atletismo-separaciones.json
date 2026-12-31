@@ -75,6 +75,36 @@
           "https://fcatletisme.cat/event/campionat-de-catalunya-de-1500m-i-3000-sub-23-st/"
         ]
       }
+    },
+    {
+      "id": "espana-marcha-valencia-2027-federaciones",
+      "referencia": {
+        "fuente": "fca",
+        "id": "87421"
+      },
+      "contenida_en": [
+        [
+          "rfea",
+          "69244"
+        ],
+        [
+          "fga",
+          "128930"
+        ],
+        [
+          "fca",
+          "87420"
+        ]
+      ],
+      "revision": {
+        "fecha": "2026-12-31",
+        "criterio": "RFEA 69244 es el Campeonato de España de marcha de Valencia (14/02/2027) «individual y por federaciones autonómicas»: su normativa (arts. 1 y 5.4) incluye en él la clasificación por federaciones sub-20 y sub-16. FCA la publica en una ficha aparte (87421), además de la completa (87420). Es una parte de esa cita, no la misma cita. Las identidades nunca se unieron: solo se registra la relación.",
+        "evidencias": [
+          "https://atletismorfea.es/admin/ajax/rfea/documentos/rfea_norma/68/descarga",
+          "https://fcatletisme.cat/event/campionat-despanya-de-marxa-per-federacions-autonomiques-s20-i-s16/",
+          "https://atletismorfea.es/calendario/campeonato/campeonato-de-espana-de-marcha-de-m-maraton-10-km-sub-20sub-18-y-5-km-sub-16"
+        ]
+      }
     }
   ]
 }

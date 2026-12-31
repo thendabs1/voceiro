@@ -59,23 +59,30 @@ def cuerpo(caso):
     return '\n'.join(lineas)
 
 
+# Huella de un issue que cerró la pasada: no es la de ningún caso, así que si la
+# pareja vuelve a salir se comenta y se reabre, aunque sus datos sean los de antes.
+CERRADO = '0' * 24
+
+
 def _gh(argumentos, entrada=None):
     return subprocess.run(['gh', *argumentos], input=entrada, check=True,
                           capture_output=True, text=True, encoding='utf-8', timeout=120).stdout
 
 
-def enviar(casos, repo, limite=5):
+def enviar(casos, repo, limite=5, cerrar=False):
     """Un issue por par estable de IDs, incluidos los casos ya cerrados.
 
     Si cambian los datos comparados, se comentan los nuevos y un issue cerrado
     se reabre; el cuerpo conserva lo escrito a mano y solo cambia su huella.
     Uno anterior sin huella solo la recibe. Usa listado paginado, no el buscador de GitHub (puede tardar en indexar).
+    Con `cerrar`, `casos` es la lista completa: se cierran los abiertos cuya pareja
+    ya no sale, con un comentario, dentro del mismo límite.
     Una escritura con resultado incierto falla sin reintentar; la siguiente
     pasada vuelve a consultar los issues antes de enviar nada.
     """
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo) or not 1 <= limite <= 20:
         raise ValueError('Repositorio o límite de issues inválido')
-    if not casos:
+    if not casos and not cerrar:
         return {'creados': [], 'existentes': [], 'pendientes': 0}
     paginas = json.loads(_gh(['api', '--paginate', '--slurp',
                              f'repos/{repo}/issues?state=all&per_page=100']))
@@ -89,7 +96,7 @@ def enviar(casos, repo, limite=5):
             for clave in re.findall(r'<!-- voceiro:atletismo:([a-f0-9]{24}) -->', texto):
                 existentes[clave] = {'url': issue['html_url'], 'numero': issue.get('number'), 'cuerpo': texto,
                                      'cerrado': issue.get('state') == 'closed', 'huella': previa and previa[1]}
-    creados, reutilizados, reabiertos, pendientes, escrituras = [], [], [], 0, 0
+    creados, reutilizados, reabiertos, cerrados, pendientes, escrituras = [], [], [], [], 0, 0
     for caso in casos:
         clave = caso['clave']
         if clave in existentes and existentes[clave]['huella'] == huella(caso):
@@ -123,7 +130,34 @@ def enviar(casos, repo, limite=5):
                                  'cuerpo': cuerpo(caso), 'cerrado': False, 'huella': huella(caso)}
             creados.append(respuesta['html_url'])
             escrituras += 1
-    return {'creados': creados, 'existentes': reutilizados, 'reabiertos': reabiertos, 'pendientes': pendientes}
+    vigentes = {caso['clave'] for caso in casos}
+    resueltos = {}
+    for clave, e in existentes.items() if cerrar else ():
+        # Uno sin huella lo abrió alguien a mano o es anterior a ellas: no se toca.
+        if not e['cerrado'] and e['huella']:
+            resueltos.setdefault(e['numero'], []).append((clave, e))
+    for numero, claves in sorted(resueltos.items()):
+        if any(clave in vigentes for clave, _ in claves):
+            continue
+        if escrituras >= limite:
+            pendientes += 1
+            continue
+        e = claves[0][1]
+        ruta = f'repos/{repo}/issues/{int(numero)}'
+        _gh(['api', '--method', 'POST', ruta + '/comments', '--input', '-'],
+            json.dumps({'body': 'La comparación ya no señala esta pareja: se ha unido, separado o ha cambiado en su '
+                                'fuente. Si vuelve a salir, este issue se reabre.'}, ensure_ascii=False))
+        _gh(['api', '--method', 'PATCH', ruta, '--input', '-'], json.dumps(
+            {'state': 'closed', 'body': e['cuerpo'].replace(marcador_huella(e['huella']), marcador_huella(CERRADO))},
+            ensure_ascii=False))
+        cerrados.append(e['url'])
+        escrituras += 1
+    return {'creados': creados, 'existentes': reutilizados, 'reabiertos': reabiertos, 'cerrados': cerrados,
+            'pendientes': pendientes}
+
+
+def completo(n):
+    return {'rfea', 'fga', 'fca'} <= {c['fuente'] for c in coincidencias.actuales(n)}
 
 
 def main(argv=None):
@@ -152,7 +186,8 @@ def main(argv=None):
     if args.salida:
         Path(args.salida).write_text(json.dumps(informe, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if args.issues:
-        informe['issues'] = enviar(casos, args.repo, args.limite)
+        # Que un par no salga solo dice algo con las tres federaciones a la vista.
+        informe['issues'] = enviar(casos, args.repo, args.limite, cerrar=completo(n))
     print(json.dumps({'incidencias': len(casos), **({'issues': informe['issues']} if args.issues else {})}, ensure_ascii=False))
 
 

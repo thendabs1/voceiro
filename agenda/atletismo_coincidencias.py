@@ -3,9 +3,10 @@
 Los nombres normalizados sirven para comparar, nunca para construir identidades.
 La referencia de la primera cita conserva su identidad en futuras recogidas.
 """
-from collections import Counter
+from collections import Counter, defaultdict
 from functools import lru_cache
 from hashlib import sha256
+from itertools import combinations
 import json
 from pathlib import Path
 import re
@@ -16,7 +17,7 @@ from shared.territorios import cargar as cargar_territorios
 
 from . import atletismo_modalidades, nucleo
 
-VERSION = 10
+VERSION = 11
 FUENTES = {'rfea', 'fga', 'fca', 'wa'}
 PALABRAS = {'campionat': 'campeonato', 'campionato': 'campeonato', 'espanya': 'espana',
             'cros': 'cross', 'carreira': 'carrera', 'cursa': 'carrera', 'marxa': 'marcha',
@@ -24,6 +25,9 @@ PALABRAS = {'campionat': 'campeonato', 'campionato': 'campeonato', 'espanya': 'e
 # Solo en los nombres: en una sede, «St» puede ser otra cosa. RFEA rotula sus
 # pruebas en pista cubierta con «PC» («60m MASC. PC») y lo copia en los títulos.
 ABREVIATURAS = {'mixt': 'mixto', 'st': 'short track', 'pc': 'short track'}
+# Lo que queda de «A Designar», «por determinar» o «TBC (ESP)» tras normalizar la ciudad.
+SEDES_SIN_PUBLICAR = {'', 'designar', 'determinar', 'confirmar', 'tbc', 'tbd'}
+SIN_SEDE = 'sedes sin publicar'
 OMITIR = {'de', 'del', 'do', 'da', 'd', 'en', 'a', 'o', 'la', 'el', 'les', 'los', 'las', 'per', 'por'}
 # Qué alcance puede contener a cuál. Orienta la revisión: nunca une ni relaciona solo.
 CONTIENE = {'juegos': {'serie', 'reunion', 'jornada', 'titulos', 'titulo', 'sesion'},
@@ -60,6 +64,15 @@ def nombre_comparable(texto):
     # «federación» en singular ni «selecciones» a secas.
     texto = re.sub(r'\bfederaci(?:ones|ons)(?: autonomi(?:cas|ques))?\b', 'ffaa', texto)
     return re.sub(r'\bssaa\b', 'ffaa', texto)
+
+
+def palabras(e):
+    """Palabras del título que se comparan, sin el año de la cita."""
+    return set(nombre_comparable(e['nombre']).split()) - {(e.get('inicio') or '')[:4]}
+
+
+def parecido(ta, tb):
+    return 2 * len(ta & tb) / (len(ta) + len(tb)) if ta and tb else 0
 
 
 def edades(nombre):
@@ -226,6 +239,28 @@ def misma_sede(a, b):
     return bool(sa[0]) and sa[0] == sb[0] and all(not x or not y or x == y for x, y in zip(sa[1:], sb[1:]))
 
 
+def sede_sin_publicar(e):
+    return sede(e)[0] in SEDES_SIN_PUBLICAR
+
+
+def de_otra_autoridad(e):
+    """FCA y FGA declaran si la cita es suya o reflejo de otra autoridad."""
+    if e.get('fuente') not in ('fca', 'fga'):
+        return True
+    return ((e.get('metadatos') or {}).get('fuente') or {}).get('relacion') == 'reflejo'
+
+
+def sede_pendiente(a, b):
+    """Falta por publicar la sede de una y nada en ella contradice a la otra.
+
+    Solo entre citas de ámbito superior al territorial: dos controles locales
+    pueden llamarse igual el mismo día, y entonces la sede es lo que los distingue.
+    """
+    pa, pb = sede(a)[2], sede(b)[2]
+    return ((sede_sin_publicar(a) or sede_sin_publicar(b)) and (not pa or not pb or pa == pb)
+            and de_otra_autoridad(a) and de_otra_autoridad(b))
+
+
 def url_competicion(url):
     if not isinstance(url, str):
         return None
@@ -315,10 +350,8 @@ def comparar_datos(a, b, por_enlace):
         # aparte, incluso cuando se trasladan fuera de su ventana anterior.
         return {'estado': 'distintas', 'enlace_directo': False, 'nombre': None,
                 'misma_fecha': False, 'misma_sede': None, 'motivos': ['fechas sin solapamiento'], 'version': VERSION}
-    ta, tb = set(nombre_comparable(a['nombre']).split()), set(nombre_comparable(b['nombre']).split())
-    ta.discard((a.get('inicio') or '')[:4])
-    tb.discard((b.get('inicio') or '')[:4])
-    parecido = 2 * len(ta & tb) / (len(ta) + len(tb)) if ta and tb else 0
+    ta, tb = palabras(a), palabras(b)
+    dice = parecido(ta, tb)
     lugar = misma_sede(a, b)
     numeros_a = {t for t in ta if t.isdigit() or re.fullmatch(r'[ivxlcdm]+', t)} - {(a.get('inicio') or '')[:4]}
     numeros_b = {t for t in tb if t.isdigit() or re.fullmatch(r'[ivxlcdm]+', t)} - {(b.get('inicio') or '')[:4]}
@@ -349,17 +382,20 @@ def comparar_datos(a, b, por_enlace):
         motivos.append('grupos de clubes diferentes')
     if compuesto:
         motivos.append('posible relación entre conjunto y partes')
-    automatica = fechas and lugar and numeros and categorias and distancias and modalidad and grupo and not compuesto and len(ta & tb) >= 3 and parecido >= .9
+    # Dos «A Designar» no son la misma sede: es la que falta en las dos.
+    sin_sede = sede_sin_publicar(a) or sede_sin_publicar(b)
+    automatica = fechas and (sede_pendiente(a, b) if sin_sede else lugar) and numeros and categorias and distancias and modalidad and grupo and not compuesto and len(ta & tb) >= 3 and dice >= .9
     if automatica:
-        estado = 'automatica'
-    elif parecido >= .65 and (fechas or lugar):
+        estado, motivos = 'automatica', []
+    elif dice >= .65 and (fechas or lugar):
         estado = 'revisar'
         if not motivos:
-            motivos.append('nombre insuficientemente coincidente')
+            motivos.append('nombre insuficientemente coincidente' if dice < .9 or not sin_sede else SIN_SEDE)
     else:
         estado = 'distintas'
-    return {'estado': estado, 'enlace_directo': enlace, 'nombre': round(parecido, 4),
-            'misma_fecha': fechas, 'misma_sede': lugar, 'motivos': motivos, 'version': VERSION}
+    return {'estado': estado, 'enlace_directo': enlace, 'nombre': round(dice, 4),
+            'misma_fecha': fechas, 'misma_sede': lugar, 'motivos': motivos, 'version': VERSION,
+            **({'sede_pendiente': True} if automatica and sin_sede else {})}
 
 
 def contradiccion(a, b, comparacion):
@@ -401,6 +437,33 @@ def actuales(n):
             'lugar': b.get('lugar'), 'metadatos': b.get('atletismo') or {},
             'destino': r['destino'], 'grupo': (b.get('agenda') or {}).get('grupo'),
             'referencia': r['id'], 'lectura_ambigua': recuento[r['id']] > 1})
+    # Un ID que la fuente reutilizó para otra cita ya no es alias de la que lo tuvo antes.
+    destinos = {(c['fuente'], c['id']): c['destino'] for c in salida}
+    for c in salida:
+        raiz = (c['fuente'], c['metadatos'].get('renumerada_de'))
+        if raiz in destinos and destinos[raiz] != c['destino']:
+            c['metadatos'] = {k: v for k, v in c['metadatos'].items() if k != 'renumerada_de'}
+    return salida
+
+
+def reutilizados(n, fuente, eventos):
+    """{ID: cita que lo tuvo antes} de los que la fuente da ahora a otra cita.
+
+    FCA renumeró 89505 como 87352 y semanas después publicó otra competición con el
+    89505. Solo cuenta un ID ya sustituido, con otra URL, otras fechas y otro nombre:
+    una cita aplazada o retitulada conserva su identidad.
+    """
+    salida = {}
+    conocidas = [c for c in actuales(n) if c['fuente'] == fuente]
+    destinos = {c['id']: c['destino'] for c in conocidas}
+    for c in conocidas:
+        for e in eventos:
+            i = str(e['id'])
+            if (c['metadatos'].get('renumerada_de') == i != c['id'] and destinos.get(i) == c['destino']
+                    and e.get('inicio') and e.get('fin') and e.get('url') != c['url']
+                    and (e['fin'] < c['inicio'] or c['fin'] < e['inicio'])
+                    and parecido(palabras(e), palabras(c)) < .65):
+                salida[i] = c
     return salida
 
 
@@ -434,8 +497,14 @@ def decidir(fuente, evento, conocidos):
     # Una sola identidad candidata y ninguna variante ambigua. No elegir el
     # parecido mayor cuando varias competiciones pueden corresponder a la cita.
     if len(destinos) == 1 and automaticos and all(not c['cita']['lectura_ambigua'] and c['cita']['grupo'] for c in candidatos):
-        elegido = automaticos[0]
+        elegido = min(automaticos, key=lambda c: bool(c['comparacion'].get('sede_pendiente')))
         destino = elegido['cita']['destino']
+        # Si solo coincide con quien aún no publica la sede, tiene que coincidir también con
+        # las demás citas de esa identidad: otra fuente puede haber dicho ya que es otro sitio.
+        if elegido['comparacion'].get('sede_pendiente') and any(
+                comparar({**evento, 'fuente': fuente}, c)['estado'] != 'automatica' for c in conocidos
+                if c['destino'] == destino and distribucion(c['fuente'], c['id']) != distribucion(fuente, evento['id'])):
+            return {'estado': 'revisar', 'candidatos': candidatos}
         # Por parecido de nombre, un alias sin grupo no une con una identidad cuyo
         # otro alias, con estas fechas o no, escribe otro grupo. Enlace y revisión mandan.
         grupo = grupos_clubes(evento['nombre'])
@@ -454,10 +523,64 @@ def sustituidos(n):
             if (x.get('detalle') or {}).get('renumerada_como')}
 
 
-def decidir_lote(n, fuente, eventos):
-    # Un ID renumerado conserva su última lectura: no debe atraer citas con datos ya superados.
+def vigentes(n):
+    """Un ID renumerado conserva su última lectura: no debe atraer citas con datos ya superados."""
     retirados = sustituidos(n)
-    conocidos = [c for c in actuales(n) if (c['fuente'], c['id']) not in retirados]
+    return [c for c in actuales(n) if (c['fuente'], c['id']) not in retirados]
+
+
+def uniones(citas):
+    """Grupos de identidades guardadas que son la misma cita sin ninguna duda.
+
+    La identidad se decide al importar, con lo que las fuentes decían ese día. Aquí se
+    vuelve a mirar lo ya guardado con la misma comparación, y más exigencia: todas las
+    citas de cada identidad coinciden con todas las de las demás, ninguna fuente aporta
+    dos y ninguna otra identidad se parece a una del grupo. Lo demás sigue en revisión.
+    """
+    grupos, vecinas = defaultdict(list), defaultdict(set)
+    for c in citas:
+        grupos[c['destino']['id']].append(c)
+    enlazadas = {id(c): enlaces(c) for c in citas}
+
+    def estado(a, b):
+        if not ((a['inicio'] or '') <= (b['fin'] or '') and (b['inicio'] or '') <= (a['fin'] or '')
+                or enlazadas[id(a)] & enlazadas[id(b)]):
+            return 'distintas'  # Sin fechas en común ni enlace no hay nada que comparar.
+        if distribucion(a['fuente'], a['id']) == distribucion(b['fuente'], b['id']):
+            # Nunca se unen, pero un posible duplicado es un tercero que decidir a mano.
+            return 'revisar' if posible_duplicado(comparar(a, b, por_enlace=False)) else 'distintas'
+        comparacion = comparar(a, b)
+        if (comparacion['estado'] == 'distintas' or relacion_revisada(a, b)
+                or contradiccion(a, b, comparacion)):
+            return 'distintas'
+        if any(c['lectura_ambigua'] or not c['grupo'] or c['metadatos'].get('equivalencia_revisada') for c in (a, b)):
+            return 'revisar'
+        return comparacion['estado']
+
+    for pos, a in enumerate(citas):
+        for b in citas[pos + 1:]:
+            if a['destino'] != b['destino'] and estado(a, b) != 'distintas':
+                vecinas[a['destino']['id']].add(b['destino']['id'])
+                vecinas[b['destino']['id']].add(a['destino']['id'])
+    salida, recorridas = [], set()
+    for inicial in sorted(vecinas):
+        if inicial in recorridas:
+            continue
+        grupo, pila = set(), [inicial]
+        while pila:
+            x = pila.pop()
+            if x not in grupo:
+                grupo.add(x)
+                pila.extend(vecinas[x])
+        recorridas |= grupo
+        if all(estado(a, b) == 'automatica' for x, y in combinations(sorted(grupo), 2)
+               for a in grupos[x] for b in grupos[y]):
+            salida.append([grupos[i] for i in sorted(grupo)])
+    return salida
+
+
+def decidir_lote(n, fuente, eventos):
+    conocidos = vigentes(n)
     decisiones = {str(e['id']): decidir(fuente, e, conocidos) for e in eventos}
     destinos = Counter(d['cita']['destino']['id'] for d in decisiones.values() if d['estado'] == 'automatica')
     for d in decisiones.values():
@@ -474,7 +597,7 @@ def posible_duplicado(comparacion):
     """
     return bool(comparacion['misma_fecha'] and comparacion['misma_sede']
                 and (comparacion['nombre'] or 0) >= .9
-                and set(comparacion['motivos']) <= {'nombre insuficientemente coincidente'})
+                and set(comparacion['motivos']) <= {'nombre insuficientemente coincidente', SIN_SEDE})
 
 
 def id_estable(cita):
@@ -490,8 +613,7 @@ def incidencias(n):
     """
     ausentes = {(f, i): x for f, d in n['fuentes'].items() for i, x in (d.get('ausencias') or {}).get('ids', {}).items()}
     # Un ID que la fuente renumeró lo sustituye el nuevo, que hereda la clave del par.
-    retirados = sustituidos(n)
-    conocidos = [c for c in actuales(n) if (c['fuente'], c['id']) not in retirados]
+    conocidos = vigentes(n)
     salida = {}
     for pos, a in enumerate(conocidos):
         for b in conocidos[pos + 1:]:
