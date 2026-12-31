@@ -229,9 +229,13 @@ class Vocabulario:
                     or (solo_plural and not seguro and c.endswith('es') and n[c[:-2] + 'a'] > n[b])):
                 continue
             out[c] = b
-        # «marqueses» es de «marqués»: entonces «marques» no es un plural.
-        singulares = set(out.values())
-        return {c: b for c, b in out.items() if c not in singulares}
+        # Una palabra no puede ser plural de una y singular de otra: se queda con
+        # la que más se usa. «precioses» (catalán) no es de «precios»; «marqueses»
+        # sí es de «marqués», que entonces no es el plural de «marque».
+        for c, b in sorted(out.items(), key=lambda x: (n[x[0]], x[0])):
+            if b in out:
+                del out[c if n[out[b]] >= n[c] else b]
+        return out
 
     def clave(self, c):
         return self.canon.get(c, c)

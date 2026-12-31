@@ -180,9 +180,12 @@ class Vocabulario(unittest.TestCase):
                           'funciones': 'funcion', 'casas': 'casa'})
 
     def test_un_plural_no_lleva_a_otro_plural(self):
-        voc = P.Vocabulario([[tit(f'Hoy {a} {i}') for a in ('los marqueses', 'el marques', 'la marque')
-                              for i in range(4)]])
+        voc = P.Vocabulario([[tit(f'Hoy {a} {i}') for a, n in (('los marqueses', 4), ('el marques', 4), ('la marque', 3))
+                              for i in range(n)]])
         self.assertEqual([voc.clave(c) for c in ('marqueses', 'marques')], ['marques', 'marques'])
+        voc = P.Vocabulario([[tit(f'Hoy {a} {i}') for a, n in (('fotos precioses', 1), ('los precios', 5), ('el precio', 9))
+                              for i in range(n)]])
+        self.assertEqual([voc.clave(c) for c in ('precioses', 'precios')], ['precioses', 'precio'])
 
     def test_junta_plurales_pero_no_nombres(self):
         self.assertEqual(self.voc.clave('incendios'), 'incendio')
