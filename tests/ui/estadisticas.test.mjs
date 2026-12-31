@@ -7,7 +7,7 @@ import { interpretarConsulta, paraPrensa } from '../../shared/busqueda/consulta.
 import { I18N } from '../../front/idiomas/index.js';
 import { compilarRegla } from '../../shared/busqueda/reglas.js';
 
-const codigo = ['14-estadisticas-medios.js', '14-estadisticas-noticias.js', '14-estadisticas-temas.js', '14-estadisticas-buscador.js', '14-estadisticas-palabras.js', '14-estadisticas.js'].map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
+const codigo = ['14-estadisticas-agenda.js', '14-estadisticas-medios.js', '14-estadisticas-noticias.js', '14-estadisticas-temas.js', '14-estadisticas-buscador.js', '14-estadisticas-palabras.js', '14-estadisticas.js'].map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
 const catalogo = {
   'a.es': { n: 'A', g: 'Nacional' }, 'b.es': { n: 'B', g: 'Nacional' },
   'c.gal': { n: 'C', g: 'Regional · Galicia' }, 'd.es': { n: 'D', g: 'Nacional' },
@@ -734,6 +734,14 @@ test('el botón general abre siempre en «Temas»; pedir un medio, en «Medios»
   c.fetch = () => new Promise(() => {});
   c.api.abrirEstadisticas('a.es'); assert.equal(c.api.s.vista, 'medios');
   c.api.s.abierto = false; c.api.abrirEstadisticas(); assert.equal(c.api.s.vista, 'temas');
+});
+
+test('las cuatro pantallas van en su orden, y cada una pide solo sus ficheros', () => {
+  const c = conTemas(), piden = v => { c.api.s.vista = v; return copia(c.api.estFicherosQueTocan()); };
+  assert.deepEqual([...c.api.estBarra().matchAll(/data-est="vista" data-valor="(\w+)"/g)].map(m => m[1]), ['temas', 'medios', 'palabras', 'agenda']);
+  assert.deepEqual(piden('agenda'), ['estadisticas-agenda.json']); assert.deepEqual(piden('palabras'), ['palabras.json']); assert.deepEqual(piden('medios'), []);
+  // «Agenda» no espera al índice de los titulares; las demás, sí.
+  c.api.s.indice = null; assert.deepEqual(piden('agenda'), ['estadisticas-agenda.json']); assert.deepEqual(piden('palabras'), []);
 });
 
 // ── «Palabras» ──────────────────────────────────────────────────────────────
