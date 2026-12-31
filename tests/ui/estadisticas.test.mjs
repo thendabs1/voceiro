@@ -795,6 +795,44 @@ test('la ficha es corta: seis palabras con las que sale, tres medios, y su perio
   c.api.s.abiertos.add('titulares-palabra'); assert.doesNotMatch(c.api.estPantallaPalabras().detalle, /est-cortos/);
 });
 
+test('en móvil, con 5, 6 y 7 titulares se puede llegar al último', () => {
+  for (const n of [5, 6, 7]){
+    const p = { cuba: TITULARES_TROZO.p.cuba.slice(0, n) };
+    const c = conPalabras({ 'palabras-t-000.json': { ...TITULARES_TROZO, p } });
+    c.movil = true;
+    const { detalle } = abrir(c, 'cuba');
+    assert.equal(detalle.includes('data-valor="titulares-palabra"'), n > 5);
+    c.api.s.abiertos.add('titulares-palabra');
+    assert.doesNotMatch(c.api.estPantallaPalabras().detalle, /est-cortos/);
+  }
+});
+
+test('cuatro medios: tres y el botón para ver los cuatro', () => {
+  const medios = ['a.es', 'b.es', 'c.es', 'd.es'];
+  const p = { cuba: fichaDe('Cuba', 4, { d: medios.flatMap((_, i) => [i, 1, 0]) }) };
+  const c = conPalabras({ 'palabras-b-000.json': { ...TROZO, medios, titulares_medio: medios.map(() => 500), p } });
+  const { detalle } = abrir(c, 'cuba');
+  assert.equal(detalle.match(/<th scope="row">/g).length, 3);
+  assert.match(detalle, /estVerMedios\{&quot;n&quot;:&quot;4&quot;\}/);
+});
+
+test('al desplegar titulares el foco va al sexto y al plegar vuelve al botón', () => {
+  const c = conPalabras(), nodos = {}, pulsar = conPulsar(c, {}, nodos);
+  c.movil = true;
+  abrir(c, 'cuba');
+  const panel = nodos['estadisticas-panel'], dataset = { est: 'mas', valor: 'titulares-palabra' };
+  const boton = { dataset, focus(){ c.document.activeElement = this; }, getClientRects: () => [1] };
+  const enlaces = Array.from({ length: 7 }, () => ({ href: 'https://a.es', focus: boton.focus }));
+  panel.contains = el => el === boton || enlaces.includes(el);
+  panel.querySelector = selector => selector.includes('titulares-palabra') ? boton : {};
+  panel.querySelectorAll = selector => selector === '.est-titulares li' ? enlaces.map(firstElementChild => ({ firstElementChild })) : [boton];
+  c.document.activeElement = boton;
+  pulsar(dataset);
+  assert.equal(c.document.activeElement, enlaces[5]);
+  pulsar(dataset);
+  assert.equal(c.document.activeElement, boton);
+});
+
 test('las expresiones de la abierta van debajo de ella, sin repetir; al abrir una siguen las demás', () => {
   const x = [['ataque a cuba', 'ataque a Cuba', 90], ['unidos a cuba', 'Unidos a Cuba', 50], ['estados unidos a cuba', 'Estados Unidos a Cuba', 50], ['cuba libre', 'Cuba libre', 5]];
   const p = { ...TROZO.p, cuba: fichaDe('Cuba', 300, { x }), 'cuba libre': fichaDe('Cuba libre', 5, { x: [['la cuba libre', 'La Cuba libre', 5]] }) };

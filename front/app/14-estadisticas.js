@@ -465,7 +465,17 @@ function wireEstadisticas(){
     if (accion === 'no-comparar') return estNoComparar();
     if (accion === 'quitar-palabra') return estQuitarPalabra(valor);
     if (accion === 'reintentar-fichero'){ valor.split(' ').forEach(n => { EST_FICHEROS.get(n)?.controller?.abort(); EST_FICHEROS.delete(n); }); return pintarEstadisticas(); }
-    if (accion === 'mas'){ s.abiertos.has(valor) ? s.abiertos.delete(valor) : s.abiertos.add(valor); pintarEstadisticas(); }
+    if (accion === 'mas'){
+      s.abiertos.has(valor) ? s.abiertos.delete(valor) : s.abiertos.add(valor);
+      pintarEstadisticas();
+      if (valor === 'titulares-palabra'){
+        const fila = p.querySelectorAll('.est-titulares li')[EST_TITULARES_MOVIL]?.firstElementChild;
+        if (s.abiertos.has(valor) && fila){
+          if (!fila.href) fila.tabIndex = -1;
+          fila.focus();
+        } else p.querySelector('[data-est="mas"][data-valor="titulares-palabra"]')?.focus();
+      }
+    }
   });
   // Escape cierra primero la hoja del móvil, no el panel entero.
   p.addEventListener('keydown', e => {
