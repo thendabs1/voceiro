@@ -405,16 +405,18 @@ def _scrape_tarjetas(soup, base_url, dominio):
             a = tarjeta
             titulo = a.get_text(' ', strip=True)
             dia = ''
-            if not re.fullmatch(r'/20\d{6}/[a-f0-9]+/c\.html', urlparse(a['href']).path):
-                continue
         if not a:
             continue
         href = _normalizar_url(a['href'], base_url)
-        if dominio == 'elviejotopo.com' and not urlparse(href).path.startswith('/topoexpress/'):
+        if not _es_valido(titulo, href, dominio):
+            continue
+        ruta = urlparse(href).path
+        if dominio == 'elviejotopo.com' and not ruta.startswith('/topoexpress/'):
             continue  # libros y números de la revista no son artículos del flujo
-        if _es_valido(titulo, href, dominio):
-            out.append({'titular': titulo, 'enlace': href,
-                        'fecha_pub': fecha, 'dia_pub': dia})
+        if dominio == 'xinhuanet.com' and not re.fullmatch(r'/20\d{6}/[a-f0-9]+/c\.html', ruta):
+            continue
+        out.append({'titular': titulo, 'enlace': href,
+                    'fecha_pub': fecha, 'dia_pub': dia})
     return out
 
 

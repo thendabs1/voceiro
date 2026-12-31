@@ -186,6 +186,10 @@ def _es_valido(texto, href, dominio):
     low_href = href.lower()
     if any(seg in low_href for seg in BAD_PATH_SEGMENTS):
         return False
+    try:
+        urlparse(href)
+    except ValueError:   # enlace roto: que no se lleve por delante los demás
+        return False
     dom_href = _dominio_de(href)
     permitidos = (dominio, *_DOMINIOS_ASOCIADOS.get(dominio, ()))
     if dom_href and not any(dom_href == d or dom_href.endswith('.' + d) for d in permitidos):

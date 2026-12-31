@@ -36,6 +36,20 @@ class Tarjetas(unittest.TestCase):
                          '2026-10-23')
         self.assertEqual(items['https://crtvg.gal/-/tercera-noticia-sin-dia']['dia_pub'], '')
 
+    def test_un_enlace_mal_escrito_no_se_lleva_los_demas_de_la_portada(self):
+        casos = (
+            ('ejemplo.test', '/noticia-buena-del-dia', '<a href="{}">{}</a>'),
+            ('ejemplo.test', '/buena', '<h2><a href="{}">{}</a></h2>'),
+            ('xinhuanet.com', '/20261024/abc123/c.html', '<a href="{}">{}</a>'),
+            ('elviejotopo.com', '/topoexpress/buena',
+             '<header class="article-header"><h4><a href="{}">{}</a></h4></header>'),
+        )
+        for dominio, buena, plantilla in casos:
+            for roto in ('https://[enlace]/noticia-rota-del-dia', '//[enlace/noticia-rota-del-dia'):
+                with self.subTest(dominio=dominio, buena=buena, roto=roto):
+                    html = plantilla.format(roto, TITULO) + plantilla.format(buena, TITULO)
+                    self.assertEqual(list(self.extraer(dominio, html)), [f'https://{dominio}{buena}'])
+
     def fechadas(self, dominio, html):
         with patch.object(fuentes.SESSION, 'get', return_value=respuesta(html.encode())):
             items, _ = fuentes._probar_fuente({'d': dominio, 'n': dominio},
