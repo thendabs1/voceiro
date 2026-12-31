@@ -12,39 +12,39 @@ import {
   normStrict,
   normDomain,
   tokenizeQuery,
-} from './parser.js?v=29678e4d07';
+} from './parser.js?v=2bfa1ddb6d';
 // Núcleo del buscador (shared/busqueda/): una sola definición de qué casa.
-import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=29678e4d07';
-import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=29678e4d07';
-import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=29678e4d07';
-import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=29678e4d07';
-import { comparador } from './busqueda/orden.js?v=29678e4d07';
+import { interpretarConsulta, paraPrensa } from './busqueda/consulta.js?v=2bfa1ddb6d';
+import { coincide, palabrasDe, rangosResaltado } from './busqueda/texto.js?v=2bfa1ddb6d';
+import { compilarTemas, temasQueCasan, compiladoDeTemas, etiquetaVisible } from './busqueda/temas.js?v=2bfa1ddb6d';
+import { normalizarRegla, compilarRegla } from './busqueda/reglas.js?v=2bfa1ddb6d';
+import { comparador } from './busqueda/orden.js?v=2bfa1ddb6d';
 // Datos compartidos con el lector (shared/sync/): una regla de fusión.
 import {
   normalizeUrlForMatch, fusionarPendientes, fusionarPerfil, limpiarPerfil,
   fusionarLeidas, fusionarModos, masReciente, huella, huellaModo,
   CAMPOS_PERFIL, LEIDAS_MAX, limpiarColores, CLAVES_COLORES,
-} from './sync/fusion.js?v=29678e4d07';
-import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=29678e4d07';
+} from './sync/fusion.js?v=2bfa1ddb6d';
+import { paletaPersonalizada, contraste, VARS_PERSONALIZADAS } from './tema/personalizado.js?v=2bfa1ddb6d';
 // Sincronización entre dispositivos (cliente y código; servidor: workers/cf-sync).
-import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=29678e4d07';
-import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=29678e4d07';
+import { crearCliente, SERVIDORES_SYNC } from './sync/cliente.js?v=2bfa1ddb6d';
+import { generarCodigo, limpiarCodigo, formatearCodigo } from './sync/cripto.js?v=2bfa1ddb6d';
 // El tiempo (eltiempo:): búsqueda de municipios; la lista se importa al usarla.
-import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=29678e4d07';
+import { indexar, sugerirMunicipios, municipiosExactos, provinciaDe } from './tiempo/lugares.js?v=2bfa1ddb6d';
 import {
   PESO, comunidadDeZona, zonaHorariaAviso, empezado,
   filtrarAvisos, agruparAvisos,
-} from './tiempo/avisos.js?v=29678e4d07';
+} from './tiempo/avisos.js?v=2bfa1ddb6d';
 
-import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=29678e4d07';
+import { I18N, traducir, idiomaValido } from './idiomas/index.js?v=2bfa1ddb6d';
 // Consultas puntuales (libro:, pelicula:…): competiciones con ficha en ESPN.
-import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, destinoResultados } from './consultas/registro.js?v=29678e4d07';
-import { COMPETICIONES } from './consultas/competiciones.js?v=29678e4d07';
-import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=29678e4d07';
-import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=29678e4d07';
-import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=29678e4d07';
+import { ESPN, PREFIJOS_CONSULTAS, admiteConsultaESPN, MOTOR, admiteConsultaMotor, BALONCESTO, admiteConsultaBaloncesto, leerIdBaloncesto, destinoResultados } from './consultas/registro.js?v=2bfa1ddb6d';
+import { COMPETICIONES } from './consultas/competiciones.js?v=2bfa1ddb6d';
+import { AMBITOS, leerConsultaCalendario } from './calendario/consulta.js?v=2bfa1ddb6d';
+import { fechaValida, sumarDiasCalendario, diaEnZona, extremoVisible, ultimoDiaIncluido, ventanaCalendario, moverFecha } from './calendario/fechas.js?v=2bfa1ddb6d';
+import { nombresSesion, nombresEvento, enMinusculas } from './calendario/nombres.js?v=2bfa1ddb6d';
 // Comunidades y provincias para el «dónde» del calendario (los municipios, con el tiempo).
-import { ADMINISTRACION } from './territorios/administracion.js?v=29678e4d07';
+import { ADMINISTRACION } from './territorios/administracion.js?v=2bfa1ddb6d';
 /* ═══════════════════════════════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════════════════════════════ */
@@ -1995,7 +1995,7 @@ async function alternarQr(){
     return;
   }
   try {
-    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=29678e4d07');
+    const { default: qrcode } = await import('./vendor/qrcode-1.4.4.js?v=2bfa1ddb6d');
     const qr = qrcode(0, 'M');
     qr.addData(enlaceSync());
     qr.make();
@@ -3033,8 +3033,9 @@ function _vistoTitular(n){
 // El medio cambió el titular de esta URL: el histórico guarda cada titular
 // como entrada propia y aquí se unen por URL. Se queda el que se vio más
 // tarde (antes, el primero en llegar: en un fichero, el primero por orden
-// alfabético si las horas empataban). Publicación, recogida y orden no
-// cambian: la tarjeta no sube por cambiar de titular. Devuelve si cambió.
+// alfabético si las horas empataban). Publicación, recogida y hora de orden no
+// cambian: la tarjeta solo puede moverse entre las de su misma hora. Devuelve
+// si cambió.
 let _titularesCambiados = 0;
 function _adoptarTitularMasReciente(n, otra){
   if (!otra.t || otra.t === n.t) return false;
@@ -7261,7 +7262,7 @@ function cargarTiempoActivo(){
 // La lista de municipios (~90 KB) solo se descarga la primera vez que hace falta.
 function municipiosTiempo(){
   if (!TIEMPO.carga){
-    TIEMPO.carga = import('./tiempo/municipios.js?v=29678e4d07')
+    TIEMPO.carga = import('./tiempo/municipios.js?v=2bfa1ddb6d')
       .then(m => (TIEMPO.indice = indexar(m.MUNICIPIOS)))
       .catch(e => { TIEMPO.carga = null; throw e; });
   }
@@ -8371,6 +8372,7 @@ const ORDEN_SUPER = [
   'Nacional',
   'Deportes', 'Economía', 'Tecnología', 'Ciencia', 'Cultura',
   'Regional',
+  'Instituciones', 'Federaciones', 'Clubes',
   'Internacional',      // ← al final
 ];
 
