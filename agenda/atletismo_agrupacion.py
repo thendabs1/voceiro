@@ -56,7 +56,9 @@ def agrupar(n, citas, decisiones=None):
         partes = {grupo_de[c['destino']['id']] for c in citadas}
         conservar = {c['destino']['id'] for c in citadas if c['fuente'] == d.get('conservar')}
         if len(partes) < 2:
-            continue  # Ya comparten identidad, o aún falta la otra ficha.
+            # Ya comparten identidad, o aún falta la otra ficha: la que se conserva es la misma.
+            conservadas |= conservar
+            continue
         juntas = frozenset().union(*partes)
         todas = [c for i in sorted(juntas) for c in fichas[i]]
         if (conciliacion.contradicha(d, n)
@@ -86,7 +88,7 @@ def agrupar(n, citas, decisiones=None):
 
     def preferencia(i):
         fuentes = {c['fuente'] for c in fichas[i]}
-        return i not in conservadas, -len(fuentes), min(map(ORDEN.index, fuentes)), i
+        return i not in conservadas, not absorbio(i), -len(fuentes), min(map(ORDEN.index, fuentes)), i
 
     return sorted(sorted(g, key=preferencia) for g in set(grupo_de.values()) if len(g) > 1), avisos
 
@@ -155,6 +157,7 @@ def _vista(n, alias):
             k = nucleo.identificador('seleccion', ahora, p['bloque'])
             if p['objetivo'] == antes and k not in politicas:
                 politicas[k] = {**p, 'id': k, 'objetivo': ahora}
-                selecciones[k] = {**n['selecciones'][i], 'id': k, 'objetivo': ahora}
+                if i in n['selecciones']:  # Solo se guarda la de algunos bloques.
+                    selecciones[k] = {**n['selecciones'][i], 'id': k, 'objetivo': ahora}
     return {**n, 'entidades': entidades, 'referencias': referencias, 'relaciones': relaciones,
             'politicas': politicas, 'selecciones': selecciones, **de_evento}

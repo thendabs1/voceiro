@@ -180,9 +180,10 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
                 candidatas = con_sede or candidatas
             s = nucleo.seleccionar(n, nucleo.objetivo(e['tipo'], e['id']), bloque, activas, candidatas)
             if (atletismo and bloque == 'lugar' and con_sede and s['conflicto']
-                    and s['valor'] and sede_sin_publicar({'lugar': s['valor']})):
-                # La elegida era «A Designar». Si las publicadas son la misma, escrita de otra
-                # forma, vale la primera, con su conflicto; si se contradicen, no se elige.
+                    and (s['observacion'] not in observaciones or sede_sin_publicar({'lugar': s['valor']}))):
+                # La elegida no tenía sede, era «A Designar» o de una fuente que no se publica. Si
+                # las publicadas son la misma, escrita de otra forma, vale la primera, con su
+                # conflicto; si se contradicen, no se elige.
                 if not all(misma_sede(observaciones[a]['bloques'], observaciones[b]['bloques'])
                            for a, b in combinations(con_sede, 2)):
                     return {'valor': None, 'conflicto': True}

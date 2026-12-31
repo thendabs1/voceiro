@@ -186,6 +186,29 @@ class Grupos(unittest.TestCase):
                 with patch.object(c, 'uniones', return_value=[]):
                     self.igual_que_la_base(n, [decision('d', 'fca', rfea='rfea', fca=i)], [2])
 
+    def test_el_id_no_depende_de_lo_que_ya_estuviera_unido(self):
+        # Dos y dos fuentes: sin nada más mandaría RFEA.
+        wa = cita('wa', nombre=cita('rfea')['eventos'][0]['nombre'])
+        n = guardar(*[cita(f) for f in PUBLICAS], wa, separadas=True)
+        ids = {f: i for (f, _), i in destinos(n).items()}
+        manda = decision('d', 'fca', fca='fca', fga='fga')
+
+        def juntar(n, a, b):
+            # Como las une la importación: sin `conciliaciones`.
+            n = deepcopy(n)
+            ref(n, b, b)['destino'] = ref(n, a, a)['destino']
+            return c.vigentes(n)
+
+        for citas in (juntar(n, 'rfea', 'wa'),
+                      [x if x['fuente'] != 'fga' else {**x, 'destino': ref(n, 'fca', 'fca')['destino']}
+                       for x in juntar(n, 'rfea', 'wa')]):
+            (grupo,), _ = agrupacion.agrupar(n, citas, [manda])
+            self.assertEqual(grupo[0], ids['fca'])
+        # La que ya absorbió otra en la base conserva su ID, como en `automaticas`.
+        n, _ = conciliacion.conciliar(n, [manda])
+        (grupo,), _ = agrupacion.agrupar(n, juntar(n, 'rfea', 'wa'), [])
+        self.assertEqual(grupo[0], ids['fca'])
+
     def test_basta_con_las_fichas_que_ya_han_llegado(self):
         p = publicar(guardar(*APARTE['marcha de Valencia'][:2], separadas=True))
         self.assertEqual(len(p['eventos']), 1)
@@ -220,6 +243,29 @@ class Publicacion(unittest.TestCase):
         self.assertEqual(e['nombres'], {'und': 'Marcha RFEA'})
         self.assertTrue(e['programacion']['conflicto'])
         self.assertEqual(e['programacion']['valor']['cuando']['inicio']['fecha'], '2027-02-14')
+
+    def test_no_se_pierde_una_sede_conocida(self):
+        otras = [cita('fga'), cita('fca', sede='Antequera (Màlaga)')]
+        for sede in (None, 'A Designar'):
+            for orden in permutations([cita('rfea', sede=sede), *otras]):
+                e, = publicar(guardar(*orden, separadas=True))['eventos']
+                self.assertEqual((e['id'], e['lugar']['valor'], e['lugar']['conflicto']),
+                                 (self.ids['rfea'], {'nombre': 'Antequera'}, True))
+        # Tampoco si la identidad elegida guardaba la de una fuente que no se publica.
+        wa = cita('wa', nombre=cita('rfea')['eventos'][0]['nombre'], sede='Antequera (ESP)')
+        n, _ = conciliacion.conciliar(guardar(wa, cita('rfea'), otras[1], separadas=True),
+                                      [decision('d', 'wa', wa='wa', rfea='rfea')])
+        e, = publicar(n)['eventos']
+        self.assertEqual((e['lugar']['valor'], e['lugar']['procedencia']['fuente']), ({'nombre': 'Antequera'}, 'rfea'))
+
+    def test_una_preferencia_sobre_un_bloque_sin_seleccion_guardada(self):
+        r = ref(self.n, 'fga', 'fga')
+        constructor = nucleo.Constructor(deepcopy(self.n))
+        constructor.preferir(r['destino'], 'agenda', r['id'], 'Programa de la FGA')
+        n = constructor.terminar()
+        e, = publicar(n)['eventos']
+        propio = next(o for o in n['observaciones'].values() if o['referencia'] == r['id'])
+        self.assertEqual((e['id'], e['agenda']), (self.ids['rfea'], propio['bloques']['agenda']))
 
     def test_wa_no_se_publica_ni_responde_por_su_id(self):
         n = guardar(*[cita(f) for f in PUBLICAS], cita('wa', nombre='Spanish U16 Championships'), separadas=True)
