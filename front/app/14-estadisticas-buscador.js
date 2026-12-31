@@ -72,8 +72,9 @@ function estContenidas(lista){
       const corta = partes.filter((_, i) => cuales >> i & 1).join(' '), suyos = cifras.get(corta);
       if (!corta.includes(' ') || !(n >= suyos * EST_CONTENIDA)) continue;
       if (n > suyos && !(` ${k} `.includes(` ${corta} `))) continue;
-      // Con cifras y distintos recuentos, o si se añade una negación o cantidad, se conserva la corta.
-      if (n !== suyos && /\p{N}/u.test(corta)) continue;
+      // Se conserva la corta si la larga añade una negación o una cantidad. Y si lleva una
+      // cifra y no salen lo mismo, salvo que acabe en ella y la larga la siga: «condena a 12».
+      if (n !== suyos && /\p{N}/u.test(corta) && !(/ \p{N}+$/u.test(corta) && ` ${k}`.includes(` ${corta} `))) continue;
       if (partes.some((p, i) => !(cuales >> i & 1) && EST_CAMBIA_SENTIDO.test(p))) continue;
       sobran.add(corta);
     }

@@ -104,6 +104,13 @@ test('el recorte conserva «pide 56 años»', () => {
   assert.equal(sobran(['pide años', 82], ['pide 56 años', 82]).has('pide años'), false);
 });
 
+test('el recorte sí quita la que se queda partida en su cifra', () => {
+  const sobran = (...lista) => [...estContenidas(lista.map(([k, n]) => ({ k, n })))];
+  assert.deepEqual(sobran(['condena a 12', 117], ['condena a 12 año', 116]), ['condena a 12']);
+  assert.deepEqual(sobran(['lunes 28', 127], ['lunes 28 de diciembre', 117]), ['lunes 28']);
+  assert.deepEqual(sobran(['navidad 2026', 1880], ['loteria de navidad 2026', 1613]), []);
+});
+
 test('sobra la expresión que va dentro de otra más larga con casi todos sus titulares, si esa se enseña', () => {
   const sobran = (...lista) => [...estContenidas(lista.map(([k, n]) => ({ k, n })))];
   assert.deepEqual(sobran(['azaña en montauban', 27], ['manuel azaña en montauban', 26], ['azaña', 27], ['manuel azaña', 60]), ['azaña en montauban']);

@@ -848,6 +848,14 @@ test('el recorte solo cruza cifras de la misma noche', () => {
   }
 });
 
+test('sin cifras de esta noche no se quita ninguna expresión: no se sabe cuál sobra', () => {
+  const x = [['unidos a cuba', 'Unidos a Cuba', 50], ['estados unidos a cuba', 'Estados Unidos a Cuba', 50]];
+  for (const [generado, sale] of [['noche 0', true], ['noche 1', false]]){
+    const c = conPalabras({ 'palabras-b-000.json': { ...TROZO, generado, p: { cuba: fichaDe('Cuba', 300, { x }) } } });
+    assert.equal(abrir(c, 'cuba').lista.includes('data-valor="unidos a cuba"'), sale);
+  }
+});
+
 test('las expresiones de la abierta van debajo de ella, sin repetir; al abrir una siguen las demás', () => {
   const x = [['ataque a cuba', 'ataque a Cuba', 90], ['unidos a cuba', 'Unidos a Cuba', 50], ['estados unidos a cuba', 'Estados Unidos a Cuba', 50], ['cuba libre', 'Cuba libre', 5]];
   const p = { ...TROZO.p, cuba: fichaDe('Cuba', 300, { x }), 'cuba libre': fichaDe('Cuba libre', 5, { x: [['la cuba libre', 'La Cuba libre', 5]] }) };
@@ -1039,6 +1047,9 @@ test('la curva de otra noche avisa de los días provisionales también en su tex
     assert.doesNotMatch(detalle, /est-aro|estRevisable/);
   }
   assert.doesNotMatch(abrir(conPalabras(), 'cuba').detalle, /estProvisionalDesconocido/);
+  // Si solo una es de otra noche, la nota dice cuál.
+  const mezcla = conTrozos({}, { generado: 'noche 0' }), una = abrir(mezcla.c, 'cuba', mezcla.otra[0]).detalle;
+  assert.match(una, /<p class="est-nota">[^<]+ · estProvisionalDesconocido<\/p>/); assert.doesNotMatch(una, /<p class="est-nota">[^<]*Cuba[^<]* · estProv/);
 });
 
 test('los días provisionales llevan un punto hueco y lo dicen, solo si el trozo es de la noche del índice', () => {
