@@ -69,7 +69,7 @@ opinion editorial noticia noticias titulares claves todas exclusiva exclusivo as
 lunes martes miercoles jueves viernes sabado domingo dilluns dimarts dimecres dijous divendres
 dissabte diumenge luns mercores xoves venres enero febrero marzo abril mayo junio julio agosto
 septiembre octubre noviembre diciembre desembre gener decembro xaneiro
-euros euro persona personas persones gente numero parte caso casos cosa cosas forma manera tipo
+euros euro persona personas persones gente numero parte caso casos cosa cosas forma manera tipo ver
 """)
 
 # Siglas de dos letras que sí nombran algo.
