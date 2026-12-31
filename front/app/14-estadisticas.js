@@ -247,7 +247,8 @@ function validarFicheroEstadisticas(nombre, p){
     : nombre === 'palabras.json' ? p?.trozos?.indice > 0 && p.trozos.titulares > 0 && p.minimos && [p.gramaticales, p.sugerencias, p.periodo].every(Array.isArray)
     : nombre === 'palabras-lista.json' ? Array.isArray(p?.palabras)
     : nombre.startsWith('palabras-t-') ? p?.p && [p.t, p.medios, p.periodo, ...Object.values(p.p)].every(Array.isArray)
-    : p?.p && p.a && p.r && Object.values(p.p).every(f => f && [f.s, f.m, f.d].every(Array.isArray)) && Object.values(p.a).every(k => typeof k === 'string') && [p.titulares_dia, p.medios, p.titulares_medio, p.periodo].every(Array.isArray);
+    : p?.p && p.a && p.r && Object.values(p.p).every(f => f && [f.s, f.m, f.d].every(Array.isArray)
+      && (f.x == null || Array.isArray(f.x) && f.x.every(e => Array.isArray(e) && typeof e[0] === 'string'))) && Object.values(p.a).every(k => typeof k === 'string') && [p.titulares_dia, p.medios, p.titulares_medio, p.periodo].every(Array.isArray);
   if (!suyo) throw new Error('formato');
   return p;
 }

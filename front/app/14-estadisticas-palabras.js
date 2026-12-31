@@ -57,8 +57,9 @@ function estFilaPalabra({ k, t: texto, n, tema, dentro }){
 function estConExpresiones(filas, escrito){
   const madre = estPalabraMadre(), { ficha, trozo } = madre ? estSaber(madre.k) : {}, x = ficha?.x, vale = estMismaNoche(trozo);
   if (!madre) return filas;
-  const todas = (x || []).map(([k, texto, n]) => ({ k, t: texto, n, dentro: true })), sobran = estContenidas([...todas, ...filas.filter(f => f.k)]);
-  const suyas = todas.filter(e => !sobran.has(e.k)).map(e => vale ? e : { ...e, n: null }), i = filas.findIndex(f => f.k === madre.k);
+  const todas = (x || []).map(([k, texto, n]) => ({ k, t: texto, n: vale ? n : null, dentro: true }));
+  const sobran = estContenidas([...todas, ...filas].filter(f => f.k && f.n != null));
+  const suyas = todas.filter(e => !sobran.has(e.k)), i = filas.findIndex(f => f.k === madre.k);
   const quedan = filas.filter((f, j) => j === i || escrito && !j || !sobran.has(f.k) && !suyas.some(e => e.k === f.k));
   if (i < 0) return escrito ? filas : [madre, ...suyas, ...quedan];
   return quedan.flatMap(f => f.k === madre.k ? [f, ...suyas] : [f]);

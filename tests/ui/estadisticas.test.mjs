@@ -833,6 +833,21 @@ test('al desplegar titulares el foco va al sexto y al plegar vuelve al botón', 
   assert.equal(c.document.activeElement, boton);
 });
 
+test('el recorte solo cruza cifras de la misma noche', () => {
+  const corta = ['eeuu a cuba', 'EEUU a Cuba', 431], larga = ['ataque de eeuu a cuba', 'Ataque de EEUU a Cuba', 422];
+  for (const [madre, lista] of [['noche 0', 'noche 1'], ['noche 1', 'noche 0'], ['noche 1', 'noche 1']]){
+    const c = conPalabras({
+      'palabras.json': { ...INDICE_PALABRAS, sugerencias: [['cuba', 'Cuba'], corta] },
+      'palabras-b-000.json': { ...TROZO, generado: madre, p: { cuba: fichaDe('Cuba', 500, { x: [larga] }) } },
+      'palabras-lista.json': { generado: lista, palabras: [corta] },
+    });
+    const html = abrir(c, 'cuba').lista;
+    assert.equal(html.includes('data-valor="eeuu a cuba"'), madre !== lista);
+    assert.equal(html.includes('>422<'), madre === 'noche 1');
+    assert.equal(html.includes('>431<'), madre !== lista && lista === 'noche 1');
+  }
+});
+
 test('las expresiones de la abierta van debajo de ella, sin repetir; al abrir una siguen las demás', () => {
   const x = [['ataque a cuba', 'ataque a Cuba', 90], ['unidos a cuba', 'Unidos a Cuba', 50], ['estados unidos a cuba', 'Estados Unidos a Cuba', 50], ['cuba libre', 'Cuba libre', 5]];
   const p = { ...TROZO.p, cuba: fichaDe('Cuba', 300, { x }), 'cuba libre': fichaDe('Cuba libre', 5, { x: [['la cuba libre', 'La Cuba libre', 5]] }) };
@@ -968,6 +983,20 @@ test('una respuesta que ya no es la última de su fichero no se guarda, aunque n
   const [a] = deLaNoche('noche 1', 1), [b] = deLaNoche('noche 2', 1);
   pedidas[1](b); await espera(); await espera(); pedidas[0](a); await espera(); await espera();
   assert.equal(c.api.ficheros.get(TEMAS).datos, b);
+});
+
+test('renovar la madre con x: [null] mientras está abierta su expresión conserva la anterior', async () => {
+  const c = conPalabras(), nombre = 'palabras-b-000.json';
+  c.api.s.madre = { k: 'cuba', t: 'Cuba' };
+  c.api.s.palabras = [{ k: 'cuba libre', t: 'Cuba libre' }];
+  const datos = { ...TROZO, generado: 'noche 2', p: { cuba: fichaDe('Cuba', 30, { x: [null] }) } };
+  c.fetch = async url => ({ ok: true, json: async () => url.endsWith(nombre) ? datos : INDICE_PALABRAS });
+  c.api.ficheros.get(nombre).en = 0;
+  c.api.estPedirFicheros([nombre, 'palabras.json'], true);
+  await espera(); await espera();
+  assert.ok(c.api.estFicherosQueTocan().includes(nombre));
+  assert.equal(c.api.ficheros.get(nombre).datos, TROZO);
+  assert.match(c.api.estPantallaPalabras().lista, /data-valor="cuba libre"/);
 });
 
 test('un trozo mal formado estropea su palabra, no las otras ni la pantalla', async () => {
