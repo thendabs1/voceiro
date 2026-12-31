@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { casosDe, margen, porMil, sinRepetir, titularesDe, ventaja } from '../../shared/estadisticas/numeros.js';
+import { casosDe, margen, parteCompartida, porMil, sinRepetir, titularesDe, ventaja } from '../../shared/estadisticas/numeros.js';
 import { diasComunes, palabrasPropias, repartoHoras, repartoSecciones, titularesPorDia } from '../../shared/estadisticas/comparar.js';
 import { comunidadDe, comunidades, idiomasSinPalabra, palabraPorComunidad, propiasDeComunidad } from '../../shared/estadisticas/comunidades.js';
 import { clavesDe, variantesDe } from '../../shared/estadisticas/variantes.js';
@@ -33,6 +33,14 @@ test('lo que no se guardó es «menos de», no cero', () => {
 test('las variantes se suman sin pasar de los titulares del medio', () => {
   const r = { titulares: { 'a.es': 5 }, claves: { casa: { 'a.es': 4 }, casas: { 'a.es': 3 } } };
   assert.equal(casosDe(r, ['casa', 'casas'], 'a.es').n, 5);
+});
+
+test('se sabe qué parte de una palabra es compartida, o que no se sabe', () => {
+  const r = { titulares: { 'a.es': 2688 }, claves: { vivienda: { 'a.es': 28 } }, copias: { vivienda: { 'a.es': 14 } }, minimo: 3 };
+  assert.equal(parteCompartida(r, ['vivienda'], 'a.es'), .5);
+  assert.equal(parteCompartida({ ...r, copias: {} }, ['vivienda'], 'a.es'), 0);
+  assert.equal(parteCompartida({ ...r, copias: undefined }, ['vivienda'], 'a.es'), null);
+  assert.equal(parteCompartida(r, ['nada'], 'a.es'), null);
 });
 
 test('ventaja compara proporciones, no volumen', () => {
@@ -163,7 +171,7 @@ test('pocos titulares, un solo medio y sin datos no dan cifra', () => {
   const r = palabraPorComunidad(rec, fichas, ['vivienda', 'vivenda', 'habitatge']);
   for (const c of ['Ceuta', 'La Rioja', 'Melilla']){
     assert.equal(fila(r, c).porMil, null, c);
-    assert.equal(fila(r, c).frente, null, c);
+    assert.equal(fila(r, c).margen, null, c);
   }
   assert.ok(r.filas.slice(0, 3).every(f => f.estado === 'ok'));   // sin cifra, al final
 });
@@ -186,22 +194,17 @@ test('se mira lo esperado: no salir es un dato si había dónde', () => {
   const a = fila(palabraPorComunidad({ titulares, claves }, fichas, ['mar'], { idiomas: ['es'] }), 'Aragón');
   assert.equal(a.estado, 'ok');
   assert.equal(a.porMil, 0);
-  assert.equal(a.frente, 'menos');
   const poco = fila(palabraPorComunidad({ titulares, claves: { mar: { 'g1.es': 9 } } }, fichas, ['mar']), 'Aragón');
   assert.equal(poco.estado, 'pocos');
   assert.equal(poco.porMil, null);
 });
 
-test('con cifras sin guardar, el margen se abre y no se afirma que sale menos', () => {
+test('con cifras sin guardar, el margen se abre por arriba y no por abajo', () => {
   const claves = { mar: { 'g1.es': 60, 'g2.es': 60 } };
   const de = minimo => fila(palabraPorComunidad({ titulares, claves, minimo }, fichas, ['mar'], { idiomas: ['es'] }), 'Aragón');
-  assert.equal(de(1).frente, 'menos');
-  assert.equal(de(30).frente, 'igual');
   assert.equal(de(30).hasta, 87);
-  // Y al revés: lo que falta en las demás impide decir que aquí sale más.
-  const galicia = minimo => fila(palabraPorComunidad({ titulares, claves, minimo }, fichas, ['mar'], { idiomas: ['es'] }), 'Galicia').frente;
-  assert.equal(galicia(1), 'mas');
-  assert.equal(galicia(100), 'igual');
+  assert.equal(de(30).margen[0], de(1).margen[0]);
+  assert.ok(de(30).margen[1] > 87 / 5 && de(1).margen[1] < 1);
 });
 
 test('se dice qué medio decide la cifra', () => {
@@ -212,13 +215,14 @@ test('se dice qué medio decide la cifra', () => {
   assert.equal(fila(r, 'Galicia').decide, null);
 });
 
-test('más, menos o igual cuenta el margen', () => {
-  const claves = { sol: { 'a1.es': 60, 'a2.es': 45, 'a3.es': 45, 'g1.es': 20, 'g2.es': 20, 'r1.es': 40 } };
+test('la cifra cae dentro de su margen y el conjunto suma todas', () => {
+  const claves = { sol: { 'a1.es': 60, 'a2.es': 45, 'a3.es': 45, 'g1.es': 20, 'g2.es': 20, 'r1.es': 40, 'c1.es': 1 } };
   const r = palabraPorComunidad({ titulares, claves }, fichas, ['sol'], { idiomas: ['es'] });
-  assert.equal(fila(r, 'Aragón').frente, 'mas');
-  assert.equal(fila(r, 'Galicia').frente, 'menos');
-  const [bajo, alto] = fila(r, 'Aragón').margen;
-  assert.ok(bajo < 30 && alto > 30);
+  const a = fila(r, 'Aragón');
+  assert.equal(a.porMil, 30);
+  assert.ok(a.margen[0] < 30 && a.margen[1] > 30);
+  assert.equal(r.n, 231);
+  cerca(r.media, 1000 * 231 / 12120);
 });
 
 test('se nota en qué idiomas falta la traducción', () => {

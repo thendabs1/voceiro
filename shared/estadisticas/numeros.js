@@ -7,6 +7,8 @@
 //   claves     en cuántos titulares de cada medio sale cada palabra.
 //   minimo     desde cuántos casos se guarda una cifra (1 si se guardan todas).
 //              Lo que falta es «menos de minimo», no «no sale».
+//   copias     (opcional) como claves, pero solo los titulares que también
+//              lleva otro medio: los de Cinco Días en El País, una agencia.
 
 export const suma = lista => lista.reduce((n, x) => n + (x || 0), 0);
 
@@ -33,6 +35,15 @@ export function casosDe(recuentos, claves, dominio){
     hasta += c ?? corte;
   }
   return { n: Math.min(n, tope), hasta: Math.min(hasta, tope) };
+}
+
+// Qué parte (0 a 1) de los casos son titulares compartidos con otro medio. Si
+// pesa mucho hay que decirlo: la mitad de «vivienda» en El País es de Cinco
+// Días. null si no se sabe o no hay casos.
+export function parteCompartida(recuentos, claves, dominio){
+  const { n } = casosDe(recuentos, claves, dominio);
+  if (!recuentos.copias || !n) return null;
+  return Math.min(1, casosDe({ ...recuentos, claves: recuentos.copias, minimo: 1 }, claves, dominio).n / n);
 }
 
 // Margen de una proporción (Wilson, 90 %), por mil. `hasta` abre el extremo

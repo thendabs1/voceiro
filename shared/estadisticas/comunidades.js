@@ -54,10 +54,9 @@ function resumen(recuentos, dominios){
 //   claves   todas las formas que se juntan (variantes.js)
 //   idiomas  en cuáles se sabe escribir; los medios en otro idioma no cuentan
 //            ni a favor ni en contra. null: en todos (nombres propios).
-// Cada fila: { comunidad, estado, medios, titulares, n, porMil, margen, frente,
-// decide, sinIdioma }. Sin cifra (porMil null) si el estado no es 'ok':
-// 'sin_datos', 'pocos', 'un_medio' o 'idioma'. `frente` es 'mas', 'menos' o
-// 'igual' que las demás, contando el margen. `decide`: {dominio, sinEl} si un
+// Cada fila: { comunidad, estado, medios, titulares, n, porMil, margen, decide,
+// sinIdioma }. Sin cifra (porMil null) si el estado no es 'ok': 'sin_datos',
+// 'pocos', 'un_medio' o 'idioma'. `decide`: {dominio, sinEl} si un
 // solo medio mueve la cifra. `hasta`, si parte pudo no guardarse.
 export function palabraPorComunidad(recuentos, fichas, claves, { idiomas = null } = {}){
   const sabe = d => !idiomas || idiomas.includes(fichas[d]?.l || 'es');
@@ -81,10 +80,6 @@ export function palabraPorComunidad(recuentos, fichas, claves, { idiomas = null 
     const ok = f.estado === 'ok';
     f.porMil = ok ? porMil(f.n, f.titulares) : null;
     f.margen = ok ? margen(f.n, f.titulares, f.hasta) : null;
-    // Lo no guardado juega en contra: ni «más» ni «menos» si pudiera cambiarlo.
-    const resto = x => porMil(x, titulares - f.titulares);
-    f.frente = !ok || resto(1) == null ? null
-      : f.margen[0] > resto(hasta - f.hasta) ? 'mas' : f.margen[1] < resto(n - f.n) ? 'menos' : 'igual';
     f.decide = ok ? quienDecide(f) : null;
     delete f.casos;
   }

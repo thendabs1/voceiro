@@ -2,7 +2,7 @@
 // Comparar dos o tres medios. Sin DOM ni red: recibe recuentos ya sacados
 // (ver numeros.js). Todo va en proporción a lo que publica cada medio.
 
-import { suma, porMil, titularesDe, casosDe, ventaja, sinRepetir } from './numeros.js';
+import { suma, porMil, titularesDe, casosDe, parteCompartida, ventaja, sinRepetir } from './numeros.js';
 
 export const MAX_MEDIOS = 3;
 export const MIN_HORAS = 100;       // titulares con hora para enseñar el reparto
@@ -107,7 +107,7 @@ export function palabrasPropias(recuentos, dominios, { fichas = {}, vale = () =>
         : ventaja(c[i].n, total, c[j].hasta, titularesDe(recuentos, o))));
       if (fuerza < VENTAJA) return;
       listas[d].push({
-        clave, n: c[i].n, porMil: porMil(c[i].n, total), fuerza,
+        clave, n: c[i].n, porMil: porMil(c[i].n, total), fuerza, compartida: parteCompartida(recuentos, [clave], d),
         otros: vivos.flatMap((o, j) => j === i ? [] : [{
           dominio: o, n: c[j].n, porMil: porMil(c[j].n, titularesDe(recuentos, o)),
           ...(c[j].hasta > c[j].n && { menosDe: porMil(c[j].hasta + 1, titularesDe(recuentos, o)) }),
