@@ -14,7 +14,7 @@ import math
 from . import palabras_ajustes as aj
 from . import palabras_lugares as lugares
 from . import palabras_nombres as tn
-from .palabras import _RE_PALABRA, buscable, plegar, recuento_valido, trocear, util
+from .palabras import buscable, recuento_valido, trocear, util
 
 
 def numero(clave, trozos):
@@ -294,7 +294,8 @@ class Indice:
         idioma = lambda d: ficha(d).get('l') or 'es'
         grupo = lambda d: ficha(d).get('g', '')
         suma = lambda ds: sum(self.limpios[d] for d in ds)
-        self.nombre_medio = {d: {plegar(m.group()) for m in _RE_PALABRA.finditer(ficha(d).get('n', d))}
+        # Como en las claves: «Diario de Avisos» se queda sin «avisos» y sin «aviso».
+        self.nombre_medio = {d: {k for c in trocear(ficha(d).get('n', d))[0] for k in (c, self.voc.clave(c))}
                              for d in self.medios}
         self.frente = {}
         for d in self.medios:
@@ -513,8 +514,10 @@ def general(ind, temas_dias, sugerencias, provisional_desde):
     """palabras.json: lo que hace falta para leer los demás."""
     sugeridas, vistas = [], set()
     for texto in sugerencias:
-        k = ' '.join(ind.voc.clave(plegar(m.group())) for m in _RE_PALABRA.finditer(texto))
-        k = k if k in ind.post else ind.alias.get(k)
+        # Como la busca la interfaz: tal cual y por sus otras formas. Si no, en singular.
+        ps = trocear(texto)[0]
+        k = next((x for f in (' '.join(ps), ' '.join(map(ind.voc.clave, ps)))
+                  for x in (f, ind.alias.get(f)) if x in ind.post), None)
         if k and k not in vistas:
             vistas.add(k)
             sugeridas.append([k, ind.escrita(k), ind.n[k]])
