@@ -1,0 +1,102 @@
+import unittest
+
+from cosecha import palabras as P
+
+
+def tit(t, d='a.test', h='10:00'):
+    return P.Titular(d, t, f'https://{d}/x', h)
+
+
+class Troceado(unittest.TestCase):
+    def test_pliega_tildes_y_conserva_enie_y_cedilla(self):
+        self.assertEqual(P.plegar('AMNISTÍA Año Plaça pingüino'), 'amnistia año plaça pinguino')
+
+    def test_quita_la_elision_y_devuelve_lo_escrito(self):
+        x = tit("Detingut un home a l'Hospital de Sant Pau")
+        self.assertIn('hospital', x.claves)
+        i = x.claves.index('hospital')
+        self.assertEqual(x.trozo(i, i + 4), 'Hospital de Sant Pau')
+
+    def test_la_mayuscula_que_abre_frase_no_dice_nada(self):
+        x = tit('Vivienda y Junta: Azaña')
+        self.assertEqual(list(x.mayus), [2, 0, 1, 2])
+
+    def test_las_formulas_se_reconocen(self):
+        self.assertTrue(tit('Horóscopo de hoy para Aries').formula())
+        self.assertFalse(tit('El precio de la luz sube un 3 %').formula())
+
+
+class Lectura(unittest.TestCase):
+    PAYLOAD = {
+        'fecha': '2026-12-29',
+        'medios': {'a.test': {'g': 'Nacional', 'h': 'www.a.test'}, 'b.test': {'g': 'Regional · Galicia'},
+                   'c.test': {'g': 'Internacional · Italia'}},
+        'noticias': [
+            {'d': 'a.test', 't': 'Sube la vivienda', 'u': '/economia/1.html', 'p': '09:30',
+             'a': [{'d': 'b.test', 'u': '/2', 'p': '10:00'}, {'d': 'c.test', 'u': '/3'}]},
+            {'d': 'a.test', 't': 'Sube la vivienda', 'u': '/otra'},
+        ]}
+
+    def test_expande_copias_filtra_ambito_y_no_repite(self):
+        xs = P.leer_titulares(self.PAYLOAD)
+        self.assertEqual([(x.d, x.t, x.h) for x in xs],
+                         [('a.test', 'Sube la vivienda', '09:30'), ('b.test', 'Sube la vivienda', '10:00')])
+        self.assertEqual(xs[0].u, 'https://www.a.test/economia/1.html')
+        self.assertEqual(xs[0].s, 'economia')
+
+
+class Vocabulario(unittest.TestCase):
+    def setUp(self):
+        asuntos = ['sanidad', 'cultura', 'justicia', 'pesca', 'banca', 'moda', 'defensa', 'vela']
+        self.voc = P.Vocabulario([[tit(f'Avance de la inteligencia artificial en la {a}') for a in asuntos]
+                                  + [tit(f'Ayer valida el juez la {a} y los incendios') for a in asuntos]
+                                  + [tit(f'Contra el incendio, la {a} y Reyes') for a in asuntos]
+                                  + [tit(f'Hoy el rey visita la {a}') for a in asuntos]])
+
+    def test_expresion_en_minuscula(self):
+        self.assertIn('inteligencia artificial', self.voc.expresiones)
+
+    def test_sustantivo_y_verbo(self):
+        self.assertTrue(self.voc.sustantivo('incendio'))
+        self.assertFalse(self.voc.sustantivo('valida'))
+
+    def test_junta_plurales_pero_no_nombres(self):
+        self.assertEqual(self.voc.clave('incendios'), 'incendio')
+        self.assertEqual(self.voc.clave('reyes'), 'reyes')
+
+
+class Temas(unittest.TestCase):
+    def setUp(self):
+        ruido = [tit(f'La {a} de {b} mejora según el informe', f'm{i % 9}.test')
+                 for i, (a, b) in enumerate((a, b) for a in ('pesca', 'moda', 'banca', 'vela')
+                                            for b in ('Cuenca', 'Soria', 'Vigo', 'Lugo'))]
+        frases = ['Un incendio en el puerto de Gijón quema cien coches',
+                  'Arden cien coches en el puerto de Gijón', 'El puerto de Gijón, en llamas: cien coches quemados',
+                  'Gijón investiga el incendio del puerto y los coches', 'Los coches del puerto de Gijón seguían ardiendo']
+        self.hoy = ruido + [tit(f, f'm{i}.test') for i, f in enumerate(frases * 2)]
+        self.previo = ruido
+        voc = P.Vocabulario([self.previo, self.hoy])
+        antes = [P.preparar(self.previo, voc)] * 8
+        self.fechas = [f'2026-12-0{i}' for i in range(1, 9)]
+        medios = {f'm{i}.test': {'g': 'Regional · Asturias' if i < 5 else 'Nacional'} for i in range(10)}
+        self.temas, self.titulares = P.temas(P.Dia(self.hoy, antes, voc), antes, self.fechas, medios)
+
+    def test_una_noticia_un_tema_con_todos_sus_titulares(self):
+        self.assertEqual(len(self.temas), 1)
+        tema = self.temas[0]
+        self.assertIn('Gijón', ' '.join(tema['nombre']))
+        self.assertEqual((tema['medios'], tema['titulares'], tema['estado']), (10, 10, 'nuevo'))
+        self.assertEqual(len(self.titulares[tema['id']]), 10)
+        self.assertEqual(tema['grupos'], {'Nacional': [5, 5], 'Regional · Asturias': [5, 5]})
+        self.assertEqual(len(tema['serie']['medios']), len(self.fechas) + 1)
+        self.assertEqual(len({e['d'] for e in tema['ejemplos']}), len(tema['ejemplos']))
+
+    def test_lo_de_todos_los_dias_no_es_tema(self):
+        voc = P.Vocabulario([self.hoy])
+        antes = [P.preparar(self.hoy, voc)] * 8
+        temas, _ = P.temas(P.Dia(self.hoy, antes, voc), antes, self.fechas, {})
+        self.assertEqual(temas, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

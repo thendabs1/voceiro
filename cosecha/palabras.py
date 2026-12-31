@@ -441,7 +441,7 @@ def _candidatas(x, voc):
         return util(c) and (voc.nombre_propio(c) or voc.sustantivo(c))
     out = {}
     for i, c in enumerate(x.claves):
-        if vale(i) and len(c) > 2 or (c in ('ia', 'pp', 'ue', 'iu') and x.trozo(i, i + 1).isupper()):
+        if vale(i) and len(c) > 2 or c in aj.SIGLAS_CORTAS:
             out.setdefault(voc.clave(c), (i, i + 1))
     for k, (i, j) in voc.expresiones_de(x).items():
         if vale(i) and (vale(j - 1) or x.claves[j - 1] not in aj.MUDAS and j - i == 2 and not verbo(voc, x.claves[j - 1])):
@@ -465,14 +465,13 @@ def etiqueta(textos, dia):
     más titulares cubre y menos salía antes; las demás, las que añaden otra
     palabra. textos: índices de `dia`. Devuelve [{'k', 't', 'parte'}]."""
     voc = dia.voc
-    cubre, formas, total = defaultdict(set), defaultdict(Counter), 0
+    cubre, donde, total = defaultdict(set), defaultdict(list), 0
     for i in textos:
         x, peso = dia.textos[i][0], math.sqrt(dia.medios[i])
         total += peso
         for k, (a, b) in _candidatas(x, voc).items():
             cubre[k].add(i)
-            abre = x.mayus[a] == 2
-            formas[k][x.trozo(a, b)] += 1 if abre else 100
+            donde[k].append((x, a, b))
     def puntos(k):
         ps = [p for p in k.split(' ') if util(p)] or [k]
         parte = sum(math.sqrt(dia.medios[i]) for i in cubre[k]) / total
@@ -480,6 +479,11 @@ def etiqueta(textos, dia):
         nombre = any(voc.nombre_propio(p) for p in ps)
         return parte * rara * (1 + aj.POR_PALABRA * (min(len(ps), 3) - 1)) * (aj.PESO_NOMBRE if nombre else 1), parte
     notas = sorted(((*puntos(k), k) for k, v in cubre.items() if len(v) > 1), key=lambda x: (-x[0], x[2]))
+    def escrita(k):
+        formas = Counter()
+        for x, a, b in donde[k]:
+            formas[x.trozo(a, b)] += 1 if x.mayus[a] == 2 else 100
+        return _escrita(formas)
     def raices_de(k):
         return {dia.alias.get(r, r) for r in (raiz(p) for p in k.split(' ') if util(p))}
     out, usadas = [], set()
@@ -494,7 +498,7 @@ def etiqueta(textos, dia):
                 k, parte = e, otra
         ps = raices_de(k)
         usadas |= ps
-        out.append({'k': k, 't': _escrita(formas[k]), 'parte': round(parte, 2)})
+        out.append({'k': k, 't': escrita(k), 'parte': round(parte, 2)})
         if len(out) == aj.PARTES:
             break
     return out

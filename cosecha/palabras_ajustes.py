@@ -72,6 +72,9 @@ septiembre octubre noviembre diciembre desembre gener decembro xaneiro
 euros euro persona personas persones gente numero parte caso casos cosa cosas forma manera tipo
 """)
 
+# Siglas de dos letras que sí nombran algo.
+SIGLAS_CORTAS = _lista('ia pp ue iu')
+
 # ─── Umbrales del recuento (tamaño, no criterio) ───
 EXPR_MAX = 5            # palabras de una expresión, contando las de enlace
 EXPR_TITULARES = 5      # titulares distintos en la ventana para existir
