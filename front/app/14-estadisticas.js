@@ -133,6 +133,9 @@ function estPonerDetalle(el, html){
 }
 function estDetalleArriba(){
   for (const c of ['.est-detalle', '.est-hoja']) Object.assign(document.querySelector(c), { scrollTop: 0, estY: null });
+  // En «Palabras» se desplaza la página: si el título ha quedado arriba, se vuelve a él.
+  const titulo = ESTADISTICAS.vista === 'palabras' && !estMovil() && document.getElementById('est-detalle-titulo');
+  if (titulo && titulo.getBoundingClientRect().top < document.getElementById('barra-sup').getBoundingClientRect().bottom) estEncajar();
 }
 // El fallo de un día se cuenta en el detalle, junto a lo que falta; si el detalle
 // no lo dice (selección vacía, renovación fallida), se dice aquí.
@@ -190,7 +193,9 @@ function pintarEstadisticas(){
   estPoner(parte('.est-caja'), s.vista === 'palabras' ? `<label for="est-buscar-palabra">${escapeHtml(t('estBuscarPalabra'))}</label><input type="search" id="est-buscar-palabra" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">` : '');
   const caja = document.getElementById('est-buscar-palabra');
   if (caja && caja.value !== s.escrito) caja.value = s.escrito;
+  const linea = parte('.est-linea')?.scrollTop || 0;
   estPoner(parte('.est-contenido'), pantalla ? pantalla.lista : listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
+  estLineaALaVista(parte('.est-linea'), linea);
   estPonerDetalle(parte('.est-detalle'), detalle);
   estPonerDetalle(hoja, ficha && estado ? `<p class="est-estado" role="status">${estado}</p>${ficha}` : ficha);
   if (enHoja && !hoja.open) hoja.showModal();
@@ -508,7 +513,7 @@ function wireEstadisticas(){
     s.escribe = true; pintarEstadisticas();
   });
   p.addEventListener('input', e => {
-    if (e.target.id === 'est-buscar-palabra'){ s.escrito = e.target.value; return pintarEstadisticas(); }
+    if (e.target.id === 'est-buscar-palabra'){ s.escrito = e.target.value; p.querySelector('.est-linea')?.scrollTo(0, 0); return pintarEstadisticas(); }
     if (e.target.id !== 'est-buscar-medio') return;
     s.destino = null; s.consulta = e.target.value; s.abiertos.delete('busqueda'); pintarEstadisticas();
   });

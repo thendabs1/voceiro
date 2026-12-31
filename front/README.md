@@ -100,20 +100,29 @@ página. Los titulares de un día se piden cuando hay un tema abierto, no antes.
 - `estMontarNoticias` (`14-estadisticas-noticias.js`) recibe titulares ya
   descargados, no sabe de temas y los pone por tramos al bajar.
 
-**Palabras.** Cuánto sale una palabra en los titulares. A la izquierda, la caja
-y, debajo, las sugerencias, cada una con su tipo escrito: palabra, expresión o
-tema. Los temas son solo los del día elegido, y al pulsarlos se abren en
-«Temas». A la derecha, la ficha: titulares, medios y por mil del periodo; la
-curva por mil titulares de cada día, con el día de la barra marcado; los medios,
-con qué sale y las formas contadas. Al lado, si cabe, los últimos titulares.
-«Comparar» suma hasta tres en la misma curva, con trazo y nombre distintos. En
-móvil la ficha ocupa el sitio de la lista, como en «Temas», con la misma carga,
-foco y noticias; los titulares van tras la curva, los cinco primeros.
+**Palabras.** Cuánto sale una palabra en los titulares. Desde 761 px, arriba y a
+todo lo ancho, la caja y, al lado, las sugerencias o coincidencias en línea; debajo
+de ellas, las expresiones de la palabra elegida, con fondo. Después, la ficha: a la
+izquierda los últimos titulares, con el medio y la hora al lado, y a la derecha
+(`.est-datos`) las cifras del periodo, la curva por mil titulares de cada día, con
+el día de la barra marcado, los medios, con qué sale y las formas contadas. Si las
+dos columnas no caben (hacia 940 px, según la letra), los datos van debajo. El orden
+del HTML es el que se ve: sin `order`. Se desplaza la página, no la ficha.
 
-- Las expresiones con la palabra abierta van debajo de ella en la lista, y ahí
-  siguen al abrir una. En toda la lista sobra la que va dentro de otra más larga
-  (`estContenidas`), seguida o no, si la larga tiene el 80 % de sus titulares o
-  más: «Unidos a Cuba», «tumba de Azaña». Si se escribe tal cual, sale.
+- El tipo de cada palabra (palabra, expresión) va en el texto accesible; el rótulo
+  «Tema» se ve siempre. Los temas son solo los del día elegido, y al pulsarlos se
+  abren en «Temas».
+- La línea llega a unas cuatro filas y luego se desplaza, también con Tab o las
+  flechas. Al rehacerla sigue donde estaba, con la elegida a la vista
+  (`estLineaALaVista`). Los avisos de comparar, de carga y de error van en ella.
+- «Comparar» suma hasta tres en la misma curva, con trazo y nombre distintos, y la
+  tabla al lado.
+- En móvil es una lista, con el tipo escrito y las expresiones debajo de su palabra.
+  La ficha ocupa su sitio, como en «Temas», con la misma carga, foco y noticias; los
+  titulares van tras la curva, los cinco primeros.
+- Las expresiones con la palabra abierta siguen ahí al abrir una de ellas. En
+  toda la lista sobra la que va dentro de otra más larga (`estContenidas`), seguida o
+  no, si la larga tiene el 80 % de sus titulares o más: «Unidos a Cuba», «tumba de Azaña». Si se escribe tal cual, sale.
   Se conserva la corta si la larga añade una negación o una cantidad («saben ganar»),
   y si lleva cifras y el recuento difiere, salvo que se quede partida en la cifra:
   «condena a 12», de «condena a 12 años», sobra.

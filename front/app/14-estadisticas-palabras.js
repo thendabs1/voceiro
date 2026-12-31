@@ -19,9 +19,9 @@ function estElegidas(){
   const { palabras } = ESTADISTICAS, [primera] = estPalabras()?.sugerencias || [];
   return palabras.length ? palabras : estMovil() || !primera ? [] : [{ k: primera[0], t: primera[1] }];
 }
-// La que lleva debajo sus expresiones en la lista. Al abrir una de ellas sigue siendo
+// La que enseña sus expresiones en la lista. Al abrir una de ellas sigue siendo
 // la misma: si no, las demás desaparecerían. En móvil, la última abierta. La que se
-// enseña sin haberla elegido no las lleva: taparían las demás sugerencias.
+// enseña sin haberla elegido no las lleva.
 function estPalabraMadre(){
   const { madre, palabras: [una, otra] } = ESTADISTICAS;
   if (!una || otra) return !una && estMovil() ? madre : null;
@@ -47,34 +47,51 @@ function estFilaPalabra({ k, t: texto, n, tema, dentro }){
   const abierta = !tema && estElegidas().some(x => x.k === k);
   // La que no trae cifra la tiene en su ficha, si está abierta.
   if (abierta && n == null){ const { ficha, trozo } = estSaber(k); if (estMismaNoche(trozo)) n = ficha?.n; }
-  return `<button type="button" class="est-sug${dentro ? ' est-sug-x' : ''}" ${tema ? `data-est="ver-tema" data-valor="${escapeHtml(tema.id)}"` : `data-est="palabra" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}"${abierta ? ' aria-current="true"' : ''}`}>
-    <b>${escapeHtml(tema ? estNombreTema(tema) : texto)}</b> <small>${escapeHtml(tipo)}</small> ${n || tema ? `<span class="sr-only">${escapeHtml(estCuentaTitulares(tema ? tema.titulares : n))}</span><span aria-hidden="true">${estNumero(tema ? tema.titulares : n)}</span>` : ''}</button>`;
+  // Con sitio, el tipo de las palabras va solo en el texto accesible; el de un tema se ve siempre.
+  return `<button type="button" class="est-sug${dentro ? ' est-sug-x' : tema ? ' est-sug-tema' : ''}" ${tema ? `data-est="ver-tema" data-valor="${escapeHtml(tema.id)}"` : `data-est="palabra" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}"${abierta ? ' aria-current="true"' : ''}`}>
+    <b>${escapeHtml(tema ? estNombreTema(tema) : texto)}</b> <small${tema || estMovil() ? '' : ' class="sr-only"'}>${escapeHtml(tipo)}</small> ${n || tema ? `<span class="sr-only">${escapeHtml(estCuentaTitulares(tema ? tema.titulares : n))}</span><span aria-hidden="true">${estNumero(tema ? tema.titulares : n)}</span>` : ''}</button>`;
 }
-// Las expresiones de la palabra abierta, debajo de ella y una sola vez. Si no está
+// Las filas y, aparte, las expresiones de la palabra abierta, una sola vez. Si no está
 // en la lista (se abrió desde otra ficha), va delante; con algo escrito no se añade.
 function estConExpresiones(filas, escrito){
   const madre = estPalabraMadre(), { ficha, trozo } = madre ? estSaber(madre.k) : {}, x = ficha?.x, vale = estMismaNoche(trozo);
-  if (!madre) return filas;
+  if (!madre) return { filas, suyas: [] };
   const todas = (x || []).map(([k, texto, n]) => ({ k, t: texto, n: vale ? n : null, dentro: true }));
   const sobran = estContenidas([...todas, ...filas].filter(f => f.k && f.n != null));
   const suyas = todas.filter(e => !sobran.has(e.k)), i = filas.findIndex(f => f.k === madre.k);
   const quedan = filas.filter((f, j) => j === i || escrito && !j || !sobran.has(f.k) && !suyas.some(e => e.k === f.k));
-  if (i < 0) return escrito ? filas : [madre, ...suyas, ...quedan];
-  return quedan.flatMap(f => f.k === madre.k ? [f, ...suyas] : [f]);
+  if (i < 0) return escrito ? { filas, suyas: [] } : { filas: [madre, ...quedan], suyas };
+  return { filas: quedan, suyas };
 }
 function estListaPalabras(){
   const s = ESTADISTICAS, p = estPalabras(), titulo = x => `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml(x)}</h2>`;
-  if (EST_FICHEROS.get('palabras.json')?.error) return titulo(t('estPalabras')) + estReintentar('palabras.json', 'estErrorPalabras');
-  if (!p) return `${titulo(t('estPalabras'))}<p class="est-nota">${escapeHtml(t(p === null ? 'estSinPalabras' : 'estCargando'))}</p>`;
+  const franja = html => `<div class="est-franja">${html}</div>`;
+  if (EST_FICHEROS.get('palabras.json')?.error) return titulo(t('estPalabras')) + franja(estReintentar('palabras.json', 'estErrorPalabras'));
+  if (!p) return titulo(t('estPalabras')) + franja(`<p class="est-nota">${escapeHtml(t(p === null ? 'estSinPalabras' : 'estCargando'))}</p>`);
   const lista = EST_FICHEROS.get('palabras-lista.json'), temas = EST_FICHEROS.get(estFicheroTemas()), escrito = !!estClave(s.escrito);
   const vale = estMismaNoche(lista?.datos);
   const filas = escrito ? estSugerir(s.escrito, lista?.datos?.palabras, temas?.datos?.temas).map(x => x.tema || vale ? x : { ...x, n: null }) : p.sugerencias.map(([k, texto, n]) => ({ k, t: texto, n }));
   const fallan = escrito ? [['palabras-lista.json', lista], [estFicheroTemas(), temas]].filter(([, f]) => f?.error).map(([n]) => n) : [];
-  return `${s.sumar ? `<p class="est-aviso">${escapeHtml(t('estCompararCon', { palabra: estElegidas().map(x => x.t).join(', ') }))} ${estBoton('no-comparar', t('estCancelar'))}</p>` : ''}
-    ${titulo(t(escrito ? 'estCoincidencias' : 'estSugerencias'))}
-    <p class="est-nota est-orden">${escapeHtml([`${t('estTitulares')}: ${estEntre(p.periodo)}`, escrito ? `${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}` : ''].filter(Boolean).join(' · '))}</p>
-    ${estConDatos(() => estConExpresiones(filas, escrito), estFicherosDe(estPalabraMadre()?.k)).map(estFilaPalabra).join('')}
-    ${fallan.length ? estReintentar(fallan.join(' '), 'estErrorSugerencias') : escrito && [lista, temas].some(f => !f || f.controller && f.datos === undefined) ? `<p class="est-nota">${escapeHtml(t('estCargando'))}</p>` : ''}`;
+  const aviso = s.sumar ? `<p class="est-aviso">${escapeHtml(t('estCompararCon', { palabra: estElegidas().map(x => x.t).join(', ') }))} ${estBoton('no-comparar', t('estCancelar'))}</p>` : '';
+  const estado = fallan.length ? estReintentar(fallan.join(' '), 'estErrorSugerencias') : escrito && [lista, temas].some(f => !f || f.controller && f.datos === undefined) ? `<p class="est-nota">${escapeHtml(t('estCargando'))}</p>` : '';
+  // En móvil, una lista, con las expresiones bajo su palabra. Con sitio, las palabras en
+  // línea y las expresiones detrás de todas, que es donde se ven.
+  const madre = estPalabraMadre(), movil = estMovil(), { filas: ver, suyas } = estConDatos(() => estConExpresiones(filas, escrito), estFicherosDe(madre?.k)), pon = l => l.map(estFilaPalabra).join('');
+  const palabras = movil ? pon(ver.flatMap(f => f.k && f.k === madre?.k ? [f, ...suyas] : [f]))
+    : `<div class="est-linea">${pon(ver)}</div>${suyas.length ? `<div class="est-linea est-suyas" role="group" aria-label="${escapeHtml(madre.t)}">${pon(suyas)}</div>` : ''}`;
+  return `${movil ? aviso : ''}${titulo(t(escrito ? 'estCoincidencias' : 'estSugerencias'))}
+    <p class="est-nota est-orden">${escapeHtml([`${t('estTitulares')}: ${estEntre(p.periodo)}`, escrito ? `${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}` : ''].filter(Boolean).join('\u00a0· '))}</p>
+    ${franja((movil ? '' : aviso) + palabras + estado)}`;
+}
+// Con muchas coincidencias, la línea se desplaza. Al rehacerla sigue donde estaba, con
+// la elegida a la vista.
+function estLineaALaVista(linea, antes){
+  if (!linea) return;
+  linea.scrollTop = antes;
+  const elegida = linea.querySelector('[aria-current]');
+  if (!elegida) return;
+  const arriba = elegida.offsetTop - linea.offsetTop, abajo = arriba + elegida.offsetHeight - linea.clientHeight;
+  if (linea.scrollTop > arriba) linea.scrollTop = arriba; else if (linea.scrollTop < abajo) linea.scrollTop = abajo;
 }
 
 // Los días que aún pueden cambiar. Si el trozo es de otra noche no se sabe cuáles son.
@@ -158,7 +175,7 @@ function estFichaPalabra({ k, t: texto }){
   const formas = Object.entries(ficha.v || {}).sort((a, b) => b[1] - a[1]);
   // La curva ya dice sus días: el periodo de las cifras, solo si es otro.
   const mismo = [puntos[0]?.fecha, puntos.at(-1)?.fecha].join() === trozo.periodo.join();
-  // En móvil, los titulares tras la curva y solo los primeros: ni ellos ni lo demás quedan lejos.
+  // Con sitio, primero los titulares y al lado los datos. En móvil, tras la curva y solo los primeros.
   const cifras = `
     ${estCifras([[t('estTitulares'), ficha.n], [t('estMedios'), ficha.d.length / 3], [t('estPorMil'), estPorMil(ficha.n / estTotal(trozo) * 1000)]])}
     ${mismo ? '' : `<p class="est-nota">${escapeHtml(estEntre(trozo.periodo))}</p>`}
@@ -169,7 +186,7 @@ function estFichaPalabra({ k, t: texto }){
   const titulares = `<div class="est-titulares${movil && !ESTADISTICAS.abiertos.has('titulares-palabra') ? ' est-cortos' : ''}">${estTitularesFicha(x)}</div>`;
   const juntas = `${estChips('estSaleCon', ficha.j?.slice(0, EST_JUNTAS_MAX))}
     ${formas.length > 1 ? `<p class="est-nota est-formas">${escapeHtml(`${t('estFormas')}: ${formas.map(([forma, n]) => `${forma} ${estNumero(n)}`).join(' · ')}`)}</p>` : ''}`;
-  return `${estCabeceraPalabra(ficha.t, estBoton('comparar', t('estComparar')))}<div class="est-ficha">${movil ? cifras + titulares + medios + juntas : `<div>${cifras}${medios}${juntas}</div>${titulares}`}</div>`;
+  return `${estCabeceraPalabra(ficha.t, estBoton('comparar', t('estComparar')))}<div class="est-ficha">${movil ? cifras + titulares + medios + juntas : `${titulares}<div class="est-datos"><div>${cifras}</div><div>${medios}${juntas}</div></div>`}</div>`;
 }
 function estComparacion(elegidas){
   const filas = elegidas.map(e => estConDatos(() => {
@@ -181,15 +198,15 @@ function estComparacion(elegidas){
   const periodos = [...new Set(filas.map(x => x.periodo).filter(Boolean))], fallan = filas.filter(x => x.estado === 'error').flatMap(x => x.trozos.map(estTrozoIndice));
   const muestra = i => `<svg class="est-muestra" viewBox="0 0 26 8" aria-hidden="true"><path class="est-t${i}" d="M1 4h24"/></svg>`;
   return `${estCabeceraPalabra(t('estComparar'), elegidas.length < EST_COMPARAR_MAX ? estBoton('comparar', t('estAnadir')) : '')}
-    ${puntos[0]?.length ? estCurva(con.map((x, i) => ({ nombre: x.nombre, puntos: puntos[i], trozo: x.trozo }))) : ''}
-    ${fallan.length ? estReintentar(fallan.join(' '), 'estErrorPalabras') : ''}
-    <table class="est-tabla est-comparadas"><thead><tr><th scope="col">${escapeHtml(periodos.length === 1 ? periodos[0] : t('estPalabra'))}</th><th scope="col">${escapeHtml(t('estTitulares'))}</th><th scope="col">${escapeHtml(t('estMedios'))}</th><th scope="col">${escapeHtml(t('estMil'))}</th><td></td></tr></thead><tbody>
+    <div class="est-ficha">${puntos[0]?.length || fallan.length ? '<div>' : ''}${puntos[0]?.length ? estCurva(con.map((x, i) => ({ nombre: x.nombre, puntos: puntos[i], trozo: x.trozo }))) : ''}
+    ${fallan.length ? estReintentar(fallan.join(' '), 'estErrorPalabras') : ''}${puntos[0]?.length || fallan.length ? '</div>' : ''}
+    <div class="est-datos"><table class="est-tabla est-comparadas"><thead><tr><th scope="col">${escapeHtml(periodos.length === 1 ? periodos[0] : t('estPalabra'))}</th><th scope="col">${escapeHtml(t('estTitulares'))}</th><th scope="col">${escapeHtml(t('estMedios'))}</th><th scope="col">${escapeHtml(t('estMil'))}</th><td></td></tr></thead><tbody>
     ${filas.map(x => {
       const nombre = x.nombre || x.t, i = con.indexOf(x);
       return `<tr><th scope="row">${i < 0 ? '' : muestra(i)}${escapeHtml(nombre)}${x.periodo && periodos.length > 1 ? `<small>${escapeHtml(x.periodo)}</small>` : ''}</th>${x.ficha
         ? `<td>${estNumero(x.ficha.n)}</td><td>${estNumero(x.medios)}</td><td>${estPorMil(x.mil)}</td>`
         : `<td colspan="3">${escapeHtml(x.estado === 'error' ? '—' : estSinFicha(x)[0])}</td>`}<td><button type="button" class="est-ico" data-est="quitar-palabra" data-valor="${escapeHtml(x.k)}" aria-label="${escapeHtml(t('estQuitar', { palabra: nombre }))}" title="${escapeHtml(t('estQuitar', { palabra: nombre }))}">${ico('x')}</button></td></tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')}</tbody></table></div></div>`;
 }
 function estPantallaPalabras(){
   const s = ESTADISTICAS;
@@ -209,7 +226,7 @@ function estElegirPalabra(k, texto){
 }
 function estIrABuscar(){
   const caja = document.getElementById('est-buscar-palabra');
-  if (estMovil()) estEncajar();
+  estEncajar();
   caja?.focus({ preventScroll: true }); caja?.select();
 }
 function estComparar(){
@@ -231,8 +248,8 @@ function estTeclaPalabras(e){
   const s = ESTADISTICAS, caja = e.target.closest('#est-buscar-palabra'), fila = e.target.closest('.est-sug');
   if (!caja && !fila) return false;
   const filas = [...document.querySelectorAll('.est-lista .est-sug')], i = filas.indexOf(fila);
-  if (e.key === 'ArrowDown') filas[Math.min(i + 1, filas.length - 1)]?.focus();
-  else if (e.key === 'ArrowUp' && fila) (filas[i - 1] || document.getElementById('est-buscar-palabra')).focus();
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight' && fila) filas[Math.min(i + 1, filas.length - 1)]?.focus();
+  else if (['ArrowUp', 'ArrowLeft'].includes(e.key) && fila) (filas[i - 1] || document.getElementById('est-buscar-palabra')).focus();
   else if (e.key === 'Enter' && caja){ if (estClave(s.escrito)) filas[0]?.click(); }
   else if (e.key === 'Escape' && fila) document.getElementById('est-buscar-palabra').focus();
   else if (e.key === 'Escape' && s.sumar) estNoComparar();

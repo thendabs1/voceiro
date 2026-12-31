@@ -134,11 +134,10 @@
 .est-caja{display:grid;gap:2px;margin-top:10px;max-width:32em}
 .est-caja label{font-weight:600}
 .est-caja input{font:inherit;font-size:max(1em,16px);color:var(--fg);background:var(--bg);border:1px solid var(--btn-border);border-radius:6px;min-height:44px;padding:0 10px;width:100%;box-sizing:border-box}
-.estadisticas-panel .est-sug{display:grid;grid-template-columns:minmax(0,1fr) 5em 3.4em;gap:8px;align-items:center;width:100%;padding:3px 8px;font-variant-numeric:tabular-nums;scroll-margin:calc(var(--est-barra,0px) + 8px) 0 8px}
+.estadisticas-panel .est-sug{align-items:center;font-variant-numeric:tabular-nums;scroll-margin:calc(var(--est-barra,0px) + 8px) 0 8px}
 .estadisticas-panel .est-sug[aria-current],.estadisticas-panel .est-sug[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
 .est-sug b{font-weight:600;overflow-wrap:anywhere;line-height:1.25}
-/* Las expresiones de la palabra abierta, debajo de ella. */
-.estadisticas-panel .est-sug-x{padding-left:22px}.est-sug-x b{font-weight:400}
+.est-sug-x b{font-weight:400}
 .est-sug small{font-size:.86em;color:var(--muted)}
 .est-sug span{font-size:.86em;text-align:right;white-space:nowrap}
 .est-det-botones{display:flex;flex:none;gap:4px}
@@ -166,9 +165,7 @@
 .est-muestra{width:26px;height:8px;margin-right:6px}
 .estadisticas-panel .est-curva-pie{margin:4px 0 10px}
 .est-bloque{margin-top:14px}
-/* La ficha: datos y titulares, al lado si caben. */
-.est-ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 24px;align-items:start}
-.est-ficha>*{min-width:0}.est-titulares>h3:first-child{margin-top:4px}
+.est-titulares>h3:first-child{margin-top:4px}
 .estadisticas-panel .est-formas{margin-top:10px}
 .est-chips{display:flex;flex-wrap:wrap;gap:6px}
 .estadisticas-panel .est-chips button{border:1px solid var(--btn-border);border-radius:16px;padding:0 10px;max-width:100%;overflow-wrap:anywhere}
@@ -216,8 +213,45 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
 /* Con el dedo no se acierta un día en el eje ni una semana en la serie: están ‹ › y la
    hoja. En la serie, solo sus barras: el toque caería en la hoja, que se cierra. */
 @media(pointer:coarse){.est-ejes,.est-citas .est-tira,.est-serie>*{pointer-events:none}}
-/* En «Palabras» manda la ficha: la lista, estrecha. */
-@media(min-width:761px){.estadisticas-panel[data-vista="palabras"] .est-cuerpo{grid-template-columns:320px minmax(0,1fr)}}
+/* «Palabras» con sitio: arriba, la caja y las palabras en línea; debajo, los titulares
+   y, al lado si caben, los datos. Se desplaza la página, no la ficha. */
+@media(min-width:761px){
+  [data-vista="palabras"] .est-cuerpo{display:block}
+  [data-vista="palabras"] .est-lista{position:relative;display:grid;grid-template:auto 1fr/16em minmax(0,1fr);gap:0 14px;padding:6px 0 8px;border-bottom:1px solid var(--border)}
+  [data-vista="palabras"] .est-contenido{display:contents}
+  [data-vista="palabras"] #est-vista-titulo{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .estadisticas-panel[data-vista="palabras"] .est-orden{margin:3px 0 0;text-wrap:balance}
+  [data-vista="palabras"] .est-detalle{position:static;max-height:none;overflow:visible;margin:0;padding:8px 0 18px;border:0}
+  [data-vista="palabras"] [data-est="reintentar-fichero"]{color:var(--accent);text-decoration:underline;padding:0 6px}
+  .est-caja{margin:0}
+  .est-franja{grid-area:1/2/3/3;min-width:0}
+  .estadisticas-panel .est-franja .est-aviso{margin:0 0 4px}
+  /* Unas cuatro filas; la que asoma dice que hay más. */
+  .est-linea{position:relative;display:flex;flex-wrap:wrap;gap:0 3px;max-height:calc(var(--est-alto) * 4.4);overflow-y:auto;scrollbar-width:thin;--est-alto:44px}
+  .estadisticas-panel .est-sug{display:inline-block;max-width:100%;min-height:var(--est-alto);padding:0 8px;outline-offset:-2px}
+  .est-sug b{font-weight:500;font-size:.95em}
+  .est-sug span{color:var(--muted);margin-left:2px}
+  .est-sug[aria-current] b{font-weight:700}
+  .est-sug[aria-current] span{color:inherit}
+  .estadisticas-panel .est-sug[aria-current],.estadisticas-panel .est-sug[aria-current]:not(:disabled):hover{box-shadow:inset 0 -2px var(--save)}
+  .est-sug-tema small{border:1px solid var(--btn-border);border-radius:4px;padding:0 5px;line-height:1.4}
+  /* Las expresiones de la elegida: más pequeñas y con fondo. */
+  .est-suyas{gap:4px 5px;margin-top:4px;font-size:.85em;max-height:none}
+  .estadisticas-panel .est-sug-x{border-radius:12px;background:color-mix(in srgb,var(--save) 10%,var(--bg))}
+  .est-sug-x:not([aria-current]) b{font-weight:400}
+  .estadisticas-panel .est-sug-x[aria-current],.estadisticas-panel .est-sug-x[aria-current]:not(:disabled):hover{box-shadow:inset 0 0 0 2px var(--save)}
+  /* Casi dos tercios para lo primero. Si no caben, los datos debajo, en dos columnas. */
+  .est-ficha{display:flex;flex-wrap:wrap;gap:0 32px;align-items:start}
+  .est-ficha>*{flex:1.9 1 44em;min-width:0}
+  .est-ficha>.est-datos{flex:1 1 21em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21em),1fr));gap:0 32px;align-items:start}
+  .est-ficha>.est-datos:only-child{max-width:44em}
+  .est-titulares .est-noticias li>*{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+  .est-titulares .est-noticias small{flex:none}
+}
+@media(pointer:fine) and (min-width:761px){
+  .est-linea{--est-alto:26px}.est-suyas{--est-alto:24px}
+  .est-titulares .est-noticias li>*{min-height:0;padding:7px 0}
+}
 @media(max-width:760px){
   .estadisticas-panel{font-size:.82em}
   .est-cabecera{gap:6px 8px}
@@ -239,9 +273,8 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   /* El nombre, a todo lo ancho; el titular, junto a las dos cifras. */
   .est-tema b{grid-column:1/-1}
   .est-tema small{grid-area:2/1/span 2;align-self:start;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
-  .estadisticas-panel .est-sug{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:5px 8px;min-height:48px}
+  .estadisticas-panel .est-sug{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;padding:5px 8px;min-height:48px}
   .est-sug b{grid-column:1/-1}
-  .est-ficha{display:block}
   .est-cortos li:nth-child(n+6){display:none}
   .estadisticas-panel .est-sug-x{padding-left:22px}
   .estadisticas-panel .est-titulares .est-mas{padding-left:0}
