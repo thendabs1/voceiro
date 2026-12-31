@@ -2,94 +2,80 @@
 // La misma palabra en castellano, catalán, gallego y euskera. Sin esto,
 // Cataluña o Galicia parecen no hablar de vivienda: escriben «habitatge».
 //
-// Un * al final vale por cualquier terminación (el euskera declina). Las
-// claves van como en el índice: minúsculas y sin tildes. Solo asuntos comunes
-// con traducción clara; un nombre propio no necesita estar aquí. En una fila,
-// la misma cosa: «juicio» no va con «juez».
+// Son claves del índice: sin tildes, y sin los plurales que el índice ya junta
+// con su singular («viviendas» lleva a «vivienda»). Cada una es un trozo que
+// descargar: solo están las formas con 5 titulares o más del 9 al 30/12/2026 (3
+// en euskera, que declina) y, de cada idioma, al menos la principal. Solo
+// asuntos comunes con traducción clara; un nombre propio no necesita estar
+// aquí. En una fila, la misma cosa: «juicio» no va con «juez».
 //
 // Todas las formas se cuentan en todos los medios, porque la prensa en
 // castellano de Galicia, Valencia o Euskadi titula también en su otra lengua.
 // Menos las que llevan ! delante: fuera de su idioma son otra cosa (el «vi» de
 // Felipe VI, «Nadal», «A Estrada») y solo cuentan en los medios de su idioma.
-// Medido del 9 al 30/12/2026: sin la marca, el 57 % de «vino» no lo era.
+// Sin la marca, el 57 % de «vino» no lo era.
 
-export const IDIOMAS = ['es', 'ca', 'gl', 'eu'];
+const IDIOMAS = ['es', 'ca', 'gl', 'eu'];
 
 const TABLA = `
-vivienda viviendas | habitatge habitatges | vivenda vivendas | etxebizitz*
-alquiler alquileres | lloguer lloguers | aluguer alugueres alugueiro alugueiros | alokairu*
-sanidad | sanitat | sanidade | osasungintza*
-hospital hospitales | hospital hospitals | hospital hospitais | ospital*
-medico medicos | metge metges | medico medicos | mediku*
-educacion | educacio | educacion | hezkuntz*
-colegio colegios escuela escuelas | escola escoles col·legi col·legis | colexio colexios escola escolas | ikastetxe* eskola*
-universidad universidades | universitat universitats | universidade universidades | unibertsitate*
-incendio incendios | incendi incendis | incendio incendios lume lumes | sute* suteak
-lluvia lluvias | pluja pluges | chuvia chuvias choiva choivas | !euri euria euriak euriaren eurite*
-nieve | neu | neve | elur*
-sequia sequias | sequera sequeres | !seca !secas | lehorte*
-accidente accidentes | accident accidents | accidente accidentes | istripu*
-huelga huelgas | !vaga vagues | folga folgas | greba*
-empleo empleos | ocupacio feina | emprego empregos | enplegu*
-paro desempleo | atur | paro desemprego | langabezi*
-salario salarios sueldo sueldos | salari salaris !sou !sous | salario salarios soldo soldos | soldata*
-pension pensiones | pensio pensions | pension pensions | pentsio*
-presupuesto presupuestos | pressupost pressupostos | orzamento orzamentos | aurrekontu*
-impuesto impuestos | impost impostos | imposto impostos | zerga zergak zergen zergei
-precio precios | preu preus | prezo prezos | prezio*
-vino vinos | !vi !vins | vino vinos | !ardo*
-turismo | turisme | turismo | turismoa turismoaren turismoko
-inmigracion | immigracio | inmigracion | immigrazio*
-migrante migrantes | migrant migrants | migrante migrantes | migratzaile*
-violencia | violencia | violencia | indarkeri*
-juez jueza jueces | jutge jutgessa jutges | xuiz xuiza xuices | epaile*
-juicio juicios | judici judicis | xuizo xuizos | epaiket*
-policia policias | policia policies | policia policias | polizi*
-muerte muertes | mort morts | !morte mortes | heriotz*
-elecciones | eleccions | eleccions | hauteskunde*
-gobierno | govern | goberno | gobernu*
-alcalde alcaldesa | alcalde alcaldessa | alcalde alcaldesa | alkate*
-ayuntamiento ayuntamientos | ajuntament ajuntaments | concello concellos | udal*
-tren trenes | tren trens | tren trens | tren trena trenak
-carretera carreteras | carretera carreteres | !estrada estradas | errepide*
-playa playas | platja platges | praia praias | hondartz*
-fiesta fiestas | festa festes | festa festas | !jai !jaia jaiak
-navidad navidades | !nadal | !nadal | !gabon gabonak gabonet* eguberri*
-loteria loterias | loteria loteries | loteria loterias | loteria loteriak
-futbol | futbol | futbol | futbola futbolaren futboleko
-mujer mujeres | !dona dones | muller mulleres | emakume*
-joven jovenes | jove joves | mozo mozos moza mozas xove xoves | gazte gazteak gazteen gazteei gazteria
-energia | energia | enerxia | energia energiaren energiak
-agua | aigua | auga | !ur !ura uraren
+vivienda | habitatge | vivenda | etxebizitza etxebizitzak etxebizitzaren
+alquiler | lloguer lloguers | aluguer alugueiro | alokairua
+sanidad | sanitat | sanidade | osasungintza
+hospital | hospital hospitals | hospital hospitais | ospitalea ospitalean
+medico | metge | medico | medikua
+educacion | educacio | educacion | hezkuntza
+colegio escuela | escola escoles col·legi | colexio escola | ikastetxea eskola
+universidad universidades | universitat universitats | universidade universidades | unibertsitatea
+incendio | incendi | incendio lume | sute sutean
+lluvia | pluja pluges | chuvia choiva | !euri euria
+nieve | neu | neve | elur elurra
+sequia | sequera | !seca | lehortea lehortearen
+accidente | accident accidents | accidente | istripu istripua istripuan
+huelga | !vaga vagues | folga | greba grebak grebaren
+empleo | ocupacio feina | emprego | enplegu enplegua
+paro desempleo | atur | paro desemprego | langabezia
+salario sueldo | salari !sou | salario soldo | soldata
+pension | pensio pensions | pension | pentsioak
+presupuesto | pressupost pressupostos | orzamento | aurrekontuak aurrekontua aurrekontuek
+impuesto | impost imposto | imposto | zerga
+precio | preu | prezo | prezioak
+vino | !vi !vins | vino | !ardoa
+turismo | turisme | turismo | turismoa
+inmigracion | immigracio | inmigracion | immigrazioa
+migrante | migrants | migrante | migratzaile migratzaileen
+violencia | violencia | violencia | indarkeria
+juez jueza | jutge jutgessa | xuiz xuiza | epaileak
+juicio | judici | xuizo | epaiketa
+policia policias | policia policies | policia policias | polizia poliziaren
+muerte | mort morts | !morte mortes | heriotza heriotzagatiko
+eleccion | eleccions | eleccions | hauteskunde hauteskundeetan hauteskundeak
+gobierno | govern | goberno | gobernu gobernuak gobernuaren gobernuko gobernuan
+alcalde alcaldesa | alcalde alcaldessa | alcalde alcaldesa | alkatea
+ayuntamiento ayuntamientos | ajuntament ajuntaments | concello concellos | udal udalak
+tren | tren trens | tren trens | tren trenak
+carretera | carretera carreteres | !estrada estradas | errepidean errepidea errepideetan
+playa | platja platges | praia praias | hondartza
+fiesta | festa festes | festa | !jai
+navidad | !nadal | !nadal | !gabon gabonetako gabonetan
+loteria loterias | loteria | loteria loterias | loteria
+futbol | futbol | futbol | futbola
+mujer | !dona dones | muller | emakume emakumea emakumearen emakumek emakumeak
+joven | jove | mozo xove xoves | gazte gazteak gazteen
+energia | energia | enerxia | energia
+agua | aigua | auga | !ur !ura
 `;
 
-// { formas: en todos los medios, suyas: {idioma: solo en los suyos} }
+// Cada fila, como {idioma: formas que cuentan en los medios de ese idioma}.
 const FILAS = TABLA.trim().split('\n').map(fila => {
-  const formas = new Set(), suyas = {};
-  fila.split('|').forEach((lista, i) => {
-    for (const f of lista.trim().split(/\s+/)){
-      if (f.startsWith('!')) (suyas[IDIOMAS[i]] ??= []).push(f.slice(1));
-      else formas.add(f);
-    }
-  });
-  return { formas: [...formas], suyas };
+  const listas = fila.split('|').map(x => x.trim().split(/\s+/));
+  const comunes = listas.flat().filter(f => !f.startsWith('!'));
+  return Object.fromEntries(listas.map((lista, i) =>
+    [IDIOMAS[i], [...new Set([...comunes, ...lista.map(f => f.replace('!', ''))])]]));
 });
-const INDICE = new Map(FILAS.flatMap(fila => fila.formas.filter(f => !f.endsWith('*')).map(f => [f, fila])));
-const INICIOS = FILAS.flatMap(fila => fila.formas.filter(f => f.endsWith('*')).map(f => [f.slice(0, -1), fila]));
+const INDICE = new Map(TABLA.trim().split('\n').flatMap((fila, i) =>
+  fila.split(/[\s|]+/).filter(f => !f.startsWith('!')).map(f => [f, FILAS[i]])));
 
-// La fila de una palabra ya plegada; null si no está. Quien busca «nadal» o
-// «vi» no busca la Navidad ni el vino: las formas con ! no llevan a su fila.
-export function variantesDe(palabra){
-  return INDICE.get(palabra) ?? INICIOS.find(([i]) => palabra.startsWith(i))?.[1] ?? null;
-}
-
-// Claves del índice que casan con una fila, por idioma del medio: lo que pide
-// palabraPorComunidad.
-export function clavesDe({ formas, suyas }, claves){
-  const lista = [...claves];
-  return Object.fromEntries(IDIOMAS.map(l => {
-    const fs = [...formas, ...(suyas[l] || [])], exactas = new Set(fs);
-    const inicios = fs.filter(f => f.endsWith('*')).map(f => f.slice(0, -1));
-    return [l, lista.filter(k => exactas.has(k) || (!k.includes(' ') && inicios.some(i => k.startsWith(i))))];
-  }));
-}
+// La fila de una clave del índice, {idioma: [claves]}, que es lo que pide
+// palabraPorComunidad; null si no está. Quien busca «nadal» o «vi» no busca la
+// Navidad ni el vino: las formas con ! no llevan a su fila.
+export const variantesDe = clave => INDICE.get(clave) ?? null;
