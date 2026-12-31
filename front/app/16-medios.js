@@ -9,6 +9,7 @@ const ORDEN_SUPER = [
   'Nacional',
   'Deportes', 'Economía', 'Tecnología', 'Ciencia', 'Cultura',
   'Regional',
+  'Instituciones', 'Federaciones', 'Clubes',
   'Internacional',      // ← al final
 ];
 

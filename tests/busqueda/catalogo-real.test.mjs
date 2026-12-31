@@ -8,9 +8,9 @@ import { interpretarConsulta, paraPrensa } from '../../shared/busqueda/consulta.
 const catalogo = await catalogoReal();
 const resolver = q => resolverMedios(parseQuery(q), catalogo);
 const dominios = q => [...resolver(q).dominios].sort();
-const FUTBOL = ['as.com', 'marca.com', 'mundodeportivo.com', 'sport.es'];
+const FUTBOL = ['as.com', 'marca.com', 'mundodeportivo.com', 'sdcompostela.com', 'sport.es'];
 
-test('catálogo real: tag:futbol selecciona cuatro medios mixtos y deja pasar titulares de otros deportes', () => {
+test('catálogo real: tag:futbol selecciona medios mixtos y clubes, y deja pasar titulares de otros deportes', () => {
   assert.deepEqual(dominios('tag:fútbol'), FUTBOL);
   assert.deepEqual(dominios('tag:fut'), FUTBOL);
   const consulta = interpretarConsulta('tag:futbol', { catalogo });
@@ -40,7 +40,7 @@ test('catálogo real: grupo:deportes incluye medios sin tag:futbol; nacional no 
 });
 
 test('catálogo real: medio: admite prefijos y nombres, no es un dominio exacto', () => {
-  assert.deepEqual(dominios('medio:as'), ['apnews.com', 'as.com', 'lavozdeasturias.es']);
+  assert.deepEqual(dominios('medio:as'), ['actualidad.asturias.es', 'apnews.com', 'as.com', 'asturiasmundial.com', 'lavozdeasturias.es']);
   assert.deepEqual(dominios('medio:"el país"'), ['elpais.com', 'elpais.com.uy']);
   assert.deepEqual(dominios('medio:"mundo deportivo"'), ['mundodeportivo.com']);
   assert.deepEqual(dominios('web:as.com'), ['as.com']);

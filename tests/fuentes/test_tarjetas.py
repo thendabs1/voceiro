@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from cosecha import fuentes, texto
+from cosecha import config, fechas, fuentes, texto
 from test_recolector import TITULO, respuesta
 
 
@@ -35,6 +35,102 @@ class Tarjetas(unittest.TestCase):
         self.assertEqual(items['https://crtvg.gal/-/segunda-noticia-da-television']['dia_pub'],
                          '2026-10-23')
         self.assertEqual(items['https://crtvg.gal/-/tercera-noticia-sin-dia']['dia_pub'], '')
+
+    def fechadas(self, dominio, html):
+        with patch.object(fuentes.SESSION, 'get', return_value=respuesta(html.encode())):
+            items, _ = fuentes._probar_fuente({'d': dominio, 'n': dominio},
+                                              ('scrape', f'https://{dominio}/novas', 'fechadas'))
+        return {i['enlace'].rsplit('/', 1)[-1]: (i['titular'], i['fecha_pub'], i['dia_pub']) for i in items or []}
+
+    def test_fechadas_solo_admite_enlaces_con_su_propio_dia(self):
+        html = f'''<nav><a href="/menu">Normas, plans e estratexias</a></nav>
+        <ul><li><span>30 de decembro de 2025</span><a href="/n/a">{TITULO} ata o 30 de xuño de 2027</a></li>
+        <li><a href="/n/b"><h3>{TITULO} dos</h3><p>Resumo</p></a><p>12/11/2025</p></li>
+        <li><time datetime="2025-10-02T09:00:00">hai tempo</time><a href="/n/c">{TITULO} tres</a></li>
+        <li><a href="/n/d">{TITULO} sen día propio</a></li>
+        <li><span>1 xan. 2199</span><a href="/n/e">{TITULO} dun acto futuro</a></li>
+        </ul>'''
+        self.assertEqual(self.fechadas('concello.gal', html), {
+            'a': (f'{TITULO} ata o 30 de xuño de 2027', '', '2025-12-30'),
+            'b': (f'{TITULO} dos', '', '2025-11-12'),
+            'c': (f'{TITULO} tres', '', '2025-10-02')})
+
+    def test_fechadas_no_toma_el_dia_de_un_contenedor_con_varias_noticias(self):
+        html = f'''<div>30/12/2025 <a href="/n/a">{TITULO}</a><a href="/n/b">{TITULO} dos</a></div>'''
+        self.assertEqual(self.fechadas('concello.gal', html), {})
+        # Tampoco si la otra tiene un titular demasiado corto para entrar.
+        html = f'<div>30/12/2025 <a href="/n/a">Pleno municipal</a><a href="/n/b">{TITULO}</a></div>'
+        self.assertEqual(self.fechadas('concello.gal', html), {})
+
+    def test_fechadas_no_confunde_el_dia_de_un_acto_con_el_de_publicacion(self):
+        largo = 'O concello lembra que o prazo de inscrición quedou aberto o 03/02/2025 na sede electrónica.'
+        html = f'''<li><span>30/12/2025</span><a href="/n/a">15/01/2199 {TITULO}</a></li>
+        <li><a href="/n/b"><h3>{TITULO} dos</h3><p>O acto será o 15/01/2199</p></a><i>29/12/2025</i></li>
+        <li><a href="/n/c"><h3>{TITULO} tres</h3><p>{largo}</p></a><i>28/12/2025</i></li>'''
+        html += f'''<li><a href="/n/d">{TITULO} catro</a><i>15/01/2199 | 27/12/2025</i></li>
+        <li><h3><a href="/n/e">{TITULO} <b>Balance do 12/03/2025</b></a></h3><i>26/12/2025</i></li>
+        <li><h3><a href="/n/f">{TITULO} do <time datetime="2025-03-12">12 de marzo</time></a></h3><i>25/12/2025</i></li>
+        <li><a href="/n/g">{TITULO} sete</a><a href="/n/g#comentarios">Comentarios</a><i>24/12/2025</i></li>'''
+        self.assertEqual({k: v[2] for k, v in self.fechadas('concello.gal', html).items()},
+                         {k: f'2025-12-{d}' for k, d in zip('abcdefg', range(30, 23, -1))})
+
+    def test_fechadas_no_toma_la_seccion_por_noticia(self):
+        html = f'''<li><p><a href="/temas/accion">Acción social e igualdad</a> | 30 de diciembre de 2025</p>
+        <a href="/w/a">{TITULO}</a></li>'''
+        self.assertEqual(self.fechadas('junta.es', html), {'a': (TITULO, '', '2025-12-30')})
+
+    def test_fechadas_encuentra_el_dia_en_la_segunda_aparicion(self):
+        html = f'''<div><a href="/n/a">{TITULO}</a></div><p><a href="/x/z">{TITULO} fixo</a></p>
+        <ul><li>30/12/2025 <a href="/n/a">{TITULO}</a></li></ul>'''
+        self.assertEqual({k: v[2] for k, v in self.fechadas('concello.gal', html).items()}, {'a': '2025-12-30'})
+
+    def test_dia_en_texto_en_gallego_catalan_y_abreviado(self):
+        for texto, dia in {'Publicado o 3 de xaneiro de 2026': '2026-01-03', '4 xuñ. 2026': '2026-06-04',
+                           '5 de xullo de 2026': '2026-07-05', "2 d'octubre de 2026": '2026-10-02',
+                           '28 des. 2026': '2026-12-28', '21 Dec, 2026': '2026-12-21',
+                           '29  de  diciembre  de  2026': '2026-12-29', 'Temporada 2026-27': '',
+                           '31/02/2026': '', '10 novidades de 2026': '', '12 de marzoide de 2026': '',
+                           '12/03-2026': '', '1 de setembro de 2026': '2026-09-01'}.items():
+            with self.subTest(texto=texto):
+                self.assertEqual(fechas._dia_en_texto(texto), dia)
+
+    def test_feeds_con_fecha_enganosa(self):
+        def leer(dominio, *raws):
+            xml = '<rss version="2.0"><channel>' + ''.join(
+                f'<item><title>{TITULO} {i}</title><link>https://{dominio}/{i}</link><pubDate>{r}</pubDate></item>'
+                for i, r in enumerate(raws)) + '</channel></rss>'
+            with patch.object(fuentes.SESSION, 'get', return_value=respuesta(xml.encode())):
+                items, _ = fuentes._rss({'d': dominio, 'n': dominio}, f'https://{dominio}/rss')
+            return [(i['fecha_pub'], i['dia_pub']) for i in items]
+        medianoche, tarde = 'Wed, 30 Dec 2026 00:00:00 +0100', 'Wed, 30 Dec 2026 17:05:00 +0100'
+        self.assertEqual(leer('carm.es', medianoche, tarde),
+                         [('', '2026-12-30'), ('2026-12-30T17:05:00+01:00', '')])
+        self.assertEqual(leer('otro.es', medianoche), [('2026-12-30T00:00:00+01:00', '')])
+        self.assertEqual(leer('culturagalega.gal', 'Thu, 01 Jan 1970 00:00:00 +0100', '1970-01-01', tarde),
+                         [('', ''), ('', ''), ('2026-12-30T17:05:00+01:00', '')])
+
+    def test_feed_sin_esquelas(self):
+        xml = '<rss version="2.0"><channel>' + ''.join(
+            f'<item><title>{TITULO}</title><link>https://www.diaridesabadell.com/{r}</link></item>'
+            for r in ('obituaris/llista-de-difunts/obituari-x', 'ca/noticia/a')) + '</channel></rss>'
+        with patch.object(fuentes.SESSION, 'get', return_value=respuesta(xml.encode())):
+            items, _ = fuentes._rss({'d': 'diaridesabadell.com', 'n': 'x'}, 'https://www.diaridesabadell.com/feed_rss/')
+        self.assertEqual([i['enlace'] for i in items], ['https://www.diaridesabadell.com/ca/noticia/a'])
+
+    def test_listado_fechado_por_los_dos_relays(self):
+        url, html = 'https://concello.gal/novas', f'<li>30/12/2025 <a href="/n/a">{TITULO}</a></li>'.encode()
+        for via in ('relay', 'relay-es'):
+            with self.subTest(via=via), patch.object(fuentes, 'RELAY_ES_URL', 'https://madrid.test'), \
+                    patch.object(fuentes, 'RELAY_ES_CLAVE', 'clave'), \
+                    patch.object(fuentes.SESSION, 'get', return_value=respuesta(html)) as pedir:
+                items, _ = fuentes._probar_fuente({'d': 'concello.gal', 'n': 'x'}, ('scrape', url, 'fechadas', via))
+                self.assertEqual([(i['enlace'], i['dia_pub']) for i in items], [('https://concello.gal/n/a', '2025-12-30')])
+                destino = pedir.call_args.args[0]
+                self.assertTrue(destino.startswith('https://madrid.test/' if via == 'relay-es' else config.DENO_RELAY_BASE))
+                self.assertEqual('x-firma' in (pedir.call_args.kwargs['headers'] or {}), via == 'relay-es')
+        with patch.object(fuentes, 'RELAY_ES_URL', ''):
+            self.assertEqual(fuentes._probar_fuente({'d': 'concello.gal', 'n': 'x'}, ('scrape', url, 'fechadas', 'relay-es')),
+                             (None, 'sin relay-es'))
 
     def test_viejo_topo_dia_de_firma_sin_autor_categoria_ni_otra_tarjeta(self):
         html = f'''<div>
