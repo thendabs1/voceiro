@@ -124,5 +124,5 @@ o a os as do da dos das no na nos nas ao aos unha uns unhas polo pola seu sua
 
 
 def en_ambito(grupo):
-    """Medios que se cuentan: prensa de España, nacional y regional."""
-    return grupo == 'Nacional' or grupo.startswith('Regional')
+    """Medios que se cuentan: prensa de España, nacional, regional y deportiva."""
+    return grupo in ('Nacional', 'Deportes') or grupo.startswith('Regional')

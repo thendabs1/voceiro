@@ -30,19 +30,75 @@ class Lectura(unittest.TestCase):
     PAYLOAD = {
         'fecha': '2026-12-29',
         'medios': {'a.test': {'g': 'Nacional', 'h': 'www.a.test'}, 'b.test': {'g': 'Regional · Galicia'},
-                   'c.test': {'g': 'Internacional · Italia'}},
+                   'c.test': {'g': 'Internacional · Italia'}, 'd.test': {'g': 'Deportes'}},
         'noticias': [
             {'d': 'a.test', 't': 'Sube la vivienda', 'u': '/economia/1.html', 'p': '09:30',
-             'a': [{'d': 'b.test', 'u': '/2', 'p': '10:00'}, {'d': 'c.test', 'u': '/3'}]},
+             'a': [{'d': 'b.test', 'u': '/2', 'p': '10:00'}, {'d': 'c.test', 'u': '/3'},
+                   {'d': 'd.test', 'c': '2026-12-29T11:00:00+01:00'}]},
             {'d': 'a.test', 't': 'Sube la vivienda', 'u': '/otra'},
         ]}
 
     def test_expande_copias_filtra_ambito_y_no_repite(self):
         xs = P.leer_titulares(self.PAYLOAD)
         self.assertEqual([(x.d, x.t, x.h) for x in xs],
-                         [('a.test', 'Sube la vivienda', '09:30'), ('b.test', 'Sube la vivienda', '10:00')])
+                         [('a.test', 'Sube la vivienda', '09:30'), ('b.test', 'Sube la vivienda', '10:00'),
+                          ('d.test', 'Sube la vivienda', '11:00')])
+        self.assertEqual([x.hd for x in xs], [True, True, False])
         self.assertEqual(xs[0].u, 'https://www.a.test/economia/1.html')
         self.assertEqual(xs[0].s, 'economia')
+
+
+class Guiones(unittest.TestCase):
+    def test_el_guion_une_solo_si_toca_una_cifra(self):
+        self.assertEqual(tit('El Madrid-Barça del 8-M, con el F-35 y Castilla-La Mancha').claves,
+                         ('el', 'madrid', 'barça', 'del', '8-m', 'con', 'el', 'f-35', 'y', 'castilla', 'la', 'mancha'))
+
+
+class Nombres(unittest.TestCase):
+    N = P.cargar_nombres([
+        {'id': 'ia', 'nombre': 'Inteligencia artificial', 'tipo': 'concepto',
+         'formas': ['IA', 'inteligencia artificial']},
+        {'id': 'barça', 'nombre': 'FC Barcelona', 'tipo': 'club',
+         'formas': ['FC Barcelona', 'Barça', 'el Barcelona'], 'salvo': ['el Barcelona Supercomputing']},
+    ])
+
+    def en(self, t):
+        x = P.Titular('a.test', t, nombres=self.N)
+        return [(i, x.trozo(a, b)) for i, a, b in x.n]
+
+    def test_junta_formas_y_no_la_ciudad(self):
+        self.assertEqual(self.en('La IA es inteligencia artificial'),
+                         [('ia', 'IA'), ('ia', 'inteligencia artificial')])
+        self.assertEqual(self.en('Golea el Barcelona en Sevilla'), [('barça', 'el Barcelona')])
+        self.assertEqual(self.en('Llueve en Barcelona'), [])
+
+    def test_la_mayuscula_de_la_forma_se_exige(self):
+        self.assertEqual(self.en('Ella ia dormir'), [])
+
+    def test_salvo_gana_sin_contar(self):
+        self.assertEqual(self.en('Abre el Barcelona Supercomputing Center'), [])
+
+    def test_una_forma_no_puede_estar_en_dos(self):
+        with self.assertRaisesRegex(ValueError, 'está en'):
+            P.cargar_nombres([{'id': 'a', 'nombre': 'IA', 'tipo': 'x', 'formas': ['IA']},
+                              {'id': 'b', 'nombre': 'ia', 'tipo': 'x', 'formas': ['ia']}])
+
+    def test_la_tabla_de_verdad_es_valida_y_usa_los_catalogos(self):
+        n = P.cargar_nombres()
+        x = P.Titular('a.test', 'Lluvia en Donostia y San Sebastián', nombres=n)
+        self.assertEqual({i for i, _, _ in x.n}, {'municipio:20069'})
+
+
+class Recuento(unittest.TestCase):
+    def test_palabra_por_medio_sin_filtrar_y_una_vez_por_titular(self):
+        xs = [P.Titular(d, t, nombres=Nombres.N) for d, t in (
+            ('a.test', 'La vivienda y las viviendas de la IA'), ('a.test', 'La vivienda sube'),
+            ('b.test', 'Más inteligencia artificial, la IA'))]
+        r = P.recuento(xs, P.Vocabulario([xs]), '2026-12-29')
+        self.assertEqual((r['medios'], r['titulares']), (['a.test', 'b.test'], [2, 1]))
+        self.assertEqual(r['palabras']['la'], [0, 2, 1, 1])
+        self.assertEqual((r['palabras']['vivienda'], r['palabras']['viviendas']), ([0, 2], [0, 1]))
+        self.assertEqual(r['nombres'], {'ia': [0, 1, 1, 1]})
 
 
 class Vocabulario(unittest.TestCase):

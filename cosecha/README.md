@@ -68,6 +68,38 @@ las horas escritas, no a las relativas ni a los timestamps, y no corrige lo ya
 publicado. Para detectarlo: un retraso mínimo entre publicación y recogida
 pegado a 60, 120… minutos, contrastado con la hora del artículo.
 
+## De qué hablan los titulares
+
+`palabras.py` cuenta, `palabras_ajustes.py` reúne las listas y umbrales y
+`palabras_nombres.py` lee la tabla de nombres. Se cuenta la prensa nacional,
+regional y deportiva de España (`en_ambito`), con las copias de `a` como
+titulares de su medio y uno por medio y texto: la misma cuenta en los casos y
+en los totales que los dividen.
+
+### Tabla de nombres (`nombres.json`)
+
+Junta en uno lo que se escribe de varias maneras. Cada ficha:
+
+| Campo | Contenido |
+| --- | --- |
+| `id` | Fijo: con él se guardan los recuentos. No se cambia ni se reutiliza. |
+| `nombre` | Lo que se enseña. Tiene que ser una de las formas. |
+| `tipo` | `persona`, `institucion`, `partido`, `club`, `lugar`, `deporte` o `concepto`. |
+| `formas` | Cómo se escribe, también en otras lenguas. |
+| `salvo` | Expresiones que la contienen y son otra cosa: no cuentan. |
+| `catalogo` | En lugar de `id` y `tipo`, para lugares y deportes: `provincia:12`, `municipio:20069` o `concepto:balonmano`. Las formas salen de `shared/`; `formas` solo añade las que falten. |
+
+- No distingue tildes. Una palabra con mayúscula en la forma la exige en el
+  titular (al empezar frase no se sabe y vale): «IA» no es el «ia» catalán.
+- Donde casan varias, la más larga. Un titular con dos formas cuenta una vez.
+- Una forma no puede estar en dos fichas: la carga falla.
+- Lo ambiguo no se junta. «Barcelona» es la ciudad y «el / del / al Barcelona»,
+  el club, porque una ciudad no lleva artículo. «Madrid» o «Sánchez» a secas
+  no van en ninguna ficha.
+
+Un cambio en la tabla vale para los días que aún tienen titulares (30). En los
+más antiguos, los nombres nuevos se suman por sus formas.
+
 ## Diagnóstico y límites de cobertura
 
 Empezar por los logs y `runs.intentos`: indican alternativas probadas y fuente

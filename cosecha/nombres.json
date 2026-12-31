@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "nombres": [
+    {"id": "inteligencia-artificial", "nombre": "Inteligencia artificial", "tipo": "concepto",
+     "formas": ["IA", "inteligencia artificial", "intel·ligència artificial", "intelixencia artificial", "adimen artifizial", "adimen artifiziala"]},
+    {"id": "fc-barcelona", "nombre": "FC Barcelona", "tipo": "club",
+     "formas": ["FC Barcelona", "Barça", "Fútbol Club Barcelona", "Futbol Club Barcelona", "el Barcelona", "del Barcelona", "al Barcelona"],
+     "salvo": ["el Barcelona Supercomputing", "del Barcelona Supercomputing", "al Barcelona Supercomputing"]},
+    {"id": "real-madrid", "nombre": "Real Madrid", "tipo": "club",
+     "formas": ["Real Madrid", "el Madrid", "del Madrid", "al Madrid"],
+     "salvo": ["el Madrid de", "del Madrid de", "al Madrid de", "el Madrid del", "el Madrid que"]},
+    {"id": "felipe-vi", "nombre": "Felipe VI", "tipo": "persona",
+     "formas": ["Felipe VI", "el Rey", "del Rey", "al Rey", "el rey Felipe", "del rey Felipe", "al rey Felipe", "el rey Felipe VI", "del rey Felipe VI", "al rey Felipe VI"],
+     "salvo": ["Copa del Rey", "el Rey León", "del Rey León", "el Rey emérito", "del Rey emérito", "al Rey emérito", "el Rey Juan Carlos", "del Rey Juan Carlos", "al Rey Juan Carlos", "Martín del Rey", "Aldea del Rey"]},
+    {"id": "alberto-nunez-feijoo", "nombre": "Alberto Núñez Feijóo", "tipo": "persona",
+     "formas": ["Feijóo", "Núñez Feijóo", "Alberto Núñez Feijóo"],
+     "salvo": ["Benito Feijóo", "Jerónimo Feijóo", "Padre Feijóo"]},
+    {"id": "policia-nacional", "nombre": "Policía Nacional", "tipo": "institucion",
+     "formas": ["Policía Nacional", "Policia Nacional", "Cuerpo Nacional de Policía"]},
+    {"id": "union-europea", "nombre": "Unión Europea", "tipo": "institucion",
+     "formas": ["UE", "Unión Europea", "Unió Europea", "Europar Batasuna"],
+     "salvo": ["UE Sant Andreu", "UE Cornellà", "UE Olot", "UE Figueres"]},
+    {"id": "estados-unidos", "nombre": "Estados Unidos", "tipo": "lugar",
+     "formas": ["Estados Unidos", "EE UU", "EEUU", "EUA", "Estats Units"]},
+    {"catalogo": "municipio:20069", "nombre": "San Sebastián",
+     "salvo": ["San Sebastián de los Reyes", "San Sebastián de La Gomera"]},
+    {"catalogo": "concepto:balonmano", "nombre": "Balonmano"}
+  ]
+}

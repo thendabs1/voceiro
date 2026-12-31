@@ -14,12 +14,14 @@ import unicodedata
 
 from . import estadisticas as est
 from . import palabras_ajustes as aj
+from . import palabras_nombres as tn
 from .texto import _host_al_leer
 
 
 # ─── Palabras de un titular ───
 
-_RE_PALABRA = re.compile(r"[^\W_]+(?:[’'·\-][^\W_]+)*", re.U)
+# El guion solo une cuando toca una cifra («8-M», «F-35»): «Madrid-Barça» son dos.
+_RE_PALABRA = re.compile(r"[^\W_]+(?:[’'·][^\W_]+|(?<=\d)-[^\W_]+|-\d[^\W_]*)*", re.U)
 _ACENTOS = {'\u0300', '\u0301', '\u0302', '\u0308'}
 
 
@@ -34,14 +36,15 @@ def plegar(texto):
 
 class Titular:
     """Un titular de un medio, ya troceado. `h` es su hora («HH:MM» o ''),
-    `s` la sección de su dirección. `claves` son sus palabras
-    plegadas; `corte[i]` es 1 si entre la i-1 y la i hay algo más que un
-    espacio; `mayus[i]`, 1 con mayúscula inicial, 0 sin ella y 2 donde no
+    `hd` si esa hora la declara el medio (si no, es estimada o de recogida),
+    `s` la sección de su dirección y `n` los nombres de la tabla que lleva
+    ((id, i, j), …). `claves` son sus palabras plegadas; `corte[i]` es 1 si
+    entre la i-1 y la i hay algo más que un espacio o un guion; `mayus[i]`, 1 con mayúscula inicial, 0 sin ella y 2 donde no
     dice nada (al empezar frase o en un titular escrito entero así)."""
-    __slots__ = ('d', 't', 'u', 'h', 's', 'claves', 'corte', 'mayus')
+    __slots__ = ('d', 't', 'u', 'h', 'hd', 's', 'n', 'claves', 'corte', 'mayus')
 
-    def __init__(self, d, t, u='', h='', s=None):
-        self.d, self.t, self.u, self.h, self.s = d, t, u, h, s
+    def __init__(self, d, t, u='', h='', s=None, hd=False, nombres=None):
+        self.d, self.t, self.u, self.h, self.hd, self.s = d, t, u, h, hd, s
         claves, corte, inicial, siglas = [], bytearray(), bytearray(), bytearray()
         fin = altas = largas = 0
         for m in _RE_PALABRA.finditer(t):
@@ -50,7 +53,7 @@ class Titular:
                 w = w[2:]
             c = intern(plegar(w))
             alta = w[0].isupper()
-            corte.append(not claves or ini - fin != 1 or t[fin] != ' ')
+            corte.append(not claves or ini - fin != 1 or t[fin] not in ' -')
             claves.append(c)
             inicial.append(alta)
             siglas.append(len(w) < 6 and w.isupper())
@@ -62,6 +65,7 @@ class Titular:
         self.claves, self.corte = tuple(claves), bytes(corte)
         self.mayus = bytes(2 if k or (gritado and not s) else i
                            for k, i, s in zip(corte, inicial, siglas))
+        self.n = nombres.en(self.claves, self.mayus) if nombres else ()
 
     @property
     def texto(self):
@@ -86,7 +90,17 @@ class Titular:
         return bool(aj.FORMULA.search(self.texto))
 
 
-def leer_titulares(payload, ambito=aj.en_ambito):
+def trocear(texto):
+    """(claves, mayúsculas) de una forma de la tabla de nombres."""
+    x = Titular('', texto)
+    return x.claves, tuple(w[0].isupper() for w in x.formas())
+
+
+def cargar_nombres(fichas=None):
+    return tn.Nombres(tn.fichas() if fichas is None else fichas, trocear)
+
+
+def leer_titulares(payload, ambito=aj.en_ambito, nombres=None):
     """Titulares de los medios del ámbito en el fichero `all` de un día, con
     las copias de `a` como titulares de su medio; uno por medio y texto. Es
     la única cuenta: de aquí salen los casos y los totales que los dividen."""
@@ -104,8 +118,9 @@ def leer_titulares(payload, ambito=aj.en_ambito):
             seccion = est._seccion(u)
             if u.startswith('/'):
                 u = f"https://{_host_al_leer(m.get('h'), d)}{u}"
-            hora = est._hora_visible(x, est._clase_fecha(x, fecha), fecha) or ''
-            out.append(Titular(d, t, u, hora, seccion))
+            clase = est._clase_fecha(x, fecha)
+            hora = est._hora_visible(x, clase, fecha) or ''
+            out.append(Titular(intern(d), t, u, hora, seccion, clase == 'con_hora', nombres))
     return out
 
 
@@ -229,6 +244,29 @@ class Vocabulario:
                 if k in self.expresiones:
                     out.setdefault(k, (i, j + 1))
         return out
+
+
+# ─── Recuento de un día ───
+
+def recuento(lista, voc, fecha):
+    """En cuántos titulares de cada medio sale cada palabra, sin filtrar nada
+    (cosecha/README.md). Es lo que se guarda para siempre: las listas y
+    umbrales de palabras_ajustes.py se aplican después, al leerlo."""
+    medios = sorted({x.d for x in lista})
+    sitio = {d: i for i, d in enumerate(medios)}
+    titulares = Counter(x.d for x in lista)
+    mapas = {'palabras': defaultdict(Counter), 'expresiones': defaultdict(Counter),
+             'nombres': defaultdict(Counter)}
+    for x in lista:
+        i = sitio[x.d]
+        for mapa, claves in (('palabras', set(x.claves)), ('expresiones', voc.expresiones_de(x)),
+                             ('nombres', {n[0] for n in x.n})):
+            m = mapas[mapa]
+            for c in claves:
+                m[c][i] += 1
+    return {'fecha': fecha, 'medios': medios, 'titulares': [titulares[d] for d in medios],
+            **{k: {c: [y for par in sorted(v.items()) for y in par] for c, v in sorted(m.items())}
+               for k, m in mapas.items()}}
 
 
 # ─── Temas del día ───
