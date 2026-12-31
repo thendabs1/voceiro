@@ -187,6 +187,7 @@ const TLDS = new Set([
   'de','be','pe','ie','uy','news','coop','info','ar','bo','eu','cn','hn','jp',
   'mx','py','za','ch','io','tv','me','co','us','ca','au','at','pl','se','no',
   'dk','fi','gr','ru','ma','ve','ec','cr','gt','do','cu','pr','sv','ni','pa',
+  'ad','biz','madrid',
 ]);
 
 export function pareceDominio(texto) {

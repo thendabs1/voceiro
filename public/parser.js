@@ -20,7 +20,7 @@
 // y `raw`), para poder mostrarlo en la UI. La resolución a valor canónico
 // vive en los campos del objeto `parsed`, no en el chip.
 
-import { PREFIJOS_CONSULTAS } from './consultas/registro.js?v=29678e4d07';
+import { PREFIJOS_CONSULTAS } from './consultas/registro.js';
 
 // Consultas cuyo valor es un código de una palabra, no un título.
 const CONSULTAS_DE_CODIGO = new Set(['clasificacion', 'resultados', 'partido', 'deportes']);
@@ -55,6 +55,7 @@ const TLDS = new Set([
   'de','be','pe','ie','uy','news','coop','info','ar','bo','eu','cn','hn','jp',
   'mx','py','za','ch','io','tv','me','co','us','ca','au','at','pl','se','no',
   'dk','fi','gr','ru','ma','ve','ec','cr','gt','do','cu','pr','sv','ni','pa',
+  'ad','biz','madrid',
 ]);
 
 export function pareceDominio(texto) {
