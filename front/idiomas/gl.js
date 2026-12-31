@@ -127,7 +127,7 @@ export default {
   "estMedios": "Medios",
   "estTemasDia": "Temas do día",
   "estTemasAmbito": "Nacional e Regional",
-  "estTemasOrden": "Orde: máis medios ca as 2 semanas anteriores",
+  "estTemasOrden": "Orde: diferenza coas 2 semanas anteriores",
   "estTitularesDe": "{n} titulares de {m} medios",
   "estNTitulares": "{n} titulares",
   "estSinTemas": "Sen temas calculados",

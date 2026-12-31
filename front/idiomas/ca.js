@@ -127,7 +127,7 @@ export default {
   "estMedios": "Mitjans",
   "estTemasDia": "Temes del dia",
   "estTemasAmbito": "Nacional i Regional",
-  "estTemasOrden": "Ordre: més mitjans que les 2 setmanes anteriors",
+  "estTemasOrden": "Ordre: diferència amb les 2 setmanes anteriors",
   "estTitularesDe": "{n} titulars de {m} mitjans",
   "estNTitulares": "{n} titulars",
   "estSinTemas": "Sense temes calculats",

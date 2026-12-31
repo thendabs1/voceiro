@@ -72,7 +72,7 @@ conservando sus estados. El total del archivo está en Estadísticas.
 
 `app/14-estadisticas.js` lleva el estado, la carga (solo al abrir) y la barra;
 `14-estadisticas-temas.js` y `14-estadisticas-medios.js`, las dos pantallas. Se
-abre en «Temas», o en «Medios» si se pide un medio. La barra tiene las pantallas,
+abre siempre en «Temas», o en «Medios» si se pide un medio. La barra tiene las pantallas,
 ‹ día › y cerrar; en «Medios», también la selección y el buscador. La selección
 es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
 o familia; sin elegirla, sigue al modo activo.
@@ -89,8 +89,10 @@ página. Los titulares de un día se piden al enseñar un tema.
 - Cada fichero se guarda con su nombre (`EST_FICHEROS`) y la pantalla lee solo
   los del día y el tema elegidos: una respuesta tardía no pisa a otra.
 - Un 404 es «Sin temas calculados»; un fallo ofrece reintentar. Si los titulares
-  de un tema no son los que dice su ficha, son ficheros de noches distintas: no
-  se mezclan.
+  de un tema no son los que dice su ficha, o los dos ficheros no llevan el mismo
+  `generado`, son de noches distintas: no se mezclan.
+- A la hora caducan, también con el panel abierto. Si el contenido está mal y
+  falla el pintado, se tira lo guardado y sale «Reintentar».
 - `estMontarNoticias` (`14-estadisticas-noticias.js`) recibe titulares ya
   descargados, no sabe de temas y los pone por tramos al bajar.
 

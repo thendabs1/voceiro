@@ -127,7 +127,7 @@ export default {
   "estMedios": "Sources",
   "estTemasDia": "Topics of the day",
   "estTemasAmbito": "Nacional and Regional",
-  "estTemasOrden": "Order: more sources than the previous 2 weeks",
+  "estTemasOrden": "Order: difference from the previous 2 weeks",
   "estTitularesDe": "{n} headlines from {m} sources",
   "estNTitulares": "{n} headlines",
   "estSinTemas": "Topics not calculated",

@@ -135,7 +135,19 @@ function estEstado(detalle){
   return s.salto ? escapeHtml(t('estDiaFuera', { de: estFecha(s.salto), a: estFecha(s.fecha) })) : '';
 }
 const estClaveFoco = el => el?.id || (el?.dataset?.est ? [el.dataset.est, el.dataset.valor, el.dataset.zona].join('|') : '');
+// Un fichero que no cumple su contrato puede fallar al pintarse, ahora o al abrir
+// otro tema: se tira lo guardado y la pantalla ofrece reintentar.
 function pintarEstadisticas(){
+  try { estPintar(); }
+  catch (e){
+    const malos = estFicherosQueTocan().filter(n => EST_FICHEROS.get(n)?.datos);
+    if (!malos.length) throw e;
+    console.warn('[estadísticas]', malos.join(' '), e);
+    for (const n of malos) EST_FICHEROS.set(n, { error: true });
+    estPintar();
+  }
+}
+function estPintar(){
   const s = ESTADISTICAS, panel = document.getElementById('estadisticas-panel');
   if (!panel) return;
   panel.hidden = !s.abierto;
@@ -148,7 +160,7 @@ function pintarEstadisticas(){
       <div class="est-cuerpo"><div class="est-lista"></div><aside class="est-detalle" aria-labelledby="est-detalle-titulo"></aside></div>
       <dialog class="est-hoja" aria-labelledby="est-hoja-titulo"></dialog>
       <p class="est-nota est-pie"><span id="total-r2" hidden></span> <span class="est-generado"></span></p>`;
-    return pintarEstadisticas();
+    return estPintar();
   }
   const parte = c => panel.querySelector(c), foco = panel.contains(document.activeElement) ? estClaveFoco(document.activeElement) : '';
   panel.setAttribute('aria-label', t('estTitulo'));
@@ -189,15 +201,17 @@ function estEnfocar(clave){
   el?.focus({ preventScroll: true });
 }
 
-async function pedirEstadisticas(nombre, signal, tope = 10000){
+// `status` 404 solo si lo dicen todos los servidores: el fallo de uno no
+// demuestra que el fichero no exista.
+async function pedirEstadisticas(nombre, signal, { tope = 10000, validar = p => p } = {}){
   const bases = [DATA_BASE, ...Object.values(BACKENDS).map(b => b.data)].filter((b, i, a) => a.indexOf(b) === i);
   let error;
   for (const base of bases){
     try {
       const r = await fetch(`${base}/${nombre}`, { cache: 'no-cache', signal: AbortSignal.any([signal, AbortSignal.timeout(tope)]) });
       if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
-      return await r.json();
-    } catch (e){ if (signal.aborted) throw e; error = e; }
+      return validar(await r.json());
+    } catch (e){ if (signal.aborted) throw e; if (!error || error.status === 404) error = e; }
   }
   throw error;
 }
@@ -212,13 +226,11 @@ function estFicherosQueTocan(){
   if (s.vista !== 'temas') return s.sel.startsWith('m:') ? [estFicheroMedio(s.sel.slice(2))] : [];
   return estTemaAbierto() ? [estFicheroTemas(), estFicheroTitulares()] : [estFicheroTemas()];
 }
+// Que sea el fichero pedido; si lo de dentro está mal, se ve al pintarlo.
 function validarFicheroEstadisticas(nombre, p){
-  const serie = (v, dias) => Array.isArray(v) && v.length === dias.length;
-  const bien = nombre.startsWith('palabras-medio-') ? p?.dominio && Array.isArray(p.propias) && Array.isArray(p.periodo)
-    : !p || !nombre.endsWith(`-${p.fecha}.json`) || !p.temas ? false
-    : nombre.startsWith('palabras-temas-titulares-') ? Object.values(p.temas).every(Array.isArray)
-    : Array.isArray(p.temas) && Array.isArray(p.dias) && p.temas.every(x => x.id && Array.isArray(x.nombre) && Array.isArray(x.ejemplos) && x.grupos && serie(x.serie?.medios, p.dias) && serie(x.serie.titulares, p.dias));
-  if (!bien) throw new Error('formato');
+  const suyo = nombre.startsWith('palabras-medio-') ? p?.dominio && estFicheroMedio(p.dominio) === nombre
+    : p?.temas && nombre.endsWith(`-${p.fecha}.json`);
+  if (!suyo) throw new Error('formato');
   return p;
 }
 // Deja de pedir lo que ya no hace falta: cambiar deprisa de día no acumula descargas.
@@ -228,13 +240,17 @@ function estPedirFicheros(nombres){
     f.controller?.abort();
     if (f.controller || f.error || EST_FICHEROS.size > EST_FICHEROS_MAX) EST_FICHEROS.delete(nombre);
   }
+  // También con el panel abierto. Los dos ficheros de un día se renuevan juntos.
+  if (nombres.some(n => Date.now() - EST_FICHEROS.get(n)?.en > EST_CADUCA)) for (const n of nombres){
+    EST_FICHEROS.get(n)?.controller?.abort(); EST_FICHEROS.delete(n);
+  }
   for (const nombre of nombres) if (!EST_FICHEROS.has(nombre)) estPedirFichero(nombre);
 }
 async function estPedirFichero(nombre){
   const f = { controller: new AbortController() }, { signal } = f.controller;
   EST_FICHEROS.set(nombre, f);
   // Los titulares de un día pesan más que el resto.
-  try { f.datos = validarFicheroEstadisticas(nombre, await pedirEstadisticas(nombre, signal, 30000)); }
+  try { f.datos = await pedirEstadisticas(nombre, signal, { tope: 30000, validar: p => validarFicheroEstadisticas(nombre, p) }); }
   catch (e){ if (e.status === 404) f.datos = null; else f.error = true; }
   if (signal.aborted) return;
   f.controller = null; f.en = Date.now();
@@ -311,8 +327,7 @@ function abrirEstadisticas(destino = '', origen = null){
   cerrarCalendario(false);
   const s = ESTADISTICAS;
   if (!s.abierto){ s.origen = origen || document.activeElement; s.scroll = window.scrollY; }
-  if (destino) s.vista = 'medios';
-  for (const [nombre, f] of EST_FICHEROS) if (Date.now() - f.en > EST_CADUCA) EST_FICHEROS.delete(nombre);
+  s.vista = destino ? 'medios' : 'temas';
   s.abierto = true; s.destino = destino; s.tema = ''; s.sel = ''; s.consulta = '';
   const carga = cargarEstadisticas(Date.now() - s.cargadoEn > EST_CADUCA), secuencia = s.secuencia;
   carga.then(() => {

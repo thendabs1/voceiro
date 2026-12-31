@@ -127,7 +127,7 @@ export default {
   "estMedios": "Hedabideak",
   "estTemasDia": "Eguneko gaiak",
   "estTemasAmbito": "Nacional eta Regional",
-  "estTemasOrden": "Ordena: aurreko 2 asteetan baino hedabide gehiago",
+  "estTemasOrden": "Ordena: aurreko 2 asteekiko aldea",
   "estTitularesDe": "{m} hedabideren {n} titular",
   "estNTitulares": "{n} titular",
   "estSinTemas": "Gaiak kalkulatu gabe",

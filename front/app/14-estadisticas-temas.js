@@ -33,7 +33,7 @@ function estFilaTema(x, abierto, mayor, dias){
 }
 function estTemas(){
   const titulo = `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml(`${t('estTemasDia')} · ${estDiaCorto()}`)}</h2>`, p = estTemasDia();
-  if (EST_FICHEROS.get(estFicheroTemas())?.error) return titulo + estReintentar(estFicheroTemas(), 'estErrorTemas');
+  if (EST_FICHEROS.get(estFicheroTemas())?.error) return titulo + estReintentar(`${estFicheroTemas()} ${estFicheroTitulares()}`, 'estErrorTemas');
   if (!p?.temas.length) return `${titulo}<p class="est-nota">${escapeHtml(t(p ? 'estNingunTema' : p === null ? 'estSinTemas' : 'estCargando'))}</p>`;
   const abierto = estTemaAbierto(), mayor = Math.max(...p.temas.map(x => x.medios));
   const todos = ESTADISTICAS.abiertos.has('temas'), larga = p.temas.length > EST_TEMAS_TRAMO + 2;
@@ -68,7 +68,7 @@ function estDetalleTema(){
   const x = estTemaAbierto(), p = estTemasDia();
   if (!x) return '';
   const serie = estSerieTema(x, p.dias), max = Math.max(1, ...serie.map(y => y.medios || 0)), titulares = estTitularesTema(x);
-  const f = EST_FICHEROS.get(estFicheroTitulares()), llegado = f && !f.controller, cuadran = titulares?.length === x.titulares;
+  const f = EST_FICHEROS.get(estFicheroTitulares()), llegado = f && !f.controller, cuadran = f?.datos?.generado === p.generado && titulares?.length === x.titulares;
   return `<div class="est-det-cab"><h2 id="est-detalle-titulo" tabindex="-1">${escapeHtml(estNombreTema(x))}</h2>
     ${estMovil() ? `<button type="button" class="est-ico" data-est="cerrar-tema" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
     ${estCifras([[t('estMedios'), x.medios], [t('estTitulares'), x.titulares], [t('estTemaHabitual'), x.habitual]])}
@@ -96,7 +96,8 @@ function estCerrarTema(){
   const s = ESTADISTICAS, id = s.tema;
   s.tema = ''; pintarEstadisticas();
   const fila = [...document.querySelectorAll('.est-lista [data-est="tema"]')].find(b => b.dataset.valor === id);
-  if (fila) window.scrollTo({ top: s.scrollTemas, behavior: 'auto' }); else estEncajar();
+  // Si entretanto se ha cambiado de día, la fila puede estar en otro sitio.
+  if (fila){ window.scrollTo({ top: s.scrollTemas, behavior: 'auto' }); fila.scrollIntoView({ block: 'nearest' }); } else estEncajar();
   (fila || document.getElementById('est-vista-titulo'))?.focus({ preventScroll: true });
 }
 // El gesto de atrás de Android cierra el detalle, como cierra la hoja de «Medios».
