@@ -51,20 +51,22 @@ function resumen(recuentos, dominios){
 }
 
 // Dónde sale más una palabra, de más a menos.
-//   claves   todas las formas que se juntan (variantes.js)
-//   idiomas  en cuáles se sabe escribir; los medios en otro idioma no cuentan
-//            ni a favor ni en contra. null: en todos (nombres propios).
+// claves: las formas que se juntan. Una lista, las mismas en todos los medios
+// (nombres propios), o {idioma: lista} (clavesDe, en variantes.js). Los medios
+// en un idioma que no está no cuentan ni a favor ni en contra: no se sabe cómo
+// se escribe allí.
 // Cada fila: { comunidad, estado, medios, titulares, n, porMil, margen, decide,
 // sinIdioma }. Sin cifra (porMil null) si el estado no es 'ok': 'sin_datos',
 // 'pocos', 'un_medio' o 'idioma'. `decide`: {dominio, sinEl} si un
 // solo medio mueve la cifra. `hasta`, si parte pudo no guardarse.
-export function palabraPorComunidad(recuentos, fichas, claves, { idiomas = null } = {}){
-  const sabe = d => !idiomas || idiomas.includes(fichas[d]?.l || 'es');
+export function palabraPorComunidad(recuentos, fichas, claves){
+  const clavesEn = d => Array.isArray(claves) ? claves : claves[fichas[d]?.l || 'es'];
+  const sabe = d => !!clavesEn(d);
   const filas = comunidades(recuentos, fichas).map(c => {
     const dominios = c.dominios.filter(sabe);
     const fuera = c.dominios.filter(d => !sabe(d));
     const r = resumen(recuentos, dominios);
-    const casos = dominios.map(d => ({ dominio: d, total: titularesDe(recuentos, d), ...casosDe(recuentos, claves, d) }));
+    const casos = dominios.map(d => ({ dominio: d, total: titularesDe(recuentos, d), ...casosDe(recuentos, clavesEn(d), d) }));
     return {
       comunidad: c.comunidad, estado: c.estado === 'ok' && fuera.length && r.estado !== 'ok' ? 'idioma' : r.estado === 'sin_datos' ? c.estado : r.estado,
       medios: dominios.length, titulares: r.titulares, mayor: r.mayor, casos,

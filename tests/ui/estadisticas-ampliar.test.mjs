@@ -180,7 +180,7 @@ test('las variantes de idioma cambian la cifra; sin ellas, ese idioma no cuenta'
   const con = palabraPorComunidad(rec, fichas, ['vivienda', 'vivenda', 'habitatge']);
   assert.equal(fila(con, 'Cataluña').porMil, 10);
   assert.equal(fila(con, 'Galicia').porMil, 20);
-  const sin = palabraPorComunidad(rec, fichas, ['vivienda'], { idiomas: ['es'] });
+  const sin = palabraPorComunidad(rec, fichas, { es: ['vivienda'] });
   assert.equal(fila(sin, 'Cataluña').estado, 'idioma');
   assert.equal(fila(sin, 'Cataluña').porMil, null);
   assert.deepEqual(fila(sin, 'Cataluña').sinIdioma, ['ca']);
@@ -191,7 +191,7 @@ test('las variantes de idioma cambian la cifra; sin ellas, ese idioma no cuenta'
 
 test('se mira lo esperado: no salir es un dato si había dónde', () => {
   const claves = { mar: { 'g1.es': 100, 'g2.es': 80 } };
-  const a = fila(palabraPorComunidad({ titulares, claves }, fichas, ['mar'], { idiomas: ['es'] }), 'Aragón');
+  const a = fila(palabraPorComunidad({ titulares, claves }, fichas, { es: ['mar'] }), 'Aragón');
   assert.equal(a.estado, 'ok');
   assert.equal(a.porMil, 0);
   const poco = fila(palabraPorComunidad({ titulares, claves: { mar: { 'g1.es': 9 } } }, fichas, ['mar']), 'Aragón');
@@ -201,7 +201,7 @@ test('se mira lo esperado: no salir es un dato si había dónde', () => {
 
 test('con cifras sin guardar, el margen se abre por arriba y no por abajo', () => {
   const claves = { mar: { 'g1.es': 60, 'g2.es': 60 } };
-  const de = minimo => fila(palabraPorComunidad({ titulares, claves, minimo }, fichas, ['mar'], { idiomas: ['es'] }), 'Aragón');
+  const de = minimo => fila(palabraPorComunidad({ titulares, claves, minimo }, fichas, { es: ['mar'] }), 'Aragón');
   assert.equal(de(30).hasta, 87);
   assert.equal(de(30).margen[0], de(1).margen[0]);
   assert.ok(de(30).margen[1] > 87 / 5 && de(1).margen[1] < 1);
@@ -209,7 +209,7 @@ test('con cifras sin guardar, el margen se abre por arriba y no por abajo', () =
 
 test('se dice qué medio decide la cifra', () => {
   const claves = { luz: { 'a1.es': 60, 'a2.es': 5, 'a3.es': 5, 'g1.es': 30, 'g2.es': 30 } };
-  const r = palabraPorComunidad({ titulares, claves }, fichas, ['luz'], { idiomas: ['es'] });
+  const r = palabraPorComunidad({ titulares, claves }, fichas, { es: ['luz'] });
   assert.equal(fila(r, 'Aragón').decide.dominio, 'a1.es');
   cerca(fila(r, 'Aragón').decide.sinEl, 10 / 3);
   assert.equal(fila(r, 'Galicia').decide, null);
@@ -217,7 +217,7 @@ test('se dice qué medio decide la cifra', () => {
 
 test('la cifra cae dentro de su margen y el conjunto suma todas', () => {
   const claves = { sol: { 'a1.es': 60, 'a2.es': 45, 'a3.es': 45, 'g1.es': 20, 'g2.es': 20, 'r1.es': 40, 'c1.es': 1 } };
-  const r = palabraPorComunidad({ titulares, claves }, fichas, ['sol'], { idiomas: ['es'] });
+  const r = palabraPorComunidad({ titulares, claves }, fichas, { es: ['sol'] });
   const a = fila(r, 'Aragón');
   assert.equal(a.porMil, 30);
   assert.ok(a.margen[0] < 30 && a.margen[1] > 30);
@@ -261,9 +261,33 @@ test('variantes: de cualquier idioma a todos, con las terminaciones del euskera'
   const v = variantesDe('habitatge');
   assert.deepEqual(v, variantesDe('vivienda'));
   assert.deepEqual(v, variantesDe('etxebizitzaren'));
-  assert.deepEqual(clavesDe(v.formas, ['vivienda', 'viviendas', 'etxebizitzak', 'vivienda digna', 'etxe', 'habitatge']),
-    ['vivienda', 'viviendas', 'etxebizitzak', 'habitatge']);
+  const k = clavesDe(v, ['vivienda', 'viviendas', 'etxebizitzak', 'vivienda digna', 'etxe', 'habitatge']);
+  // La prensa en castellano también titula en la otra lengua: cuentan todas.
+  for (const l of ['es', 'ca', 'gl', 'eu']) assert.deepEqual(k[l], ['vivienda', 'viviendas', 'etxebizitzak', 'habitatge']);
   assert.equal(variantesDe('feijoo'), null);
+});
+
+test('una forma que en otra lengua es otra cosa solo cuenta en la suya', () => {
+  const de = (p, claves) => clavesDe(variantesDe(p), claves);
+  const vino = de('vino', ['vino', 'vi', 'ardoa', 'ardor']);
+  assert.deepEqual(vino, { es: ['vino'], ca: ['vino', 'vi'], gl: ['vino'], eu: ['vino', 'ardoa', 'ardor'] });
+  assert.deepEqual(de('navidad', ['navidad', 'nadal', 'gabon', 'gabonetako']).es, ['navidad', 'gabonetako']);
+  assert.deepEqual(de('carretera', ['estrada']), { es: [], ca: [], gl: ['estrada'], eu: [] });
+  for (const p of ['nadal', 'vi', 'dona', 'seca']) assert.equal(variantesDe(p), null, p);
+  // Parecidos de otra palabra.
+  assert.equal(variantesDe('euribor'), null);
+  for (const [p, no] of [['lluvia', 'euribor'], ['turismo', 'turismos'], ['futbol', 'futbolista'], ['salario', 'soldats']])
+    assert.deepEqual(Object.values(de(p, [no])).flat(), [], no);
+  // Una fila, una cosa.
+  assert.ok(!variantesDe('juez').formas.includes('juicio'));
+  assert.ok(!variantesDe('tren').formas.some(f => f.startsWith('trenbide')));
+});
+
+test('la cifra de una comunidad usa las formas del idioma de cada medio', () => {
+  const claves = { vino: { 'a1.es': 40, 'g1.es': 40 }, vi: { 'a1.es': 90, 'k1.cat': 30, 'k2.cat': 30 } };
+  const r = palabraPorComunidad({ titulares, claves }, fichas, clavesDe(variantesDe('vino'), Object.keys(claves)));
+  assert.equal(fila(r, 'Aragón').porMil, 8);          // sin los 90 de «Felipe VI»
+  assert.equal(fila(r, 'Cataluña').porMil, 10);
 });
 
 test('un sitio o su gentilicio no dice de qué se habla; una institución, sí', () => {
