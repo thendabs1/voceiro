@@ -72,7 +72,9 @@ conservando sus estados. El total del archivo está en Estadísticas.
 
 `app/14-estadisticas.js` lleva el estado, la carga (solo al abrir) y la barra;
 `14-estadisticas-temas.js`, `14-estadisticas-medios.js`,
-`14-estadisticas-palabras.js` y `14-estadisticas-agenda.js`, las cuatro pantallas. Se
+`14-estadisticas-palabras.js` y `14-estadisticas-agenda.js`, las cuatro pantallas;
+de ellas salen «Comparar medios» (`14-estadisticas-comparar.js`) y «Por comunidad»
+(`14-estadisticas-comunidades.js`), sin pestaña propia. Se
 abre siempre en «Temas», o en «Medios» si se pide un medio. La barra tiene las pantallas,
 ‹ día › (en «Agenda», ‹ semana ›) y cerrar; en «Medios», también la selección y el buscador. La selección
 es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
@@ -133,6 +135,36 @@ foco y noticias; los titulares van tras la curva, los cinco primeros.
   a la caja, una vez (`palabras-lista.json`); unos 170 KB por palabra, casi todo
   sus titulares, y nada si ya se vio. Al teclear no se pide nada. En escritorio
   se abre la primera sugerencia; en móvil, ninguna.
+
+**Comparar medios.** Se abre desde «Medios», con el medio abierto ya elegido: dos
+o tres, una columna cada uno. Lee el `palabras-medio-*.json` de cada uno; las cuentas,
+en `shared/estadisticas/comparar.js`.
+
+- Las seis palabras de cada medio son las que usa más que cada uno de los otros
+  (no más que los de su grupo, que es lo que da `propias`). Se eligen por esa
+  ventaja y se enseñan por su cifra, todas en la misma escala. Entre idiomas
+  distintos, solo nombres propios.
+- `palabras` tiene un corte: la que un medio no trae es «< X», no un cero.
+- Un * marca las que en un tercio o más de sus titulares llevaba también otro
+  medio. No se sabe cuál: no se dice.
+- El periodo va una vez, en el título; si los ficheros son de noches distintas,
+  cada medio lleva el suyo. Los titulares por día, frente a la media del propio
+  medio, para que quepan juntos uno de 60 y otro de 400.
+
+**Por comunidad.** Cuánto sale una palabra en la prensa regional de cada comunidad
+y, en el detalle, las que más usa esa prensa. Se abre desde la ficha de una
+palabra o desde un grupo regional de «Medios», con su comunidad elegida; volver
+lleva a donde se estaba. La caja cambia de palabra y conserva la comunidad. Lee
+`palabras-comunidades.json` y los trozos de la palabra; las cuentas, en
+`shared/estadisticas/comunidades.js`.
+
+- La comunidad es la del medio, no la del asunto.
+- «Pocos datos», «otro idioma» y «sin datos» son cosas distintas y ninguna es un
+  cero, que lleva su 0,0. El motivo va en el detalle.
+- Una palabra con traducción (`shared/estadisticas/variantes.js`) suma sus formas
+  en cada idioma, y se dice cuáles. Sin ella, los medios en un idioma en que no
+  parece escribirse así no cuentan.
+- Si quitar un solo medio cambia la cifra más de un 30 %, va también la cifra sin él.
 
 **Medios.** A la izquierda, el total del día
 junto al de una semana antes y la parrilla de 30 días (14 en móvil), con los
