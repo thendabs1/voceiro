@@ -13,6 +13,7 @@ import math
 
 from . import palabras_ajustes as aj
 from . import palabras_lugares as lugares
+from . import palabras_nombres as tn
 from .palabras import _RE_PALABRA, buscable, plegar, recuento_valido, trocear, util
 
 
@@ -54,7 +55,6 @@ class Indice:
         self.voc, self.fichas = voc, medios
         self.fechas = calendario([*dias, *(antiguos or {})])
         self.periodo = [min(dias), max(dias)]
-        self.sin_titulares = [d for d in self.fechas if self.periodo[0] < d < self.periodo[1] and d not in dias]
         sitio = {d: i for i, d in enumerate(self.fechas)}
         self.titulares = Counter(x.d for xs in dias.values() for x in xs)
         self.medios = sorted(self.titulares)
@@ -100,6 +100,8 @@ class Indice:
                     self.con[p].append(k)
         self.n = {k: sum(len(self.filas[f][1]) for f in v) for k, v in self.post.items()}
         self._leer_antiguos(antiguos or {}, sitio)
+        self.sin_titulares = [self.fechas[i] for i in sorted(self.antiguos)
+                              if self.periodo[0] < self.fechas[i] < self.periodo[1]]
         # Va en cada trozo: dos ficheros pueden ser de noches distintas.
         self.totales = {'hasta': self.fechas[-1], 'periodo': self.periodo, 'titulares_dia': self.total_dia,
                         'medios': self.medios, 'titulares_medio': [self.titulares[d] for d in self.medios]}
@@ -144,34 +146,50 @@ class Indice:
                 print(f'[palabras!] {f}: recuento guardado que no se puede leer; queda sin dato', flush=True)
                 continue
             self.total_dia[i], self.medios_dia[i] = sum(r['titulares']), len(r['medios'])
-            filas = [self._de_recuento(r, k) for k in con_ficha]
+            cambios = self._cambios(r)
+            filas = [self._de_recuento(r, k, *cambios) for k in con_ficha]
             self.antiguos[i] = (array('i', (-1 if x is None else sum(x[1::2]) for x in filas)),
                                 array('i', (-1 if x is None else len(x) // 2 for x in filas)))
 
-    def _de_recuento(self, r, k):
+    def _cambios(self, r):
+        """(ids, claves) que ese día pudieron contarse de otra manera que hoy:
+        los nombres a los que toca un cambio en la tabla, en su ficha o en otra
+        que les quite o les deje palabras, y las claves con alguna forma que
+        era un nombre y ya no lo es, o al revés."""
+        voc = self.voc
+        antes, hoy = ({(i, forma) for i, formas in tabla.items() for forma in formas}
+                      for tabla in (r['tabla'], {i: f['escrita'] for i, f in voc.fichas.items()}))
+        # Una forma pudo salir si salieron todas sus palabras.
+        formas = {x: ps for x in antes | hoy for ps in [trocear(x[1])[0]] if all(p in r['palabras'] for p in ps)}
+        tocadas = [x for x in formas if x in antes ^ hoy]
+        for x in tocadas:       # crece: un cambio puede llegar a través de otra forma
+            tocadas += [y for y in formas if y not in tocadas and tn.se_pisan(formas[x], formas[y])]
+        return ({i for i, _ in tocadas},
+                {' '.join(map(voc.clave, f.split(' '))) for f in {*r['reservadas']} ^ voc.forma_de.keys()})
+
+    def _de_recuento(self, r, k, ids, claves):
         """La fila [medio, titulares…] de una clave en un recuento guardado, o
-        None si entonces no se contaba igual que hoy: ya no hay titulares para
-        saber cuántos llevaban las dos cosas."""
+        None si entonces no se contaba igual que hoy (`_cambios`, o los
+        plurales): ya no hay titulares para saber cuántos llevaban las dos
+        cosas."""
         voc = self.voc
         def hay(p):         # sus formas ese día, con los plurales de hoy
             return sorted(c for c in self.formas_de.get(p, (p,)) if c in r['palabras'])
         def igual(p, formas):
             return formas == r['formas'].get(p, [p] if p in r['palabras'] else [])
         if k in voc.nombre_de:
-            f = voc.fichas[voc.nombre_de[k]]
-            fila, antes = r['nombres'].get(f['id']), {*r['tabla'].get(f['id'], ())}
-            # Una forma pudo salir si salieron todas sus palabras.
-            if any(all(p in r['palabras'] for p in trocear(forma)[0]) for forma in antes ^ {*f['escrita']}):
-                return None
-            return () if fila is None else fila
+            return None if voc.nombre_de[k] in ids else r['nombres'].get(voc.nombre_de[k], ())
         if ' ' in k:
             ps = [(p, hay(p)) for p in k.split(' ')]
             if not all(formas for _, formas in ps):
                 return ()
-            return r['expresiones'].get(k) if all(igual(p, formas) for p, formas in ps) else None
+            return r['expresiones'].get(k) if k not in claves and all(igual(p, formas) for p, formas in ps) else None
         formas = hay(k)
-        if len(formas) < 2:
-            return r['palabras'][formas[0]] if formas else ()
+        if formas and k in claves:
+            return None
+        libres = [c for c in formas if c not in voc.nombre_de]
+        if len(libres) < 2:
+            return r['palabras'][libres[0]] if libres else ()
         return r['juntas'].get(k) if igual(k, formas) else None
 
     # ─── Fichas ───
@@ -204,7 +222,7 @@ class Indice:
 
     def ficha(self, k):
         """(ficha publicada, {dominio: [titulares, compartidos, sin fórmulas,
-        textos]}) de una clave."""
+        textos distintos sin ellas]}) de una clave."""
         n = len(self.fechas)
         serie = [None if t is None else 0 for t in self.total_dia]
         por_dia, doms = defaultdict(set), {}
@@ -214,12 +232,14 @@ class Indice:
             serie[i] += len(ys)
             for y in ys:
                 por_dia[i].add(y.d)
-                d = doms.setdefault(y.d, [0, 0, 0, 0])
+                d = doms.setdefault(y.d, [0, 0, 0, set()])
                 d[0] += 1
                 d[1] += compartido
                 if not formula:
                     d[2] += 1
-                    d[3] += 1
+                    d[3].add(y.claves)
+        for d in doms.values():
+            d[3] = len(d[3])
         total = sum(d[0] for d in doms.values())
         medios = [None if t is None else len(por_dia[i]) if i in por_dia else 0
                   for i, t in enumerate(self.total_dia)]
@@ -318,16 +338,22 @@ class Indice:
                 x.update(solo_nombres=nombres, _suyos=frozenset(suyos), _demas=frozenset(demas),
                          _total=suma(suyos), _total_demas=suma(demas))
 
-    def _propias(self, k, ficha, doms):
+    def _valen(self, k, doms):
+        """Los medios en que esta clave puede ir en lo propio, sin comparar aún:
+        dice algo, no es el nombre del medio y sale en bastantes textos."""
+        partes = set(k.split(' ')) - aj.VACIAS
+        return {d for d, x in doms.items() if x[3] >= aj.MEDIO_TEXTOS
+                and not partes <= self.nombre_medio[d]} if self.dice(k) else set()
+
+    def _propias(self, k, ficha, doms, valen):
         """(medio o comunidad, fila) donde esta clave sale más que en los
         demás. Sin fórmulas en ninguna de las dos partes."""
         if not self.dice(k):
             return [], []
         medios, comunidades = [], []
-        partes = set(k.split(' ')) - aj.VACIAS
         for d, x in doms.items():
             f = self.frente.get(d)
-            if not f or x[2] < aj.MEDIO_CASOS or x[3] < aj.MEDIO_TEXTOS or partes <= self.nombre_medio[d]:
+            if not f or d not in valen or x[2] < aj.MEDIO_CASOS:
                 continue
             c = (self.fichas.get(d) or {}).get('g', '')
             if c.startswith(REGIONAL) and lugares.es_lugar(k, self.lugares.get(c[len(REGIONAL):], ())):
@@ -383,9 +409,10 @@ class Indice:
                 ficha['x'] = [[c, self.escrita(c), self.n[c]] for c in con]
             p[k] = ficha
             lista.append((ficha['n'], k, ficha['t'], ficha.get('np', 0)))
+            valen = self._valen(k, doms)
             for d, x in doms.items():
-                por_medio[d].append((x[0], k, ficha['t'], x[1], ficha.get('np', 0)))
-            m, c = self._propias(k, ficha, doms)
+                por_medio[d].append((x[0], k, ficha['t'], x[1], ficha.get('np', 0), int(d in valen)))
+            m, c = self._propias(k, ficha, doms, valen)
             propias_m += m
             propias_c += c
         # Otras formas de escribir una clave, en el trozo de ESA forma.
@@ -408,7 +435,8 @@ class Indice:
         for d in {d for d, _ in casos}:
             n = casos[d, False] + casos[d, True]
             if n >= aj.MEDIO_PALABRAS:
-                por_medio[d].append((n, k, self.escrita(k), casos[d, True], int(self.propio(k))))
+                # Son menos titulares de los que hacen falta para lo propio.
+                por_medio[d].append((n, k, self.escrita(k), casos[d, True], int(self.propio(k)), 0))
 
     def trozo_titulares(self, i, trozos=aj.TROZOS_TITULARES):
         """Los titulares más recientes de cada palabra; los que comparten dos
@@ -419,14 +447,19 @@ class Indice:
         for k in self.claves_de(i, trozos)[0]:
             if self.n[k] < aj.MIN_TITULARES:
                 continue
-            p[k] = []
-            for f in self.post[k][:-aj.TITULARES - 1:-1]:
+            p[k], textos = [], set()
+            for f in reversed(self.post[k]):
+                dia, ys, _, _, llevan = self.filas[f]
+                if (dia, ys[0].claves) in textos:       # el mismo, con otra mayúscula
+                    continue
+                textos.add((dia, ys[0].claves))
                 if f not in donde:
-                    dia, ys, _, _, llevan = self.filas[f]
                     y = max(ys, key=lambda y: (y.h, y.u))
                     donde[f] = len(filas)
                     filas.append([sitio[y.d], y.t, y.u, self.fechas[dia], y.h, llevan - 1])
                 p[k].append(donde[f])
+                if len(p[k]) == aj.TITULARES:
+                    break
         return {'hasta': self.fechas[-1], 'periodo': self.periodo, 'medios': self.medios, 't': filas, 'p': p}
 
 
@@ -538,6 +571,6 @@ def medio(ind, d, extra, filas, propias):
         'frente': f and {'grupo': f['grupo'], 'l': f['l'], 'medios': len(f['medios']), 'titulares': f['titulares']},
         'propias': [_propia(y) for y in sin_repetir(propias, aj.PROPIAS)],
         'minimo': aj.MEDIO_PALABRAS,
-        'palabras': [[k, t, n, c, np] for n, k, t, c, np in sorted(filas, key=lambda x: (-x[0], x[1]))
+        'palabras': [[k, t, n, c, np, vale] for n, k, t, c, np, vale in sorted(filas, key=lambda x: (-x[0], x[1]))
                      if n >= aj.MEDIO_PALABRAS],
     }

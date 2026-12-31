@@ -7,6 +7,8 @@ claves seguidas separadas por un espacio («precio de la luz»)."""
 
 from collections import Counter, defaultdict
 from functools import lru_cache
+import hashlib
+import json
 from sys import intern
 import math
 import re
@@ -325,7 +327,8 @@ def recuento(lista, voc, fecha):
     Es lo que queda cuando ya no hay titulares: las palabras, tal cual; y lo
     que entonces no se podrá deducir, ya contado: los plurales juntos, las
     expresiones y los nombres. De estos dos, lo que se buscó y no salió va
-    vacío; lo que no está, no se buscaba."""
+    vacío; lo que no está, no se buscaba. `reservadas` son las formas que
+    contaban como un nombre y no como palabra o expresión."""
     medios = sorted({x.d for x in lista})
     sitio = {d: i for i, d in enumerate(medios)}
     titulares = Counter(x.d for x in lista)
@@ -340,25 +343,32 @@ def recuento(lista, voc, fecha):
     for x in lista:
         i = sitio[x.d]
         for mapa, claves in ((palabras, set(x.claves)), (nombres, {n[0] for n in x.n}),
-                             (juntas, {voc.clave(c) for c in x.claves} & varias),
+                             (juntas, {voc.clave(c) for c in x.claves if c not in voc.nombre_de} & varias),
                              (expresiones, {k for k, _, _ in voc.claves_en(x) if k in voc.expresiones})):
             for c in claves:
                 mapa[c][i] += 1
     filas = lambda m: {c: [y for par in sorted(v.items()) for y in par] for c, v in sorted(m.items())}
-    return {'fecha': fecha, 'medios': medios, 'titulares': [titulares[d] for d in medios],
-            'palabras': filas(palabras), 'juntas': filas(juntas),
-            'formas': {k: sorted(v) for k, v in sorted(formas.items()) if v != {k}},
-            'expresiones': filas(expresiones), 'nombres': filas(nombres),
-            'tabla': {i: f['escrita'] for i, f in voc.fichas.items()}}
+    r = {'fecha': fecha, 'medios': medios, 'titulares': [titulares[d] for d in medios],
+         'palabras': filas(palabras), 'juntas': filas(juntas),
+         'formas': {k: sorted(v) for k, v in sorted(formas.items()) if v != {k}},
+         'expresiones': filas(expresiones), 'nombres': filas(nombres),
+         'tabla': {i: f['escrita'] for i, f in voc.fichas.items()}, 'reservadas': sorted(voc.forma_de)}
+    return {**r, 'huella': _huella(r)}
+
+
+CAMPOS_RECUENTO = {'fecha', 'medios', 'titulares', 'palabras', 'juntas', 'formas', 'expresiones', 'nombres', 'tabla',
+                   'reservadas'}
+
+
+def _huella(r):
+    return hashlib.sha256(json.dumps({k: r[k] for k in CAMPOS_RECUENTO}, sort_keys=True).encode()).hexdigest()
 
 
 def recuento_valido(r, fecha):
-    """¿Es el recuento entero de ese día? Uno a medias o de otro formato es
-    un día sin dato, no un motivo para quedarse sin los demás."""
-    mapas = ('palabras', 'juntas', 'formas', 'expresiones', 'nombres', 'tabla')
-    return (isinstance(r, dict) and r.get('fecha') == fecha and all(isinstance(r.get(m), dict) for m in mapas)
-            and all(isinstance(r.get(m), list) for m in ('medios', 'titulares'))
-            and len(r['medios']) == len(r['titulares']) > 0 and bool(r['palabras']))
+    """¿Es el recuento de ese día, tal como se guardó? Uno a medias, tocado o
+    de otro formato es un día sin dato, no un motivo para quedarse sin los demás."""
+    return (isinstance(r, dict) and r.get('fecha') == fecha and CAMPOS_RECUENTO <= r.keys()
+            and r.get('huella') == _huella(r))
 
 
 # ─── Temas del día ───

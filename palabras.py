@@ -13,6 +13,7 @@ Uso: python palabras.py
 """
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime, timedelta
 from functools import partial
 import gc
@@ -84,18 +85,18 @@ def dias_de_temas(dias, guardados, hoy):
     return faltan[::-1][:TEMAS_NOCHE]
 
 
-def dias_de_recuento(dias, guardados, hoy):
+def dias_de_recuento(dias, guardados, salen=()):
     """Días cuyo recuento hay que guardar: los que aún cambian o faltan, y los
     que van a dejar la ventana. Los de en medio no los lee nadie."""
-    orden = sorted(dias)
-    return [d for i, d in enumerate(orden) if i < len(orden) - config.DIAS_VENTANA + RECUENTOS_SALEN
-            or d not in guardados or not est.cerrado(d, guardados[d])]
+    return [d for d in sorted(dias) if d in salen or d not in guardados or not est.cerrado(d, guardados[d])]
 
 
-def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=None, recuentos=None, procesos=None):
+def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=None, recuentos=None, salen=(),
+              procesos=None):
     """Escribe en `carpeta` todos los ficheros. leidos: {día: [Titular]};
     antiguos: {día: función que lee su recuento}; guardados y recuentos:
-    {día: cuándo se guardaron sus temas y su recuento}."""
+    {día: cuándo se guardaron sus temas y su recuento}; salen: los días a
+    punto de dejar la ventana."""
     t0 = time.monotonic()
     def paso(que):
         print(f'[palabras] {que}: {time.monotonic() - t0:.0f} s', flush=True)
@@ -108,18 +109,19 @@ def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=No
              previos={d: palabras.preparar(sin_deporte(x), voc) for d, x in leidos.items()} if calcular else {})
     ind = G['ind'] = pb.Indice(leidos, medios, voc, antiguos)
     paso('índice')
-    # `fork`: los procesos comparten esta memoria (1-2 GB) sin copiarla.
+    # `fork`: los procesos comparten esta memoria (1-2 GB) sin copiarla. Si el
+    # sistema mata uno, esto falla; `multiprocessing.Pool` esperaría sin fin.
     gc.collect()
     gc.freeze()
-    with get_context('fork').Pool(procesos or min(4, os.cpu_count() or 1)) as pool:
-        temas = dict(zip(calcular, pool.map(_temas, calcular, chunksize=1)))
+    with ProcessPoolExecutor(procesos or min(4, os.cpu_count() or 1), get_context('fork')) as pool:
+        temas = dict(zip(calcular, pool.map(_temas, calcular)))
         paso(f'temas de {len(calcular)} días')
-        contar = dias_de_recuento(leidos, recuentos or {}, hoy)
-        pool.map(_recuento, contar, chunksize=1)
+        contar = dias_de_recuento(leidos, recuentos or {}, salen)
+        list(pool.map(_recuento, contar))
         paso(f'recuentos de {len(contar)} días')
-        lista, filas, propias_m, propias_c = pb.juntar(pool.imap(_trozo, range(aj.TROZOS), chunksize=4))
+        lista, filas, propias_m, propias_c = pb.juntar(pool.map(_trozo, range(aj.TROZOS), chunksize=4))
         paso('trozos del índice')
-        pool.map(_trozo_titulares, range(aj.TROZOS_TITULARES), chunksize=4)
+        list(pool.map(_trozo_titulares, range(aj.TROZOS_TITULARES), chunksize=4))
         paso('titulares por palabra')
     extra = pb.por_medio(ind, leidos)
     for d in ind.medios:
@@ -147,17 +149,21 @@ def leer_guardados(client):
 
 
 def bajar_ventana(client, hoy, nombres):
-    """({día: [Titular]}, medios) de los días que siguen en R2, sin hoy. Cada
-    fichero se suelta al leerlo: juntos ocuparían varios GB."""
+    """({día: [Titular]}, medios, días que saldrán en las próximas noches) de
+    los que siguen en R2, sin hoy. Cada fichero se suelta al leerlo: juntos
+    ocuparían varios GB."""
     inventario = json.loads(r2._bajar_inventario(client) or b'{}')
     claves = {d['fecha']: d['all']['file'] for d in inventario.get('dias', [])
               if d.get('fecha', '') < hoy.isoformat() and (d.get('all') or {}).get('file')}
+    # Por su puesto en el inventario, que también cuenta hoy y los días vacíos.
+    fechas = sorted(d['fecha'] for d in inventario.get('dias', []) if d.get('fecha'))
+    salen = fechas[:max(0, len(fechas) - config.DIAS_VENTANA + RECUENTOS_SALEN)]
     leidos, medios = {}, {}
     for dia in sorted(claves)[-config.DIAS_VENTANA:]:
         payload = json.loads(client.get_object(Bucket=r2.R2_BUCKET, Key=claves[dia])['Body'].read())
         medios.update(payload['medios'])
         leidos[dia] = palabras.leer_titulares(payload, nombres=nombres)
-    return {d: x for d, x in leidos.items() if x}, medios
+    return {d: x for d, x in leidos.items() if x}, medios, salen
 
 
 def leer_recuento(client, clave):
@@ -177,7 +183,7 @@ def main():
         raise SystemExit('[palabras!] faltan credenciales de R2')
     hoy = datetime.now(config.TZ_MADRID).date()
     nombres = palabras.cargar_nombres()
-    leidos, medios = bajar_ventana(client, hoy, nombres)
+    leidos, medios, salen = bajar_ventana(client, hoy, nombres)
     if not leidos:
         raise SystemExit('[palabras!] no hay días en R2')
     print(f'[palabras] {len(leidos)} días, {sum(map(len, leidos.values()))} titulares: '
@@ -185,10 +191,12 @@ def main():
     recuentos, guardados = leer_guardados(client)
     desde = (hoy - timedelta(days=DIAS_SERIE)).isoformat()
     # También los huecos de dentro de la ventana: un día sin `all` pudo contarse.
+    # Pero no si se contó cuando aún cambiaba: sus titulares pueden estar ya en otro.
     antiguos = {d: partial(leer_recuento, client, f'palabras-recuento-{d}.json')
-                for d in recuentos if desde <= d < hoy.isoformat() and d not in leidos}
+                for d, cuando in recuentos.items()
+                if desde <= d < hoy.isoformat() and d not in leidos and est.cerrado(d, cuando)}
     with tempfile.TemporaryDirectory() as carpeta:
-        rutas = construir(carpeta, leidos, medios, nombres, hoy, antiguos, guardados, recuentos)
+        rutas = construir(carpeta, leidos, medios, nombres, hoy, antiguos, guardados, recuentos, salen)
         indice = [p for p in rutas if os.path.basename(p) == 'palabras.json']
         _, _, errores = r2.subir_a_r2([p for p in rutas if p not in indice])
         if not errores:

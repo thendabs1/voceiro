@@ -11,6 +11,12 @@ TABLA = Path(__file__).with_name('nombres.json')
 SHARED = Path(__file__).resolve().parent.parent / 'shared'
 
 
+def se_pisan(a, b):
+    """¿Pueden dos formas compartir palabras de un titular? Si una acaba como
+    empieza la otra, o está dentro de ella."""
+    return any(all(x == y for x, y in zip(a[max(i, 0):], b[max(-i, 0):])) for i in range(1 - len(b), len(a)))
+
+
 class Nombres:
     """Busca los nombres de la tabla en un titular ya troceado.
 

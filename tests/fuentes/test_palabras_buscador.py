@@ -1,7 +1,9 @@
+from concurrent.futures.process import BrokenProcessPool
 import contextlib
 from datetime import date, datetime, timedelta, timezone
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -113,6 +115,14 @@ class Buscador(unittest.TestCase):
             # El texto lo llevan los dos medios, aunque solo uno lo escriba así.
             self.assertEqual(x['d'], [f['medios'].index('a.test'), 3, 0, f['medios'].index('b.test'), 1, 1])
 
+    def test_un_texto_con_dos_mayusculas_es_una_fila_en_los_titulares(self):
+        xs = [tit('Ella ia dormir', h='09:00'), tit('Ella IA dormir', 'b.test', h='12:00')]
+        xs += [tit(f'A dormir {i}', h='08:00') for i in range(aj.TITULARES)]
+        f = indice({'2026-12-29': xs}).trozo_titulares(B.numero('dormir', aj.TROZOS_TITULARES))
+        textos = [f['t'][i][1] for i in f['p']['dormir']]
+        self.assertEqual((textos[0], len(textos), len({P.plegar(t) for t in textos})),
+                         ('Ella IA dormir', aj.TITULARES, aj.TITULARES))
+
     def test_toda_forma_de_la_tabla_que_sale_se_encuentra(self):
         nombres = P.cargar_nombres([
             {'id': 'ia', 'nombre': 'Inteligencia artificial', 'tipo': 'concepto', 'formas': ['IA', 'inteligencia artificial']},
@@ -179,6 +189,53 @@ class Historia(unittest.TestCase):
             # Si ninguna de sus palabras salió ese día, es un cero seguro.
             self.assertEqual(serie(self.con(guardar(['Llueve poco'], nombres=tabla), hoy), self.IA), [0, 3])
 
+    def test_cambiar_otra_ficha_que_pisa_a_un_nombre_es_sin_dato(self):
+        provincia = {'id': 'provincia:12', 'nombre': 'Castellón', 'tipo': 'lugar', 'formas': ['Castellón', 'Castelló']}
+        club = {'id': 'cd', 'nombre': 'CD Castellón', 'tipo': 'club', 'formas': ['CD Castellón', 'el Castellón']}
+        lugo = {'id': 'lugo', 'nombre': 'Lugo', 'tipo': 'lugar', 'formas': ['Lugo']}
+        hoy = P.cargar_nombres([provincia, club, lugo])
+        dias = {'2026-12-27': [P.Titular('a.test', f'Llueve en Castellón y en Lugo {i}', nombres=hoy) for i in range(3)]}
+        def series(titular, tabla):
+            r = guardar([titular], nombres=P.cargar_nombres(tabla))
+            ind = B.Indice(dias, MEDIOS, P.Vocabulario(dias.values(), hoy), {'2026-12-26': lambda: r})
+            return [serie(ind, k)[0] for k in ('castellon', 'lugo')]
+        self.assertEqual(series('El Castellón gana en Lugo', [provincia, lugo]), [None, 1])
+        self.assertEqual(series('Nieva en Castellón', [provincia, lugo]), [1, 0])      # sin «el» no pudo ser el club
+        self.assertEqual(series('El Castellón gana en Lugo', [provincia, club, lugo]), [0, 1])
+        # Un `salvo` de otra ficha también se lleva sus palabras.
+        con_salvo = {**lugo, 'salvo': ['Castellón de Lugo']}
+        self.assertEqual(series('Castellón de Lugo', [provincia, club, con_salvo]), [None, None])
+
+    def test_un_cambio_que_llega_por_un_nombre_de_en_medio(self):
+        def ficha(i, *formas):
+            return {'id': i, 'nombre': formas[0], 'tipo': 'lugar', 'formas': [*formas]}
+        antes = [ficha('bc', 'Beta Gamma'), ficha('cd', 'Gamma Delta')]
+        hoy = P.cargar_nombres([*antes, ficha('ab', 'Alfa Beta')])
+        dias = {'2026-12-27': [P.Titular('a.test', f'Van Gamma Delta {i}', nombres=hoy) for i in range(3)]}
+        r = guardar(['Van Alfa Beta Gamma Delta'], nombres=P.cargar_nombres(antes))
+        ind = B.Indice(dias, MEDIOS, P.Vocabulario(dias.values(), hoy), {'2026-12-26': lambda: r})
+        self.assertEqual(serie(ind, 'gamma delta'), [None, 3])     # hoy, «Alfa Beta» le deja sitio
+
+    def test_una_sigla_que_vuelve_a_ser_palabra_es_sin_dato(self):
+        hoy = [f'Ella ia {x}' for x in ('dormir', 'cantar', 'sortir')]
+        self.assertEqual(serie(self.con(guardar(['La IA manda', 'Ella ia dormir']), hoy), 'ia'), [None, 3])
+        self.assertEqual(serie(self.con(guardar(['Ella ia dormir']), hoy), 'ia'), [1, 3])
+        self.assertEqual(serie(self.con(guardar(['Llueve'], ['La IA manda']), hoy), 'ia'), [0, 3])
+
+    def test_una_forma_de_la_tabla_no_cuenta_en_su_singular(self):
+        nombres = P.cargar_nombres([{'id': 'm', 'nombre': 'Mossos', 'tipo': 'institucion', 'formas': ['Mossos']}])
+        base = [f'Un mosso i els mossos Manresa {i}' for i in range(6)] + ['Avui els Mossos Manresa']
+        base += [f'Llueve {i}' for i in range(20)]
+        dias = {'2026-12-27': [P.Titular('a.test', t, nombres=nombres) for t in base]}
+        voc = P.Vocabulario(dias.values(), nombres)
+        self.assertEqual(voc.clave('mossos'), 'mosso')
+        r = guardar(['Un mosso', 'Els mossos Manresa'], base, nombres=nombres)
+        ind = B.Indice(dias, MEDIOS, voc, {'2026-12-26': lambda: r})
+        self.assertEqual(serie(ind, 'mosso'), [1, 6])
+        # En una expresión sí es una palabra más.
+        self.assertIn('mosso manresa', voc.expresiones)
+        self.assertEqual(serie(ind, 'mosso manresa'), [1, 7])
+
     def test_una_expresion_que_entonces_no_lo_era_es_sin_dato(self):
         junta = [f'El precio justo {x}' for x in 'sube baja cambia llega sale vuelve'.split()]
         otros = [f'Otra cosa {x} de {y}' for x in 'sube baja cambia llega sale'.split() for y in ('Lugo', 'Vigo', 'Soria', 'Cuenca')]
@@ -192,7 +249,11 @@ class Historia(unittest.TestCase):
     def test_un_recuento_estropeado_es_un_dia_sin_dato(self):
         hoy = [f'Vivienda en {x}' for x in ('Lugo', 'Vigo', 'Soria')]
         bueno = guardar(['La vivienda'])
-        for malo in (None, [], {'fecha': '2026-12-26'}, {**bueno, 'fecha': '2026-12-25'}, {**bueno, 'titulares': []}):
+        self.assertEqual(serie(self.con({'generado': 'x', **bueno}, hoy), 'vivienda'), [1, 3])
+        for malo in (None, [], {'fecha': '2026-12-26'}, {**bueno, 'fecha': '2026-12-25'}, {**bueno, 'titulares': []},
+                     {**bueno, 'titulares': [None]}, {**bueno, 'nombres': {}}, {**bueno, 'palabras': {'la': [0, 1]}},
+                     {**bueno, 'palabras': {**bueno['palabras'], 'vivienda': [0, 7]}},
+                     {k: v for k, v in bueno.items() if k != 'tabla'}):
             with contextlib.redirect_stdout(io.StringIO()):
                 ind = self.con(malo, hoy)
             self.assertEqual((serie(ind, 'vivienda'), ind.total_dia), ([None, 3], [None, 3]))
@@ -232,7 +293,22 @@ class Propias(unittest.TestCase):
         extra = B.por_medio(self.ind, {'x': [tit('Uno', 'a0.test', '09:30', 'vida')]})
         f = B.medio(self.ind, 'a0.test', extra['a0.test'], filas['a0.test'], propias['a0.test'])
         self.assertEqual((f['titulares'], f['horas'][9], f['secciones']), (430, 1, {'vida': 1}))
-        self.assertIn(['sidra', 'Sidra', 30, 0, 0], [[*x[:4], 0] for x in f['palabras']])
+        filas = {x[0]: x for x in f['palabras']}
+        self.assertEqual(filas['sidra'], ['sidra', 'Sidra', 30, 0, filas['sidra'][4], 1])
+
+    def test_que_palabras_de_un_medio_pueden_ir_en_lo_propio(self):
+        """El último valor de `palabras`: lo que mira `propias` antes de comparar."""
+        medios = {'eco.test': {'n': 'Eco Digital', 'g': 'Nacional', 'l': 'es'}, 'b.test': MEDIOS['a.test']}
+        dias = {f'2026-12-{d}': [tit('Percebe del día', 'eco.test')] for d in range(20, 30)}
+        dias['2026-12-29'] += [tit(f'Sidra {i} para el digital en Lugo de EE UU', 'eco.test') for i in range(4)]
+        dias['2026-12-29'] += [tit(f'Nieva {i}', 'eco.test') for i in range(3)] + [tit(f'Nieva {i}', 'b.test') for i in range(4)]
+        ind = indice(dias, medios)
+        filas = B.juntar(ind.trozo(i)[1] for i in range(aj.TROZOS))[1]
+        f = B.medio(ind, 'eco.test', {}, filas['eco.test'], ())
+        vale = {x[0]: x[5] for x in f['palabras']}
+        self.assertEqual({k: vale[k] for k in ('sidra', 'lugo', 'estados unidos')}, dict.fromkeys(('sidra', 'lugo', 'estados unidos'), 1))
+        # El nombre del medio, un trozo de otro nombre, un solo texto cada día y tres textos.
+        self.assertEqual({k: vale[k] for k in ('digital', 'uu', 'percebe', 'nieva')}, dict.fromkeys(('digital', 'uu', 'percebe', 'nieva'), 0))
 
 
 class Lugares(unittest.TestCase):
@@ -270,9 +346,9 @@ class Guion(unittest.TestCase):
         guardados = {d: hoy for d in dias}
         del guardados[dias[10]]
         guardados[dias[12]] = date.fromisoformat(dias[12]) + timedelta(days=1)      # guardado sin cerrar
-        self.assertEqual(guion.dias_de_recuento(dias, guardados, hoy),
+        self.assertEqual(guion.dias_de_recuento(dias, guardados, dias[:3]),
                          [*dias[:3], dias[10], dias[12], *dias[-3:]])
-        self.assertEqual(guion.dias_de_recuento(dias[-20:], {d: hoy for d in dias}, hoy), dias[-3:])
+        self.assertEqual(guion.dias_de_recuento(dias, {d: hoy for d in dias}), dias[-3:])
 
     def test_construye_todos_los_ficheros(self):
         dias = {f'2026-12-{i}': [tit(f'La vivienda {i} sube en {c}', d) for d in MEDIOS for c in ('Lugo', 'Vigo')]
@@ -292,9 +368,20 @@ class Guion(unittest.TestCase):
         self.assertEqual((dia['provisional'], dia['titulares'], len(dia['dias'])), (True, 4, 10))   # sin c.test
         self.assertEqual(dia['grupos'], {'Nacional': [2, 1], 'Regional · Galicia': [2, 1]})
 
+    def test_si_muere_un_proceso_falla_en_vez_de_esperar(self):
+        dias = {'2026-12-29': [tit('Sube la vivienda')]}
+        for tarea in ('_recuento', '_trozo', '_trozo_titulares'):
+            with (self.subTest(tarea), tempfile.TemporaryDirectory() as t, patch.object(guion, tarea, _muere),
+                  contextlib.redirect_stdout(io.StringIO()), self.assertRaises(BrokenProcessPool)):
+                guion.construir(t, dias, MEDIOS, NOMBRES, date(2026, 12, 30), procesos=2)
+
+
+def _muere(_):
+    os._exit(1)
+
 
 class Cubo:
-    """R2 simulado: {clave: bytes}, todo guardado hace días."""
+    """R2 simulado: {clave: bytes}, todo guardado hace cinco días."""
 
     def __init__(self, objetos, falla=''):
         self.objetos, self.falla, self.subidos = dict(objetos), falla, []
@@ -354,19 +441,41 @@ class Publicacion(unittest.TestCase):
         f = json.loads(cubo.objetos[f"palabras-b-{B.numero('vivienda', aj.TROZOS):03}.json"])
         self.assertEqual((f['p']['vivienda']['n'], f['p']['vivienda']['s'][0]), (27, 1))
 
-    def test_un_hueco_de_la_ventana_se_llena_con_su_recuento(self):
-        del self.inventario['dias'][2]
+    def test_un_hueco_de_la_ventana_se_llena_con_su_recuento_si_estaba_cerrado(self):
+        """Todo se guardó hace cinco días: el recuento del día 10 ya no podía
+        cambiar; el del 7 sí, y sus titulares pueden estar hoy en otra fecha."""
+        lejos = f'{self.dia(12)}-1.json'
+        self.objetos[lejos] = self.objetos[self.inventario['dias'][3]['all']['file']]
+        self.inventario['dias'].append({'fecha': self.dia(12), 'all': {'file': lejos}})
         self.objetos['inventario.json'] = json.dumps(self.inventario).encode()
-        r = guardar(['La vivienda', 'La casa'], fecha=self.dia(2))
-        self.objetos[f'palabras-recuento-{self.dia(2)}.json'] = json.dumps(r).encode()
-        self.objetos[f'palabras-recuento-{self.dia(19)}.json'] = b'{"fecha":'       # cortado a medias
+        for i in (10, 7):
+            self.objetos[f'palabras-recuento-{self.dia(i)}.json'] = json.dumps(
+                guardar(['La vivienda', 'La casa'], fecha=self.dia(i))).encode()
+        self.objetos[f'palabras-recuento-{self.dia(11)}.json'] = b'{"fecha":'       # cortado a medias
         cubo = Cubo(self.objetos)
         self.ejecutar(cubo)
         f = json.loads(cubo.objetos[f"palabras-b-{B.numero('vivienda', aj.TROZOS):03}.json"])
         x = f['p']['vivienda']
-        self.assertEqual((x['s'][:2], x['s'][-3:]), ([1, None], [9, 1, 9]))
-        self.assertEqual((f['titulares_dia'][-3:], x['n'], sum(f['titulares_medio'])), ([9, 2, 9], 18, 18))
-        self.assertEqual(json.loads(cubo.objetos['palabras.json'])['sin_titulares'], [self.dia(2)])
+        self.assertEqual((x['s'][0], x['s'][-12:]), (1, [9, None, 1, *[None] * 6, 9, 9, 9]))
+        self.assertEqual((f['titulares_dia'][-12:], x['n'], sum(f['titulares_medio'])),
+                         ([9, None, 2, *[None] * 6, 9, 9, 9], 36, 36))
+        self.assertEqual(json.loads(cubo.objetos['palabras.json'])['sin_titulares'], [self.dia(10)])
+
+    def test_los_que_salen_van_por_el_inventario_aunque_haya_dias_vacios(self):
+        """30 días con hoy; tres no traen titulares del ámbito. Los tres más
+        antiguos salen en las tres noches siguientes y se renuevan."""
+        self.inventario['dias'] = [{'fecha': self.dia(i), 'all': {'file': f'{self.dia(i)}-x.json'}} for i in range(30)]
+        self.objetos['inventario.json'] = json.dumps(self.inventario).encode()
+        for i in range(30):
+            self.objetos[f'{self.dia(i)}-x.json'] = json.dumps({'fecha': self.dia(i), 'medios': MEDIOS, 'noticias': [
+                {'d': 'a.test', 't': f'La vivienda {n} sube', 'u': f'/{n}'} for n in range(0 if i in (12, 13, 14) else 2)]}).encode()
+        for i in range(1, 30):
+            self.objetos[f'palabras-recuento-{self.dia(i)}.json'] = b'{}'
+        cubo = Cubo(self.objetos)
+        self.ejecutar(cubo)
+        hechos = {k for k in cubo.subidos if k.startswith('palabras-recuento-')}
+        self.assertEqual(hechos & {f'palabras-recuento-{self.dia(i)}.json' for i in range(10, 30)},
+                         {f'palabras-recuento-{self.dia(i)}.json' for i in (27, 28, 29)})
 
     def test_un_trozo_nuevo_con_el_indice_de_ayer(self):
         """Lo que dice el contrato: casar por fecha y dividir siempre dentro."""

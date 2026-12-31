@@ -96,8 +96,9 @@ Junta en uno lo que se escribe de varias maneras. Cada ficha:
 - No distingue tildes. Una palabra con mayúscula en la forma la exige en el
   titular (al empezar frase no se sabe y vale): «IA» no es el «ia» catalán.
 - Donde casan varias, la más larga. Un titular con dos formas cuenta una vez.
-- Un `salvo` se lleva todas sus palabras: mejor corto. Con «el Congreso de EE
-  UU» no cuenta el Congreso, pero tampoco Estados Unidos.
+- Un `salvo` se lleva todas sus palabras, así que acaba donde deja de hacer
+  falta: con «el Congreso de», en «el Congreso de EE UU» no cuenta el Congreso
+  y sí Estados Unidos; con «el Congreso de EE UU» no contaría ninguno.
 - Una forma no puede estar en dos fichas: la carga falla.
 - Lo ambiguo no se junta. «Barcelona» es la ciudad y «el / del / al Barcelona»,
   el club, porque una ciudad no lleva artículo. «Madrid» o «Sánchez» a secas
@@ -105,7 +106,9 @@ Junta en uno lo que se escribe de varias maneras. Cada ficha:
 
 Un cambio en la tabla vale para los días que aún tienen titulares (30). En los
 más antiguos, un nombre nuevo es «sin dato» (`null`), y uno con formas nuevas
-también, salvo si ese día no salió ninguna de las que cambian.
+también, salvo si ese día no pudo salir ninguna de las que cambian. Lo mismo
+los nombres que comparten palabras con una forma o un `salvo` que cambia en
+otra ficha: al añadir el club «el Castellón», la provincia deja de contar ahí.
 
 ### Contrato de los `palabras*.json`
 
@@ -150,7 +153,8 @@ recuentos guardados. La limpieza de R2 no los toca.
 **`palabras.json`**: `dias` (seguidos, los de las series), `titulares` y
 `medios_dia` (por día), `periodo` `[desde, hasta]`, `sin_titulares` (días del
 periodo de los que solo queda el recuento: están en las series, no en `n` ni
-en los totales por medio), `provisional_desde` (o `null`), `trozos` `{indice, titulares}`, `minimos` `{palabra, expresion}`,
+en los totales por medio; un día del que no queda nada no está aquí y es `null`
+en `titulares`), `provisional_desde` (o `null`), `trozos` `{indice, titulares}`, `minimos` `{palabra, expresion}`,
 `medios` `{dominio: {n, g, l, titulares}}` (nombre, grupo, idioma y titulares
 del periodo), `sugerencias` `[[clave, texto]]`, `temas` (días con fichero, del
 último al primero) y `gramaticales` (palabras que no están en el índice).
@@ -214,8 +218,9 @@ Cada trozo trae `hasta`, `periodo`, `titulares_dia` (por día, como las series),
 
 **Dónde hay corte y dónde no.** De una palabra con ficha están todos los
 medios que la llevan, aunque sea una vez: un medio que no está en `d` es un
-cero de verdad si tiene titulares en `palabras.json`; si no los tiene, no hay
-dato. Sí tienen corte, y lo que falta no es un cero:
+cero de verdad si está en `medios` de ese mismo trozo, que solo trae los que
+tienen titulares en su periodo; si no está, no hay dato, aunque lo traiga
+`palabras.json`, que puede ser de otra noche. Sí tienen corte, y lo que falta no es un cero:
 
 | Qué | Corte |
 | --- | --- |
@@ -223,7 +228,7 @@ dato. Sí tienen corte, y lo que falta no es un cero:
 | Expresiones | Desde 5 titulares distintos en el periodo. |
 | `j` | 12, juntas en 3 titulares o más y al menos el triple de lo que tocaría. |
 | `x` | Las 8 mayores. |
-| Titulares por palabra | Los 25 últimos, uno por texto. |
+| Titulares por palabra | Los 25 últimos, uno por texto y día, aunque cambien las mayúsculas. |
 | `palabras` de un medio | Desde `minimo` (2) titulares en él. |
 | Temas de un día | 30, con 6 medios o más. |
 
@@ -241,13 +246,18 @@ medios más lo llevan]`. Son los últimos 25; el total es `n`.
 **Un medio**: `dominio`, `n`, `g`, `l`, `periodo`, `titulares`, `compartidos`
 (los que llevaba también otro medio), `horas` (24 cifras, solo de las que
 declara el medio, o `null`), `secciones` `{nombre: titulares}` con
-`secciones_completas`, `palabras` `[clave, texto, titulares, compartidos, np]`
-desde `minimo` titulares (las que solo usa él dos veces no tienen ficha en el
-índice, solo `r`), `frente` `{grupo, l, medios, titulares}` con quién se
+`secciones_completas`, `palabras` `[clave, texto, titulares, compartidos, np,
+vale]` desde `minimo` titulares (las que solo usa él dos veces no tienen ficha
+en el índice, solo `r`), `frente` `{grupo, l, medios, titulares}` con quién se
 compara (los de su grupo en su idioma; si son pocos, toda la prensa regional en
 ese idioma; `grupo` vacío, todos los de su idioma) o `null` si no hay bastante, y
 `propias` `[{k, t, n, por_mil, demas}]`: las que usa más que ellos, por cada
 mil titulares de unos y otros. Un medio de otro grupo no tiene fichero.
+
+`vale` es 1 si la palabra puede ir en lo propio de ese medio, antes de comparar:
+dice algo por sí sola (ni «EE» ni «euros» ni «vivo»), no es el nombre del medio
+y sale en 4 titulares distintos o más, sin fórmulas. Es la criba de `propias`,
+que además pide 8 titulares y que no sea un sitio de su comunidad.
 
 **Comunidades**: `{comunidad: {medios, titulares, mayor: [medio, titulares],
 estado, l, solo_nombres, propias}}`. `estado`: `ok`, `pocos` (menos de 1.000
@@ -262,7 +272,10 @@ fechas, en ninguna de las dos partes.
 
 **Recuento de un día**: lo que queda para las series cuando el día sale de la
 ventana. Se escribe mientras el día puede cambiar y otra vez en sus tres
-últimas noches dentro. `fecha`, `medios`, `titulares` (por medio) y mapas
+últimas noches dentro. Si el día desaparece antes de cerrarse (sus titulares
+pasaron a otra fecha), el que quedó no se usa. `fecha`, `medios`, `titulares`
+(por medio), `reservadas` (las formas que entonces contaban como un nombre y no
+como palabra o expresión), `huella` (SHA-256 de todo menos `generado`) y mapas
 `{clave: [medio, titulares, medio, titulares…]}`:
 
 | Mapa | Qué lleva |
@@ -273,7 +286,9 @@ ventana. Se escribe mientras el día puede cambiar y otra vez en sus tres
 | `tabla` | `{id: formas}` de los nombres ese día, con `-` delante de los `salvo`. |
 
 Si hoy un plural, una expresión o un nombre no se cuentan como entonces, ese
-día es `null`. Un recuento estropeado, también, y no impide publicar lo demás.
+día es `null`: ante la duda, sin dato. Un recuento cuya `huella` no cuadra es un
+día sin dato, y no impide publicar lo demás. Si cambian sus campos,
+los ya guardados quedan sin dato.
 
 ## Diagnóstico y límites de cobertura
 
