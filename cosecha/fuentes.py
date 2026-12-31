@@ -340,6 +340,11 @@ def _scrape_tarjetas(soup, base_url, dominio):
         # permanentes de elecciones ni programación del grupo.
         return [it for it in _scrape_headings(soup, base_url, dominio)
                 + _scrape_slugs(soup, base_url, dominio) if _dia_de_url(it['enlace'])]
+    elif dominio == 'infobae.com':
+        # Su página de España enlaza también noticias de otras ediciones.
+        return [it for it in _scrape_headings(soup, base_url, dominio)
+                + _scrape_slugs(soup, base_url, dominio)
+                if urlparse(it['enlace']).path.startswith('/espana/')]
     else:
         return None
 
