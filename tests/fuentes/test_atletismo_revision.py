@@ -102,7 +102,7 @@ class Casos(unittest.TestCase):
         antes = deepcopy(n)
         caso, = casos(n)
         self.assertEqual(n, antes)
-        self.assertEqual((caso['apartado'], caso['reglas'], len(caso['parejas'])), ('grupo', ['autoridad'], 3))
+        self.assertEqual((caso['apartado'], len(caso['origenes']), len(caso['parejas'])), ('grupo', 1, 3))
         self.assertEqual([x['fuente'] for x in caso['citas']], ['rfea', 'fga', 'fca'])
         entrada = bloque(registro(n))
         self.assertEqual(entrada['referencias'], {'rfea': 'rfea', 'fga': 'fga', 'fca': 'fca'})
@@ -160,7 +160,9 @@ class Casos(unittest.TestCase):
         juntas = guardar(cita('rfea'), cita('fca'), cita('wa', nombre='Campeonato de España Sub16 ST'), separadas=True)
         caso, = casos(juntas)
         self.assertEqual((caso['apartado'], [x['fuente'] for x in caso['unir']]), ('grupo', ['rfea', 'fca']))
-        self.assertIn('La ficha de WA solo se parece', revision.texto_caso(caso, revision.detectar(juntas), HOY))
+        texto = revision.texto_caso(caso, revision.detectar(juntas), HOY)
+        self.assertEqual(bloque(texto)['referencias'], {'rfea': 'rfea', 'fca': 'fca'})
+        self.assertNotIn('añádela', texto)
 
     def test_una_ficha_de_wa_parecida_a_dos_casos_no_los_junta(self):
         n = guardar(cita('rfea', 'a'), cita('fca', 'b'), cita('rfea', 'c', fin='2027-02-13'),
@@ -195,8 +197,7 @@ class Casos(unittest.TestCase):
                 with patch.object(c, 'revisiones_identidad', return_value=[previa]):
                     self.assertNotIn('añade', registro(n))
 
-    def renumerar(self, n, fuente, viejo, nuevo):
-        luego = '2026-11-03T20:00:00+01:00'
+    def renumerar(self, n, fuente, viejo, nuevo, luego='2026-11-03T20:00:00+01:00'):
         e = cita(fuente, nuevo)
         e['eventos'][0]['renumerada_de'] = viejo
         n = atletismo.importar(n, e, luego)
@@ -225,9 +226,41 @@ class Casos(unittest.TestCase):
         n = guardar(cita('rfea', '69226'), cita('fca', '87404'), cita('fga', 'x'), separadas=True)
         refs = {r['id_externo']: r for r in n['referencias'].values() if r['tipo_externo'] == 'competicion'}
         refs['x']['destino'] = refs['69226']['destino']
-        texto = registro(n)
+        # El registro ya cita FCA 87404 con otra ficha de FGA: tampoco vale ampliar esa entrada dejando esta fuera.
+        self.assertIn('no basta con añadir las que faltan', registro(n))
+        with patch.object(c, 'revisiones_identidad', return_value=[]):
+            texto = registro(n)
         self.assertIn('dos de ellas están separadas en `', texto)
         self.assertNotIn('```', texto)
+
+    def test_una_separacion_que_cita_un_id_intermedio_tambien_aparta(self):
+        # La separación cita FCA 87404, que fue 1 antes y es 3 ahora.
+        n = guardar(cita('rfea', '69226'), cita('fca', '1'), separadas=True)
+        self.assertEqual(len(casos(n)), 1)
+        n = self.renumerar(self.renumerar(n, 'fca', '1', '87404'), 'fca', '87404', '3', '2026-11-04T20:00:00+01:00')
+        self.assertEqual([x['id'] for x in c.vigentes(n)], ['69226', '3'])
+        self.assertEqual(casos(n), [])
+
+    def test_ni_una_propuesta_si_la_separada_es_otra_ficha_de_la_misma_cita(self):
+        n = trio()
+        self.assertEqual(len(casos(n)), 1)
+        n = guardar(*map(ruta, ('rfea', 'fca', 'fga')), cita('rfea', '69226', inicio='2027-01-30', fin='2027-01-30'),
+                    cita('fca', '1', inicio='2027-01-30', fin='2027-01-30'), separadas=True)
+        n = self.renumerar(self.renumerar(n, 'fca', '1', '87404'), 'fca', '87404', '3', '2026-11-04T20:00:00+01:00')
+        refs = {r['id_externo']: r for r in n['referencias'].values() if r['tipo_externo'] == 'competicion'}
+        for una, otra in (('69226', 'rfea'), ('1', 'fca'), ('87404', 'fca'), ('3', 'fca')):
+            refs[una]['destino'] = refs[otra]['destino']
+        self.assertFalse([x for x in casos(n) if x['origenes']])
+
+    def test_si_el_registro_ya_las_cita_en_dos_entradas_no_se_aconseja_reunirlas(self):
+        n = guardar(cita('rfea'), cita('fca'), separadas=True)
+        previas = [{'id': 'una', 'referencias': {'rfea': 'rfea', 'fga': '7'}, 'conservar': 'rfea', 'revision': {}},
+                   {'id': 'otra', 'referencias': {'fca': 'fca', 'fga': '8'}, 'conservar': 'fca', 'revision': {}}]
+        with patch.object(c, 'revisiones_identidad', return_value=previas):
+            texto = registro(n)
+        self.assertIn('hay que mirarlo aparte', texto)
+        self.assertIn('`una`, `otra`', texto)
+        self.assertNotIn('reúne', texto)
 
     def test_una_entrada_que_contradice_una_separacion_no_calla_nada(self):
         n = guardar(cita('rfea', '64834'), cita('fca', '80239'), separadas=True)
@@ -296,13 +329,20 @@ class Lista(unittest.TestCase):
                 self.pasada(gh, n)
                 self.pasada(gh, n)
                 self.assertEqual(len(gh.issues), 1)
-        # Perdido el comentario, la lista ya está al día y no se repite.
-        gh = GitHub()
-        self.pasada(gh, guardar(cita('rfea'), cita('fca', fin='2027-02-15'), separadas=True))
-        gh.falla_antes = 3
-        with self.assertRaises(RuntimeError):
-            self.pasada(gh, n)
-        self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
+
+    def test_un_fallo_a_medias_repite_el_aviso_en_vez_de_perderlo(self):
+        n = trio()
+        for escritura, momento, avisos in ((2, 'falla_antes', 1), (2, 'falla_despues', 2), (3, 'falla_antes', 2)):
+            with self.subTest(escritura=escritura, momento=momento):
+                gh = GitHub()
+                self.pasada(gh, guardar(cita('rfea'), cita('fca', fin='2027-02-15'), separadas=True))
+                setattr(gh, momento, escritura)
+                with self.assertRaises(RuntimeError):
+                    self.pasada(gh, n)
+                gh.falla_antes = gh.falla_despues = None
+                self.assertEqual([m for m, _ in self.pasada(gh, n)[1]], ['POST', 'PATCH'])
+                self.assertEqual(len(gh.comentarios), avisos)
+                self.assertEqual(self.pasada(gh, n), ('sin cambios', []))
 
     def test_la_casilla_quita_el_caso_y_el_texto_dice_donde_escribir_y_que_no_hace(self):
         gh, n = GitHub(), trio()
@@ -310,6 +350,7 @@ class Lista(unittest.TestCase):
         cuerpo = gh.issues[0]['body']
         self.assertIn('escribe tus notas en un comentario', cuerpo)
         self.assertIn('No deja apuntado que sean citas distintas', cuerpo)
+        self.assertIn('Si marcas o desmarcas una y el cambio desaparece', cuerpo)
         self.assertNotIn('No son la misma', cuerpo)
         gh.issues[0]['body'] = cuerpo.replace('- [ ]', '- [x]')
         self.pasada(gh, n)
@@ -393,6 +434,36 @@ class Lista(unittest.TestCase):
         # También en una línea se puede ocultar, y no se avisa dos veces.
         self.assertEqual(revision.componer(datos, cuerpo, {}, HOY)[2], [])
         self.assertEqual(revision.componer(datos, cuerpo.replace('- [ ]', '- [x]'), {}, HOY)[1], [])
+
+    def test_un_titulo_enorme_no_desborda_la_lista_ni_el_aviso(self):
+        nombre = 'Cross ' + 'muy largo & ' * 7000
+        gh = GitHub()
+        self.pasada(gh, trio())
+        self.pasada(gh, guardar(*map(ruta, ('rfea', 'fca', 'fga')), cita('rfea', 'x', nombre=nombre),
+                                cita('fca', 'y', nombre=nombre), separadas=True))
+        self.assertIn('Sin sitio para el detalle (1)', gh.issues[0]['body'])
+        self.assertLess(len(gh.issues[0]['body']), 10000)
+        self.assertLess(len(gh.comentarios[0]), 2000)
+
+    def test_si_la_lista_no_cabe_no_se_escribe_ni_se_avisa(self):
+        gh = GitHub()
+        self.pasada(gh, guardar(cita('rfea'), cita('fca', fin='2027-02-15'), separadas=True))
+        marcas = ','.join(f'{i:024x}:{i:024x}' for i in range(1400))
+        gh.issues[0]['body'] += f'\n<!-- voceiro:atletismo-vistas:{marcas} -->'
+        antes = len(gh.escrituras)
+        with self.assertRaisesRegex(ValueError, 'no cabe en un issue'):
+            self.pasada(gh, trio())
+        self.assertEqual(len(gh.escrituras), antes)
+
+    def test_si_solo_queda_una_pareja_de_la_propuesta_dice_cual_y_de_donde_sale(self):
+        datos = revision.detectar(trio())
+        con_rfea = [p for p in datos['parejas'] if 'rfea' in {x['fuente'] for x in p['citas']}]
+        texto = revision.componer(datos, ocultar('', *con_rfea), {}, HOY)[0]
+        entrada = bloque(texto)
+        self.assertEqual(entrada['referencias'], {'fga': 'fga', 'fca': 'fca'})
+        self.assertIn('Si FGA fga, FCA fca son la misma, pega esto', texto)
+        self.assertIn('RFEA rfea es el único Campeonato de España propio de RFEA en esas fechas; FCA fca y FGA fga, los únicos',
+                      entrada['revision']['criterio'])
 
     def test_ocultar_una_pareja_no_esconde_la_ficha_que_llega_despues(self):
         n = trio()

@@ -94,22 +94,30 @@ def _pareja(a, b, motivo):
             'motivo': motivo, 'comparacion': coincidencias.comparar(*citas)}
 
 
+def _separadas(n, unas, otras):
+    """Alguna separación las aparta, también si cita un ID por el que una ficha renumerada ya pasó."""
+    return any(contradicha({'referencias': {a['fuente']: a['id'], b['fuente']: b['id']}}, n)
+               for a in unas for b in otras if a['fuente'] != b['fuente'])
+
+
 def detectar(n):
     """Las parejas de fichas por revisar y lo que hace falta para agruparlas. Es la parte lenta."""
     if not n:
         return {'nucleo': None, 'parejas': [], 'fichas': {}, 'dependencias': {}}
     n = _con_registro(n)
-    parejas = {p['clave']: p for p in coincidencias.incidencias(n)}
+    parejas = {p['clave']: p for p in coincidencias.incidencias(n) if p['citas'][0]['destino'] == p['citas'][1]['destino']
+               or not _separadas(n, p['citas'][:1], p['citas'][1:])}
     retiradas = {(f, i) for f, d in n['fuentes'].items() for i in (d.get('ausencias') or {}).get('ids') or {}}
     vigentes = coincidencias.vigentes(n)
-    for p in propuestas.proponer(vigentes, retiradas):
-        for a, b in combinations(p['citas'], 2):
-            if a['destino'] != b['destino']:
-                nueva = _pareja(a, b, PROPUESTA + p['regla'])
-                parejas.setdefault(nueva['clave'], nueva)['regla'] = p['regla']
     fichas = defaultdict(list)
     for c in vigentes:
         fichas[c['destino']['id']].append(c)
+    for p in propuestas.proponer(vigentes, retiradas):
+        distintas = [(a, b) for a, b in combinations(p['citas'], 2) if a['destino'] != b['destino']]
+        if not any(_separadas(n, fichas[a['destino']['id']], fichas[b['destino']['id']]) for a, b in distintas):
+            for a, b in distintas:
+                nueva = _pareja(a, b, PROPUESTA + p['regla'])
+                parejas.setdefault(nueva['clave'], nueva)['propuesta'] = p
     return {'nucleo': n, 'parejas': [parejas[k] for k in sorted(parejas)], 'fichas': fichas,
             'dependencias': _dependencias(n) if parejas else {}}
 
@@ -159,7 +167,7 @@ def agrupar(datos, parejas):
         # Lo que se acepta al unir: las identidades de las federaciones, con todo lo que ya reúnan.
         unir = {i for p in federadas for i in destinos(p)} if apartado == 'grupo' else ids if apartado == 'wa' else set()
         salida.append({'apartado': apartado, 'citas': citas, 'parejas': lista,
-                       'reglas': sorted({p['regla'] for p in lista if 'regla' in p}),
+                       'origenes': sorted({origen(p['propuesta']) for p in lista if 'propuesta' in p}),
                        'unir': [c for c in citas if c['destino']['id'] in unir] if len(unir) > 1 else []})
     orden = [a[0] for a in APARTADOS]
     return sorted(salida, key=lambda c: (orden.index(c['apartado']), c['citas'][0]['inicio'] or '',
@@ -189,7 +197,17 @@ NO_SE_PUEDE = 'No hay bloque que pegar, esto hay que mirarlo aparte: '
 
 def titulo(caso):
     c = caso['citas'][0]
-    return f"{plano(c['nombre'])} · {fechas(c)}"
+    nombre = c['nombre'] if len(c['nombre']) <= 150 else c['nombre'][:149] + '…'
+    return f"{plano(nombre)} · {fechas(c)}"
+
+
+def origen(propuesta):
+    """De qué fichas sale una propuesta, aunque luego solo quede por decidir una de sus parejas."""
+    primera, *resto = map(ficha, propuesta['citas'])
+    if propuesta['regla'] == 'autoridad':
+        return (f"{primera} es el único Campeonato de España propio de RFEA en esas fechas; {' y '.join(resto)}, los únicos "
+                'que publican FCA y FGA, como reflejo de RFEA y de la misma modalidad.')
+    return f'{primera} y {resto[0]} tienen las mismas fechas y una enlaza a la otra.'
 
 
 def _impedimento(datos, entrada):
@@ -229,23 +247,19 @@ def registro(caso, datos, hoy):
     previas = [r for r in coincidencias.revisiones_identidad()
                if {(f, str(i)) for f, i in r['referencias'].items()} & set(referencias.items())]
     if previas:
-        faltan = {f: i for f, i in referencias.items() if f not in previas[0]['referencias']}
-        if len(previas) > 1 or not faltan:
-            return ('Una ficha solo puede estar en una entrada del registro: reúne en una estas: '
-                    + ', '.join(f"`{r['id']}`" for r in previas) + '.')
+        previa = {f: str(i) for f, i in previas[0]['referencias'].items()}
+        faltan = {f: i for f, i in referencias.items() if f not in previa}
+        if len(previas) > 1 or not faltan or not referencias.items() <= {**faltan, **previa}.items():
+            return (NO_SE_PUEDE + 'el registro ya cita alguna de estas fichas en '
+                    + ', '.join(f"`{r['id']}`" for r in previas) + ', y no basta con añadir las que faltan.')
         if motivo := _impedimento(datos, {**previas[0], 'referencias': {**previas[0]['referencias'], **faltan}}):
             return NO_SE_PUEDE + motivo + '.'
         return ('Una ficha solo puede estar en una entrada del registro: '
                 f"añade `{json.dumps(faltan)[1:-1]}` a las referencias de `{previas[0]['id']}`.")
-    motivo = {'autoridad': 'Único Campeonato de España de RFEA en esas fechas; FCA y FGA publican uno cada una, como '
-                           'reflejo de RFEA y de la misma modalidad.',
-              'enlace': 'Una ficha enlaza a la otra y tienen las mismas fechas.'}
     entrada = {'id': '-'.join(f'{f}-{i}' for f, i in referencias.items()), 'referencias': referencias,
                'conservar': None,
-               'revision': {'fecha': hoy, 'criterio': 'Misma competición, revisada a mano. '
-                            + ' '.join(motivo[r] for r in caso['reglas']),
+               'revision': {'fecha': hoy, 'criterio': ' '.join(['Misma competición, revisada a mano.', *caso['origenes']]),
                             'evidencias': [c['url'] for c in citas if c.get('url')]}}
-    entrada['revision']['criterio'] = entrada['revision']['criterio'].strip()
     # Se conserva la identidad que más fichas reúne; a igualdad, la de ámbito mayor. Si esa no
     # se puede (una ficha renumerada solo cabe en la conservada), la siguiente.
     reunidas, motivos = Counter(c['destino']['id'] for c in citas), []
@@ -256,7 +270,7 @@ def registro(caso, datos, hoy):
             break
     else:
         return NO_SE_PUEDE + motivos[0] + '.'
-    return '\n'.join(['<details><summary>Si son la misma, pega esto</summary>', '', '```json',
+    return '\n'.join([f"<details><summary>Si {', '.join(map(ficha, citas))} son la misma, pega esto</summary>", '', '```json',
                       json.dumps(entrada, ensure_ascii=False, indent=2).replace('<', '\\u003c'), '```', '', '</details>'])
 
 
@@ -279,9 +293,7 @@ def texto_caso(caso, datos, hoy):
         lineas.append(f"| {f'[{ficha(c)}]({url})' if url.startswith('https://') else ficha(c)}{antes} "
                       f"| {plano(c['nombre'])} | {fechas(c)} | {plano(sede(c))} |")
     lineas.append('')
-    if 'autoridad' in caso['reglas']:
-        lineas.append('- Es el único Campeonato de España de RFEA en esas fechas, y FCA y FGA publican uno cada una '
-                      'como reflejo suyo, de la misma modalidad.')
+    lineas += ['- ' + o for o in caso['origenes']]
     for a, b, rotulo in propuestas.enlaces_directos(caso['citas']):
         lineas.append(f'- {ficha(a)} enlaza a {ficha(b)} («{plano(rotulo)}»).')
     for p in caso['parejas']:
@@ -290,18 +302,17 @@ def texto_caso(caso, datos, hoy):
         lineas.append(f"- {ficha(a)} y {ficha(b)}: {plano('; '.join(motivos))}.")
     if caso['unir']:
         lineas += ['', registro(caso, datos, hoy)]
-    if caso['apartado'] != 'wa' and any(c['fuente'] == 'wa' for p in caso['parejas'] for c in p['citas']):
-        lineas += ['', 'La ficha de WA solo se parece: añádela al registro si también lo compruebas.']
     return '\n'.join(lineas)
 
 
-# El tope de GitHub son 65.536 caracteres por issue.
-TOPE = 60000
+# Lo que admite GitHub en un issue, y hasta dónde se llena con el detalle de los casos.
+MAXIMO, TOPE = 65536, 60000
 TITULO = 'Atletismo: lista de casos por revisar'
 INICIO = '<!-- voceiro:atletismo-lista -->'
 AVISO = ('Este texto se reescribe entero en cada cambio y solo conserva las casillas: **escribe tus notas en un '
          'comentario**.\n\nMarcar una casilla solo oculta el aviso. No deja apuntado que sean citas distintas: si más '
-         'adelante sus datos coinciden del todo, se unirán solas.')
+         'adelante sus datos coinciden del todo, se unirán solas. Si marcas o desmarcas una y el cambio desaparece, '
+         'coincidió con una actualización: repítelo.')
 
 
 def _parejas(texto):
@@ -361,7 +372,10 @@ def componer(datos, cuerpo, cerradas, hoy):
     if sin_detalle:
         lineas += [f'## Sin sitio para el detalle ({len(sin_detalle)})', '', 'Saldrá al resolver otros.', '', *sin_detalle, '']
     nuevos = [c for c in pendientes if any(previas.get(p['clave']) != huellas[p['clave']] for p in c['parejas'])]
-    return '\n'.join([*lineas, *final]), pendientes, nuevos
+    texto = '\n'.join([*lineas, *final])
+    if len(texto) > MAXIMO:
+        raise ValueError(f'La lista no cabe en un issue: {len(pendientes)} casos y {len(vistos)} ocultos')
+    return texto, pendientes, nuevos
 
 
 def _sin_fecha(texto):
@@ -410,7 +424,7 @@ def enviar(datos, repo, hoy=None, simular=False):
     abierto cuando hay casos nuevos y se cierra al quedarse sin ellos; si alguien lo
     cierra con casos dentro, sigue cerrado hasta que haya uno nuevo. GitHub no deja
     escribir solo si nadie ha tocado el issue: se relee justo antes, y una casilla
-    marcada en esos pocos segundos se pierde y sale otra vez sin marcar.
+    marcada o desmarcada en esos pocos segundos vuelve a como estaba.
     """
     hoy = hoy or date.today().isoformat()
     issues = _issues(repo)
@@ -429,6 +443,12 @@ def enviar(datos, repo, hoy=None, simular=False):
     for fresco in (False, True):
         # Se vuelve a leer justo antes de escribir: alguien puede estar marcando casillas.
         if fresco:
+            if nuevos and not simular:
+                # Editar un issue no avisa a nadie; un comentario, sí. Va antes: si algo falla después, se
+                # repite en la siguiente pasada, y un aviso repetido es mejor que uno perdido.
+                _api('POST', ruta + '/comments', {'body': '\n'.join([
+                    'Casos nuevos o con datos distintos:', '', *('- ' + titulo(c) for c in nuevos[:50]),
+                    *([f'- Y {len(nuevos) - 50} más, en la lista.'] if len(nuevos) > 50 else [])])})
             issue = _api('GET', ruta)
         cuerpo, pendientes, nuevos = componer(datos, issue.get('body'), cerradas, hoy)
         informe = {'estado': 'sin cambios', 'url': issue['html_url'], 'pendientes': len(pendientes), 'nuevos': len(nuevos)}
@@ -443,10 +463,6 @@ def enviar(datos, repo, hoy=None, simular=False):
     elif nuevos and issue['state'] == 'closed':
         cambio['state'] = 'open'
     _api('PATCH', ruta, cambio)
-    if nuevos:
-        # Editar un issue no avisa a nadie; un comentario, sí.
-        _api('POST', ruta + '/comments', {'body': 'Casos nuevos o con datos distintos:\n\n'
-                                         + '\n'.join('- ' + titulo(c) for c in nuevos)})
     return informe
 
 

@@ -452,9 +452,11 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
     datos, un issue por pareja de los de antes cuenta igual.
   - Sin cambios no escribe. Al cambiar reescribe el texto entero y solo conserva las
     casillas: las notas van en comentarios. GitHub no permite escribir solo si nadie ha
-    editado: se relee justo antes, y una casilla marcada en esos pocos segundos se pierde y sale
-    otra vez sin marcar. Lo que no cabe con detalle sale en una línea.
-  - Los casos nuevos se avisan en un comentario. Se cierra al quedarse vacía y se reabre con
+    editado: se relee justo antes, y una casilla marcada o desmarcada en esos pocos segundos
+    vuelve a como estaba. Lo que no cabe con detalle sale en una línea; si ni así cabe, el paso
+    falla sin escribir nada.
+  - Los casos nuevos se avisan en un comentario, antes de escribir la lista: si algo falla
+    a medias, el aviso se repite en vez de perderse. Se cierra al quedarse vacía y se reabre con
     un caso nuevo. Sin las tres federaciones en el núcleo no toca nada.
   - Solo se reconoce la lista que abrió la pasada (`github-actions[bot]`): no la crees a mano
     con `--issues` desde otra cuenta, porque nacería otra.
