@@ -111,6 +111,13 @@ class Tarjetas(unittest.TestCase):
         self.assertEqual(next(iter(items.values()))['dia_url'], '2026-10-24')
         self.assertFalse(texto._es_valido(TITULO, 'https://orain.eus/noticia', 'ejemplo.test'))
 
+    def test_infobae_solo_conserva_su_edicion_de_espana(self):
+        espana = 'https://www.infobae.com/espana/2026/12/31/noticia-del-dia-en-espana/'
+        html = (f'<h2><a href="{espana}">{TITULO}</a></h2>'
+                f'<h2><a href="/mexico/2026/12/31/noticia-del-dia-en-mexico/">{TITULO} México</a></h2>'
+                f'<a href="/america/2026/12/31/noticia-del-dia-en-america/">{TITULO} América</a>')
+        self.assertEqual(list(self.extraer('infobae.com', html)), [espana])
+
     def test_xinhua_inglesa_admite_ruta_numerica_y_descarta_navegacion_y_ajenos(self):
         url = 'https://english.news.cn/20261024/abc123/c.html'
         html = (f'<a href="{url}">{TITULO}</a><a href="{url}"><img/></a>'

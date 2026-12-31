@@ -58,6 +58,9 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   que comparten el titular (`_pasaVista`, `_mergearItemsEnNoticias`). El 31/12/2026
   ocultaba en torno al 1,5 % de las noticias. Aparcado: hacerlo si se echan en
   falta o al tocar esa parte.
+- Revisar las portadas tras los 38 medios territoriales de diciembre de 2026: hay
+  más medios para el mismo cupo (`PORTADA_MAX`, `_seleccionar_con_cupo`). Comparar
+  antes y después el reparto por medio y grupo, los «compartidos» y el tamaño.
 - Portadas configurables o bajo demanda: aparcado. La opción recomendada es
   ampliar el ensamblado en cliente de `front/app/10-capas.js` (límite de 12
   dominios en filtros explícitos sin grupo, selección guardada como lista de
