@@ -7,7 +7,7 @@ import { interpretarConsulta, paraPrensa } from '../../shared/busqueda/consulta.
 import { I18N } from '../../front/idiomas/index.js';
 import { compilarRegla } from '../../shared/busqueda/reglas.js';
 
-const codigo = ['14-estadisticas-medios.js', '14-estadisticas-noticias.js', '14-estadisticas-temas.js', '14-estadisticas.js'].map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
+const codigo = ['14-estadisticas-medios.js', '14-estadisticas-noticias.js', '14-estadisticas-temas.js', '14-estadisticas-buscador.js', '14-estadisticas-palabras.js', '14-estadisticas.js'].map(f => readFileSync(new URL('../../front/app/' + f, import.meta.url), 'utf8')).join('');
 const catalogo = {
   'a.es': { n: 'A', g: 'Nacional' }, 'b.es': { n: 'B', g: 'Nacional' },
   'c.gal': { n: 'C', g: 'Regional · Galicia' }, 'd.es': { n: 'D', g: 'Nacional' },
@@ -19,12 +19,12 @@ const indice = () => ({ generado: '2026-10-24T04:00:00+02:00', medios: catalogo,
 const dia = fecha => ({ fecha, medios: fecha === '2026-10-22' ? { 'b.es': { pub: { titulares: 2 } } } : { 'a.es': { pub: { titulares: 0 } }, 'b.es': { pub: { titulares: fecha === '2026-10-24' ? 4 : 3 } } } });
 const copia = v => JSON.parse(JSON.stringify(v));
 function contexto(){
-  const c = { tokenizeQuery, normalize, normDomain, compilarRegla, ACCES: { lang: 'es' }, Intl, Date, AbortController, AbortSignal, structuredClone, URL,
+  const c = { tokenizeQuery, normalize, normDomain, compilarRegla, ACCES: { lang: 'es' }, TextEncoder, Intl, Date, AbortController, AbortSignal, structuredClone, URL,
     DATA_BASE: 'https://datos.example', BACKENDS: { cf: { data: 'https://datos.example' }, deno: { data: 'https://alternativo.example' } },
     PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false,
   };
   c.movil = false; c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarTema, abrirEstadisticas, estPantallaTemas, estRenovar, estConDatos, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, seleccionEstadisticas, ordenEstadisticas, validarIndiceEstadisticas, cargarEstadisticas, pedirEstadisticas, cerrarEstadisticas, familiasEstadisticas, estAmbito, estDominios, estDominiosDe, estBarra, estEstado, estParrilla, estFilas, estDetalle, estDatos, estMayorDiferencia, estSinLeerEn, estRango, estSeleccionar, estVolverTotal, estHoras, estCuadran, estTemas, estDetalleTema, estTemaAbierto, estPantallaPalabras, estElegidas, estElegirPalabra, estComparar, estQuitarPalabra, estPropias, estNoticia, estMontarNoticias, estPedirFicheros, estFicherosQueTocan, estAbrirTema, estCerrarDetalle, abrirEstadisticas, estPantallaTemas, estRenovar, estConDatos, ficheros: EST_FICHEROS, pintar: pintarEstadisticas }; pintarEstadisticas = () => {};', c);
   const s = c.api.s;
   s.vista = 'medios'; s.abierto = true; s.fecha = '2026-10-23';
   return c;
@@ -724,7 +724,7 @@ test('al cerrar un tema en el móvil se despliega la lista solo si su fila queda
   for (const [id, abierta] of [['t2', false], ['t11', true], ['otro', false]]){
     const c = conTemas(); c.movil = true; c.document = { querySelectorAll: () => [], getElementById: () => null }; c.requestAnimationFrame = () => {};
     c.api.ficheros.set(TEMAS, { datos: temasDe('2026-12-29', Array.from({ length: 12 }, (_, i) => tema('t' + i, 8, 9))) });
-    c.api.s.tema = id; c.api.estCerrarTema();
+    c.api.s.tema = id; c.api.estCerrarDetalle();
     assert.equal(c.api.s.abiertos.has('temas'), abierta); assert.equal(c.api.s.tema, '');
   }
 });
@@ -734,4 +734,86 @@ test('el botón general abre siempre en «Temas»; pedir un medio, en «Medios»
   c.fetch = () => new Promise(() => {});
   c.api.abrirEstadisticas('a.es'); assert.equal(c.api.s.vista, 'medios');
   c.api.s.abierto = false; c.api.abrirEstadisticas(); assert.equal(c.api.s.vista, 'temas');
+});
+
+// ── «Palabras» ──────────────────────────────────────────────────────────────
+const INDICE_PALABRAS = { generado: 'noche 1', periodo: ['2026-12-28', '2026-12-29'], provisional_desde: '2026-12-29', trozos: { indice: 1, titulares: 1 }, minimos: { palabra: 3, expresion: 5 },
+  gramaticales: ['para'], sugerencias: [['cuba', 'Cuba'], ['reyes magos', 'Reyes Magos']] };
+const fichaDe = (texto, n, mas = {}) => ({ t: texto, n, s: [null, 0, n], m: [null, 0, 1], d: [0, n - 1, 0, 1, 1, 1], ...mas });
+const TROZO = { generado: 'noche 1', hasta: '2026-12-29', periodo: ['2026-12-28', '2026-12-29'], titulares_dia: [null, 500, 1000], medios: ['a.es', 'b.es'], titulares_medio: [1000, 500],
+  p: { cuba: fichaDe('Cuba', 30, { v: { cuba: 28, cubas: 2 }, j: [['trump', 'Trump', 9]], x: [['cuba libre', 'Cuba libre', 5]] }), 'reyes magos': fichaDe('Reyes Magos', 6), trump: fichaDe('Trump', 12), ee: fichaDe('EE', 9) }, a: { cubas: 'cuba' }, r: { rara: 1 } };
+const TITULARES_TROZO = { generado: 'noche 1', hasta: '2026-12-29', periodo: ['2026-12-28', '2026-12-29'], medios: ['a.es'], t: Array.from({ length: 25 }, (_, i) => [0, `Titular ${i}`, 'https://a.es/' + i, '2026-12-29', '10:00', 0]), p: { cuba: Array.from({ length: 25 }, (_, i) => i), trump: [0, 1] } };
+function conPalabras(mas = {}){
+  const c = conTemas(); c.api.s.vista = 'palabras';
+  for (const [n, datos] of Object.entries({ 'palabras.json': INDICE_PALABRAS, 'palabras-b-000.json': TROZO, 'palabras-t-000.json': TITULARES_TROZO, ...mas })) if (datos) c.api.ficheros.set(n, datos.error ? datos : { datos, en: Date.now() });
+  return c;
+}
+const abrir = (c, ...claves) => { c.api.s.palabras = claves.map(k => ({ k, t: k })); return c.api.estPantallaPalabras(); };
+
+test('«Palabras» pide lo justo: sin elegir en el móvil, solo el índice; la lista de completar, al escribir', () => {
+  const c = conPalabras({ 'palabras-b-000.json': null, 'palabras-t-000.json': null }), piden = () => copia(c.api.estFicherosQueTocan());
+  c.movil = true; assert.deepEqual(piden(), ['palabras.json']); assert.equal(c.api.estPantallaPalabras().detalle, '');
+  c.api.s.escribe = true; assert.deepEqual(piden(), ['palabras.json', 'palabras-lista.json', 'palabras-temas-2026-12-29.json']);
+  c.api.s.escribe = false; c.movil = false; assert.deepEqual(piden(), ['palabras.json', 'palabras-b-000.json']);
+  c.api.ficheros.set('palabras-b-000.json', { datos: TROZO }); assert.deepEqual(piden(), ['palabras.json', 'palabras-b-000.json', 'palabras-t-000.json']);
+  // Al comparar no hay lista de titulares.
+  c.api.s.palabras = [{ k: 'cuba', t: 'Cuba' }, { k: 'trump', t: 'Trump' }]; assert.deepEqual(piden(), ['palabras.json', 'palabras-b-000.json']);
+});
+
+test('la ficha: cifras del periodo, por mil con los totales del trozo, formas, con qué sale y cuántos titulares se ven', () => {
+  const c = conPalabras(), { detalle } = abrir(c, 'cubas');
+  assert.match(detalle, /Cuba<\/h2>/); assert.match(detalle, /<dt>estTitulares<\/dt><dd>30<.*<dt>estMedios<\/dt><dd>2<.*<dt>estPorMil<\/dt><dd>20,0</s);
+  assert.match(detalle, /A.ES<\/th>.*<td>29,0<\/td><td>29<\/td>.*B.ES<\/th>.*<td>2,0<\/td><td>1<\/td>/s);
+  assert.match(detalle, /estFormas.*cubas.*estSaleCon.*data-valor="trump".*estExpresiones.*data-valor="cuba libre"/s);
+  assert.match(detalle, /estUltimos\{&quot;n&quot;:&quot;25&quot;,&quot;total&quot;:&quot;30&quot;\}.*data-noticias/s);
+  assert.match(abrir(c, 'trump').detalle, /estDistintos\{&quot;n&quot;:&quot;2&quot;,&quot;total&quot;:&quot;12&quot;\}/);
+  // El día sin leer corta el trazo y va a rayas; el que no salió es un cero.
+  assert.equal(detalle.match(/class="sin-leer/g).length, 1); assert.match(detalle, /title="[^"]*: estsindatos"/); assert.match(detalle, /d="M50\.00 100\.00L83\.33 0\.00"/);
+});
+
+test('sin ficha, cada respuesta tiene su rótulo; un fallo de carga no es ninguna de ellas', () => {
+  const c = conPalabras(), dice = k => abrir(c, k).detalle;
+  assert.match(dice('xyzzy'), /class="est-dice">estNTitulares\{&quot;n&quot;:&quot;0&quot;\}</);
+  assert.match(dice('rara'), /class="est-dice">estUnTitular<.*estSoloCifra/s);
+  assert.match(dice('para'), /estCorriente/); assert.match(dice('12'), /estNumeroCorto/);
+  const expresion = dice('para cuba negra'); assert.match(expresion, /estExpresionSin.*estExpresionMenos\{&quot;n&quot;:5\}.*data-valor="cuba".*data-valor="negra"/s); assert.doesNotMatch(expresion, /data-valor="para"/);
+  c.api.ficheros.set('palabras-b-000.json', { error: true });
+  assert.match(dice('xyzzy'), /estErrorPalabras.*data-valor="palabras-b-000.json"/); assert.doesNotMatch(dice('xyzzy'), /est-dice/);
+  c.api.ficheros.delete('palabras-b-000.json'); assert.match(dice('xyzzy'), /estCargando/);
+});
+
+test('titulares de otra noche: se enseñan con su periodo, sin contarlos contra el total de esta', () => {
+  const c = conPalabras({ 'palabras-t-000.json': { ...TITULARES_TROZO, generado: 'noche 0', periodo: ['2026-12-27', '2026-12-28'] } }), { detalle } = abrir(c, 'cuba');
+  assert.match(detalle, /data-noticias/); assert.doesNotMatch(detalle, /estUltimos/); assert.match(detalle, /<h3>estTitulares · 27 dic – 28 dic<\/h3>/);
+  const sin = conPalabras({ 'palabras-t-000.json': { ...TITULARES_TROZO, p: {} } }); assert.match(abrir(sin, 'cuba').detalle, /estErrorTitulares/);
+});
+
+test('comparar: hasta tres, cada una con su trazo y su nombre; dos formas de la misma cuentan una vez', () => {
+  const c = conPalabras(); let { detalle } = abrir(c, 'cuba', 'cubas', 'rara');
+  assert.equal(detalle.match(/data-est="quitar-palabra"/g).length, 2); assert.match(detalle, /<td colspan="3">estUnTitular<\/td>/); assert.doesNotMatch(detalle, /est-t1/);
+  ({ detalle } = abrir(c, 'cuba', 'trump', 'reyes magos'));
+  for (const [i, nombre] of ['Cuba', 'Trump', 'Reyes Magos'].entries()) assert.match(detalle, new RegExp(`<span class="est-curva-n est-t${i}"[^>]*>${nombre}<`));
+  assert.doesNotMatch(detalle, /data-est="comparar"/); assert.match(abrir(c, 'cuba', 'trump').detalle, /data-est="comparar"/);
+  // Los nombres no se pisan aunque los trazos acaben juntos.
+  const altos = [...detalle.matchAll(/top:([\d.]+)%/g)].map(m => +m[1]).sort((a, b) => a - b); assert.ok(altos[1] - altos[0] >= 17 && altos[2] - altos[1] >= 17 && altos[2] <= 92, altos);
+});
+
+test('elegir sustituye; tras «Comparar», suma. Un tema se abre en «Temas»', () => {
+  const c = conPalabras(); c.document = { getElementById: () => null, querySelector: () => ({}), querySelectorAll: () => [] };
+  const claves = () => copia(c.api.estElegidas()).map(x => x.k);
+  assert.deepEqual(claves(), ['cuba']);
+  c.api.estElegirPalabra('trump', 'Trump'); assert.deepEqual(claves(), ['trump']);
+  c.api.estComparar(); assert.match(c.api.estPantallaPalabras().lista, /estCompararCon.*Trump.*no-comparar/s);
+  c.api.estElegirPalabra('cuba', 'Cuba'); assert.deepEqual(claves(), ['trump', 'cuba']); assert.equal(c.api.s.sumar, false);
+  c.api.estQuitarPalabra('trump'); assert.deepEqual(claves(), ['cuba']);
+  c.api.ficheros.set(TEMAS, { datos: temasDe('2026-12-29', [tema('cuba', 12, 40)]) }); c.api.s.escrito = 'cuba';
+  assert.match(c.api.estPantallaPalabras().lista, /data-est="palabra" data-valor="cuba".*estPalabra.*data-est="ver-tema" data-valor="cuba".*estTema</s);
+});
+
+test('sin publicar, con fallo o con un índice estropeado, «Palabras» lo dice', () => {
+  const lista = f => { const c = conPalabras(); c.console = { warn(){} }; c.api.ficheros.set('palabras.json', f); return c.api.estConDatos(c.api.estPantallaPalabras).lista; };
+  assert.match(lista({ datos: null }), /estSinPalabras/); assert.match(lista({ error: true }), /estErrorPalabras/);
+  assert.match(lista({ datos: { ...INDICE_PALABRAS, sugerencias: [null] } }), /estErrorPalabras.*data-valor="palabras.json"/);
+  const c = conPalabras({ 'palabras-lista.json': { error: true } }); c.api.s.escrito = 'xyz';
+  assert.match(c.api.estPantallaPalabras().lista, /data-valor="xyz".*estErrorSugerencias.*data-valor="palabras-lista.json"/s);
 });

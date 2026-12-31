@@ -86,27 +86,35 @@ function estDetalleTema(){
     ${cuadran ? '<div data-noticias></div>' : llegado ? estReintentar(`${estFicheroTemas()} ${estFicheroTitulares()}`, 'estErrorTitulares') : `<p class="est-nota">${escapeHtml(t('estCargando'))}</p>`}`;
 }
 function estPonerNoticias(el){
-  const hueco = el.querySelector('[data-noticias]'), x = hueco && estTemaAbierto();
-  if (x) estMontarNoticias(hueco, estTitularesTema(x));
+  const hueco = el.querySelector('[data-noticias]');
+  if (!hueco) return;
+  if (ESTADISTICAS.vista === 'temas') return estMontarNoticias(hueco, estTitularesTema(estTemaAbierto()));
+  const { clave } = estSaber(estElegidas()[0].k);
+  estMontarNoticias(hueco, estTitularesPalabra(clave, EST_FICHEROS.get(estTrozoTitulares(clave)).datos));
 }
 // En el móvil el detalle ocupa el sitio de la lista, en la misma página: no hay
-// un desplazamiento dentro de otro. Al cerrarlo se vuelve a la fila.
-function estAbrirTema(id){
+// un desplazamiento dentro de otro. Al cerrarlo se vuelve a la fila. Vale para
+// «Temas» y «Palabras».
+function estAbrirDetalle(elegir){
   const s = ESTADISTICAS, movil = estMovil();
-  if (movil) s.scrollTemas = window.scrollY;
-  s.tema = id; s.abiertos.delete('medios-tema'); estRenovar(); pintarEstadisticas(); estDetalleArriba();
+  if (movil && !document.querySelector('.est-tema-abierto')) s.scrollLista = window.scrollY;
+  elegir(); estRenovar(); pintarEstadisticas(); estDetalleArriba();
   if (!movil) return;
   estEncajar();
   document.getElementById('est-detalle-titulo')?.focus({ preventScroll: true });
 }
-function estCerrarTema(){
-  const s = ESTADISTICAS, id = s.tema;
-  s.tema = '';
-  if (estTemasDia()?.temas.findIndex(x => x.id === id) >= EST_TEMAS_TRAMO) s.abiertos.add('temas');
+const estAbrirTema = id => estAbrirDetalle(() => { ESTADISTICAS.tema = id; ESTADISTICAS.abiertos.delete('medios-tema'); });
+function estCerrarDetalle(){
+  const s = ESTADISTICAS, id = s.vista === 'temas' ? s.tema : s.palabras.at(-1)?.k;
+  if (s.vista !== 'temas') s.palabras = [];
+  else {
+    s.tema = '';
+    if (estTemasDia()?.temas.findIndex(x => x.id === id) >= EST_TEMAS_TRAMO) s.abiertos.add('temas');
+  }
   pintarEstadisticas();
-  const fila = [...document.querySelectorAll('.est-lista [data-est="tema"]')].find(b => b.dataset.valor === id);
+  const fila = [...document.querySelectorAll('.est-lista :is([data-est="tema"],[data-est="palabra"])')].find(b => b.dataset.valor === id);
   // Si entretanto se ha cambiado de día, la fila puede estar en otro sitio.
-  if (fila){ window.scrollTo({ top: s.scrollTemas, behavior: 'auto' }); fila.scrollIntoView({ block: 'nearest' }); } else estEncajar();
+  if (fila){ window.scrollTo({ top: s.scrollLista, behavior: 'auto' }); fila.scrollIntoView({ block: 'nearest' }); } else estEncajar();
   (fila || document.getElementById('est-vista-titulo'))?.focus({ preventScroll: true });
 }
 // El gesto de atrás de Android cierra el detalle, como cierra la hoja de «Medios».
@@ -115,6 +123,6 @@ function estVigilarAtras(abierto){
   if (!abierto){ s.atras?.destroy(); s.atras = null; }
   else if (!s.atras && globalThis.CloseWatcher){
     s.atras = new CloseWatcher();
-    s.atras.onclose = () => { s.atras = null; estCerrarTema(); };
+    s.atras.onclose = () => { s.atras = null; estCerrarDetalle(); };
   }
 }

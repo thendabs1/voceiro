@@ -1,0 +1,185 @@
+/* Pantalla «Palabras» de Estadísticas: buscar cuánto sale una palabra en los
+   titulares y comparar hasta tres. La lógica está en 14-estadisticas-buscador.js;
+   la lista de noticias, en 14-estadisticas-noticias.js. */
+const EST_COMPARAR_MAX = 3, EST_MEDIOS_TRAMO = 6;
+const estPalabras = () => EST_FICHEROS.get('palabras.json')?.datos;
+const estTrozoIndice = n => `palabras-b-${String(n).padStart(3, '0')}.json`;
+const estTrozoTitulares = clave => `palabras-t-${String(estTrozo(clave, estPalabras().trozos.titulares)).padStart(3, '0')}.json`;
+const estSaber = k => estBuscar(k, estPalabras(), n => EST_FICHEROS.get(estTrozoIndice(n)));
+// Las elegidas; con el detalle al lado y sin elegir ninguna, la primera sugerencia.
+function estElegidas(){
+  const { palabras } = ESTADISTICAS, [primera] = estPalabras()?.sugerencias || [];
+  return palabras.length ? palabras : estMovil() || !primera ? [] : [{ k: primera[0], t: primera[1] }];
+}
+// La lista de completar se pide al ir a escribir, no al entrar; los trozos, al elegir.
+function estFicherosPalabras(){
+  const s = ESTADISTICAS, ficheros = ['palabras.json'], elegidas = estPalabras() ? estElegidas() : [];
+  if (s.escribe) ficheros.push('palabras-lista.json', estFicheroTemas());
+  for (const { k } of elegidas) ficheros.push(...estSaber(k).trozos.map(estTrozoIndice));
+  const sola = elegidas.length === 1 && estSaber(elegidas[0].k);
+  if (sola?.ficha) ficheros.push(estTrozoTitulares(sola.clave));
+  return [...new Set(ficheros)];
+}
+const estCuenta = (n, uno, varios) => n === 1 ? t(uno) : t(varios, { n: estNumero(n) });
+const estCuentaTitulares = n => estCuenta(n, 'estUnTitular', 'estNTitulares');
+const estEntre = ([a, b]) => `${estFecha(a)} – ${estFecha(b)}`;
+
+// ── Lista ──────────────────────────────────────────────────────────────────
+function estFilaPalabra({ k, t: texto, n, tema }){
+  const tipo = t(tema ? 'estTema' : k.includes(' ') ? 'estExpresion' : 'estPalabra');
+  const abierta = !tema && estElegidas().some(x => x.k === k);
+  // Una menos usada no trae cifra en la lista: la tiene su ficha, si está abierta.
+  if (abierta) n ??= estSaber(k).ficha?.n;
+  return `<button type="button" class="est-sug" ${tema ? `data-est="ver-tema" data-valor="${escapeHtml(tema.id)}"` : `data-est="palabra" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}"${abierta ? ' aria-current="true"' : ''}`}>
+    <b>${escapeHtml(tema ? estNombreTema(tema) : texto)}</b> <small>${escapeHtml(tipo)}</small> <span>${n || tema ? escapeHtml(estCuentaTitulares(tema ? tema.titulares : n)) : ''}</span></button>`;
+}
+function estListaPalabras(){
+  const s = ESTADISTICAS, p = estPalabras(), titulo = x => `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml(x)}</h2>`;
+  if (EST_FICHEROS.get('palabras.json')?.error) return titulo(t('estPalabras')) + estReintentar('palabras.json', 'estErrorPalabras');
+  if (!p) return `${titulo(t('estPalabras'))}<p class="est-nota">${escapeHtml(t(p === null ? 'estSinPalabras' : 'estCargando'))}</p>`;
+  const lista = EST_FICHEROS.get('palabras-lista.json'), temas = EST_FICHEROS.get(estFicheroTemas()), escrito = !!estClave(s.escrito);
+  const cifras = escrito || !lista?.datos ? null : new Map(lista.datos.palabras.map(([k, , n]) => [k, n]));
+  const filas = escrito ? estSugerir(s.escrito, lista?.datos?.palabras, temas?.datos?.temas) : p.sugerencias.map(([k, texto]) => ({ k, t: texto, n: cifras?.get(k) }));
+  const fallan = escrito ? [['palabras-lista.json', lista], [estFicheroTemas(), temas]].filter(([, f]) => f?.error).map(([n]) => n) : [];
+  return `${s.sumar ? `<p class="est-aviso">${escapeHtml(t('estCompararCon', { palabra: estElegidas().map(x => x.t).join(', ') }))} ${estBoton('no-comparar', t('estCancelar'))}</p>` : ''}
+    ${titulo(t(escrito ? 'estCoincidencias' : 'estSugerencias'))}
+    <p class="est-nota est-orden">${escapeHtml([`${t('estTitulares')}: ${estEntre(p.periodo)}`, escrito ? `${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}` : ''].filter(Boolean).join(' · '))}</p>
+    ${filas.map(estFilaPalabra).join('')}
+    ${fallan.length ? estReintentar(fallan.join(' '), 'estErrorSugerencias') : escrito && [lista, temas].some(f => !f || f.controller && f.datos === undefined) ? `<p class="est-nota">${escapeHtml(t('estCargando'))}</p>` : ''}`;
+}
+
+// ── Curva ──────────────────────────────────────────────────────────────────
+// Un día sin dato corta el trazo y se ve a rayas. Con varias, escala común, cada
+// trazo distinto y su nombre al final.
+function estCurva(series){
+  const dias = series[0].puntos, max = Math.max(...series.flatMap(x => x.puntos.map(p => p.mil || 0))) || 1, varias = series.length > 1;
+  const x = i => (i + .5) / dias.length * 100, y = mil => 100 - mil / max * 100;
+  const trazo = puntos => puntos.map((p, i) => p.mil == null ? '' : `${puntos[i - 1]?.mil == null ? 'M' : 'L'}${x(i).toFixed(2)} ${y(p.mil).toFixed(2)}${puntos[i - 1]?.mil == null && puntos[i + 1]?.mil == null ? 'h.01' : ''}`).join('');
+  const valor = p => p.mil == null ? t('estSinDatos').toLowerCase() : estPorMil(p.mil), dia = i => dias[i].fecha === ESTADISTICAS.fecha;
+  const texto = i => `${estFecha(dias[i].fecha, true)}: ${series.map(s => varias ? `${s.nombre} ${valor(s.puntos[i])}` : [valor(s.puntos[i]), ...(s.puntos[i].n == null ? [] : [estCuentaTitulares(s.puntos[i].n)])].join(' · ')).join(' · ')}`;
+  // Los nombres que caerían uno encima de otro se separan.
+  const nombres = varias ? series.map((s, i) => ({ s, i, y: y(s.puntos.findLast(p => p.mil != null)?.mil || 0) })).sort((a, b) => a.y - b.y) : [];
+  nombres.forEach((n, i) => { n.y = Math.max(n.y, i ? nombres[i - 1].y + 17 : 7); });
+  for (let i = nombres.length - 1, tope = 92; i >= 0; i--){ nombres[i].y = Math.min(nombres[i].y, tope); tope = nombres[i].y - 17; }
+  const textos = dias.map((_, i) => texto(i));
+  return `${estTitulo('estPorMil', estEntre([dias[0].fecha, dias.at(-1).fecha]), estPorMil(max))}
+    <div class="est-curva${varias ? ' est-varias' : ''}" role="img" aria-label="${escapeHtml(`${t('estPorMil')}. ${textos.join('; ')}`)}">
+      <div class="est-curva-dias">${dias.map((p, i) => `<span class="${series.every(s => s.puntos[i].mil == null) ? 'sin-leer' : ''}${dia(i) ? ' est-hoy' : ''}" title="${escapeHtml(textos[i])}"></span>`).join('')}</div>
+      <div class="est-curva-trazos"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${series.map((s, i) => `<path class="est-t${i}" d="${trazo(s.puntos)}"/>`).join('')}</svg></div>
+      ${nombres.map(({ s, i, y: alto }) => `<span class="est-curva-n est-t${i}" style="top:${alto.toFixed(1)}%">${escapeHtml(s.nombre)}</span>`).join('')}</div>`;
+}
+
+// ── Detalle ────────────────────────────────────────────────────────────────
+// Lo que se responde cuando no hay ficha. Un fallo de carga va aparte.
+function estSinFicha({ estado, n, trozo }){
+  const { minimos } = estPalabras(), dice = {
+    pocos: () => [estCuentaTitulares(n), t('estSoloCifra', { n: minimos.palabra })],
+    cero: () => [estCuentaTitulares(0)],
+    corriente: () => [t('estCorriente')], numero: () => [t('estNumeroCorto')],
+    expresion: () => [t('estExpresionSin'), t('estExpresionMenos', { n: minimos.expresion })],
+    'sin-dato': () => [t('estSinDatos')], cargando: () => [t('estCargando')],
+  }[estado]();
+  return [dice[0], [dice[1], trozo && estEntre(trozo.periodo)].filter(Boolean).join(' · ')];
+}
+const estChips = (clave, lista) => lista?.length ? `<h3>${escapeHtml(t(clave))}</h3><div class="est-chips">${lista.map(([k, texto, n]) => `<button type="button" data-est="palabra" data-zona="ficha" data-valor="${escapeHtml(k)}" data-texto="${escapeHtml(texto)}">${escapeHtml(texto)}${n ? ` <small>${estNumero(n)}</small>` : ''}</button>`).join('')}</div>` : '';
+function estMediosDePalabra(ficha, trozo){
+  const todos = estMediosPalabra(ficha, trozo), abierto = ESTADISTICAS.abiertos.has('medios-palabra'), larga = todos.length > EST_MEDIOS_TRAMO + 2;
+  const ver = abierto || !larga ? todos : todos.slice(0, EST_MEDIOS_TRAMO), max = Math.max(...todos.map(x => x.mil || 0)) || 1;
+  return `<table class="est-tabla est-propias"><thead><tr><th scope="col">${escapeHtml(t('estPorMedio'))}</th><td></td><th scope="col">${escapeHtml(t('estMil'))}</th><th scope="col">${escapeHtml(t('estTitulares'))}</th></tr></thead><tbody>
+    ${ver.map(x => `<tr><th scope="row">${escapeHtml(estNombre(x.d))}</th><td aria-hidden="true">${x.mil == null ? '' : `<i style="width:${x.mil / max * 100}%"></i>`}</td><td>${x.mil == null ? '—' : estPorMil(x.mil)}</td><td>${estNumero(x.n)}</td></tr>`).join('')}</tbody></table>
+    ${larga ? estVerTodos('medios-palabra', todos.length, 'estVerMedios') : ''}${ver.some(x => x.mil == null) ? `<p class="est-nota">${escapeHtml(t('estPocosMedio', { n: estNumero(EST_MINIMO_MEDIO) }))}</p>` : ''}`;
+}
+// Los titulares llegan en otro fichero. Si es de otra noche valen igual, pero no
+// se cuentan contra el total de esta.
+function estTitularesFicha({ clave, ficha, trozo }){
+  const nombre = estTrozoTitulares(clave), f = EST_FICHEROS.get(nombre), lista = f?.datos && estTitularesPalabra(clave, f.datos);
+  const titulo = extra => `<h3>${escapeHtml([t('estTitulares'), extra].filter(Boolean).join(' · '))}</h3>`;
+  if (f?.error || f?.datos === null || f?.datos && !lista) return titulo() + estReintentar(nombre, 'estErrorTitulares');
+  if (!lista) return `${titulo()}<p class="est-nota">${escapeHtml(t('estCargando'))}</p>`;
+  const n = estNumero(lista.length), total = estNumero(ficha.n);
+  return titulo(f.datos.generado !== trozo.generado ? estEntre(f.datos.periodo) : lista.length >= ficha.n ? total
+    : t(lista.length < EST_TITULARES_MAX ? 'estDistintos' : 'estUltimos', { n, total })) + '<div data-noticias></div>';
+}
+function estCabeceraPalabra(titulo, botones){
+  return `<div class="est-det-cab"><h2 id="est-detalle-titulo" tabindex="-1">${escapeHtml(titulo)}</h2><span class="est-det-botones">${botones}
+    ${estMovil() ? `<button type="button" class="est-ico" data-est="cerrar-palabra" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</span></div>`;
+}
+function estFichaPalabra({ k, t: texto }){
+  const x = estSaber(k), { ficha, trozo } = x;
+  if (x.estado === 'error') return estCabeceraPalabra(texto, '') + estReintentar(x.trozos.map(estTrozoIndice).join(' '), 'estErrorPalabras');
+  if (!ficha){
+    const [dice, nota] = estSinFicha(x), partes = x.estado === 'expresion' ? k.split(' ').filter(p => !estPalabras().gramaticales.includes(p)) : [];
+    return `${estCabeceraPalabra(texto, '')}<p class="est-dice">${escapeHtml(dice)}</p><p class="est-nota">${escapeHtml(nota)}</p>${estChips('estPorSeparado', [...new Set(partes)].map(p => [p, p]))}`;
+  }
+  const puntos = estPuntos(ficha, trozo), dia = puntos.find(p => p.fecha === ESTADISTICAS.fecha);
+  const formas = Object.entries(ficha.v || {}).sort((a, b) => b[1] - a[1]);
+  return `${estCabeceraPalabra(ficha.t, estBoton('comparar', t('estComparar')))}
+    ${estCifras([[t('estTitulares'), ficha.n], [t('estMedios'), ficha.d.length / 3], [t('estPorMil'), estPorMil(ficha.n / estTotal(trozo) * 1000)]])}
+    <p class="est-nota">${escapeHtml(estEntre(trozo.periodo))}</p>
+    ${estCurva([{ nombre: ficha.t, puntos }])}
+    ${dia ? `<p class="est-nota est-curva-pie">${escapeHtml(`${estFecha(dia.fecha, true)}: ${dia.n == null ? t('estSinDatos').toLowerCase() : [estCuentaTitulares(dia.n), estCuenta(dia.medios, 'estUnMedio', 'estNMedios'), dia.mil == null ? '' : `${estPorMil(dia.mil)} ${t('estMil').toLowerCase()}`].filter(Boolean).join(' · ')}`)}</p>` : ''}
+    <div class="est-bloque">${estMediosDePalabra(ficha, trozo)}</div>
+    ${formas.length > 1 ? `<h3>${escapeHtml(t('estFormas'))}</h3>${estLista(formas)}` : ''}
+    ${estChips('estSaleCon', ficha.j)}${estChips('estExpresiones', ficha.x)}
+    ${estTitularesFicha(x)}`;
+}
+function estComparacion(elegidas){
+  const vistas = new Set(), filas = elegidas.map(x => ({ ...x, ...estSaber(x.k) })).filter(x => !x.clave || !vistas.has(x.clave) && vistas.add(x.clave));
+  const con = filas.filter(x => x.ficha), puntos = estDiasComunes(con.map(x => estPuntos(x.ficha, x.trozo)));
+  const periodos = new Set(con.map(x => x.trozo.periodo.join())), fallan = filas.filter(x => x.estado === 'error').flatMap(x => x.trozos.map(estTrozoIndice));
+  const muestra = i => `<svg class="est-muestra" viewBox="0 0 26 8" aria-hidden="true"><path class="est-t${i}" d="M1 4h24"/></svg>`;
+  return `${estCabeceraPalabra(t('estComparar'), elegidas.length < EST_COMPARAR_MAX ? estBoton('comparar', t('estAnadir')) : '')}
+    ${puntos[0]?.length ? estCurva(con.map((x, i) => ({ nombre: x.ficha.t, puntos: puntos[i] }))) : ''}
+    ${fallan.length ? estReintentar(fallan.join(' '), 'estErrorPalabras') : ''}
+    <table class="est-tabla est-comparadas"><thead><tr><th scope="col">${escapeHtml(periodos.size === 1 ? estEntre(con[0].trozo.periodo) : t('estPalabra'))}</th><th scope="col">${escapeHtml(t('estTitulares'))}</th><th scope="col">${escapeHtml(t('estMedios'))}</th><th scope="col">${escapeHtml(t('estMil'))}</th><td></td></tr></thead><tbody>
+    ${filas.map(x => {
+      const nombre = x.ficha?.t || x.t, i = con.indexOf(x);
+      return `<tr><th scope="row">${i < 0 ? '' : muestra(i)}${escapeHtml(nombre)}${x.ficha && periodos.size > 1 ? `<small>${escapeHtml(estEntre(x.trozo.periodo))}</small>` : ''}</th>${x.ficha
+        ? `<td>${estNumero(x.ficha.n)}</td><td>${estNumero(x.ficha.d.length / 3)}</td><td>${estPorMil(x.ficha.n / estTotal(x.trozo) * 1000)}</td>`
+        : `<td colspan="3">${escapeHtml(x.estado === 'error' ? '—' : estSinFicha(x)[0])}</td>`}<td><button type="button" class="est-ico" data-est="quitar-palabra" data-valor="${escapeHtml(x.k)}" aria-label="${escapeHtml(t('estQuitar', { palabra: nombre }))}" title="${escapeHtml(t('estQuitar', { palabra: nombre }))}">${ico('x')}</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+function estPantallaPalabras(){
+  const s = ESTADISTICAS, elegidas = estPalabras() && !(s.sumar && estMovil()) ? estElegidas() : [];
+  return { lista: estListaPalabras(), detalle: !elegidas.length ? '' : elegidas.length > 1 ? estComparacion(elegidas) : estFichaPalabra(elegidas[0]) };
+}
+
+// ── Acciones ───────────────────────────────────────────────────────────────
+function estElegirPalabra(k, texto){
+  const s = ESTADISTICAS, antes = s.sumar ? estElegidas().filter(x => x.k !== k) : [];
+  estAbrirDetalle(() => { s.palabras = [...antes, { k, t: texto }].slice(-EST_COMPARAR_MAX); s.sumar = false; s.abiertos.delete('medios-palabra'); });
+}
+function estIrABuscar(){
+  const caja = document.getElementById('est-buscar-palabra');
+  if (estMovil()) estEncajar();
+  caja?.focus({ preventScroll: true }); caja?.select();
+}
+function estComparar(){
+  const s = ESTADISTICAS;
+  s.palabras = estElegidas(); s.sumar = true; pintarEstadisticas(); estIrABuscar();
+}
+function estNoComparar(){
+  ESTADISTICAS.sumar = false; pintarEstadisticas();
+  document.getElementById('est-detalle-titulo')?.focus({ preventScroll: true });
+}
+function estQuitarPalabra(k){
+  const s = ESTADISTICAS;
+  s.palabras = s.palabras.filter(x => x.k !== k); estRenovar(); pintarEstadisticas(); estDetalleArriba();
+  document.getElementById('est-detalle-titulo')?.focus({ preventScroll: true });
+}
+// Con las flechas se va de la caja a la lista y se recorre; Intro en la caja abre
+// la primera, que es siempre lo escrito.
+function estTeclaPalabras(e){
+  const s = ESTADISTICAS, caja = e.target.closest('#est-buscar-palabra'), fila = e.target.closest('.est-sug');
+  if (!caja && !fila) return false;
+  const filas = [...document.querySelectorAll('.est-lista .est-sug')], i = filas.indexOf(fila);
+  if (e.key === 'ArrowDown') filas[Math.min(i + 1, filas.length - 1)]?.focus();
+  else if (e.key === 'ArrowUp' && fila) (filas[i - 1] || document.getElementById('est-buscar-palabra')).focus();
+  else if (e.key === 'Enter' && caja){ if (estClave(s.escrito)) filas[0]?.click(); }
+  else if (e.key === 'Escape' && fila) document.getElementById('est-buscar-palabra').focus();
+  else if (e.key === 'Escape' && s.sumar) estNoComparar();
+  else if (e.key === 'Escape' && s.escrito){ s.escrito = ''; pintarEstadisticas(); }
+  else return false;
+  e.preventDefault(); e.stopPropagation();
+  return true;
+}

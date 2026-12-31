@@ -71,7 +71,8 @@ conservando sus estados. El total del archivo está en Estadísticas.
 ## Panel de estadísticas
 
 `app/14-estadisticas.js` lleva el estado, la carga (solo al abrir) y la barra;
-`14-estadisticas-temas.js` y `14-estadisticas-medios.js`, las dos pantallas. Se
+`14-estadisticas-temas.js`, `14-estadisticas-medios.js` y
+`14-estadisticas-palabras.js`, las tres pantallas. Se
 abre siempre en «Temas», o en «Medios» si se pide un medio. La barra tiene las pantallas,
 ‹ día › y cerrar; en «Medios», también la selección y el buscador. La selección
 es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
@@ -97,6 +98,29 @@ página. Los titulares de un día se piden al enseñar un tema.
 - Si el contenido está mal, se tira lo guardado y sale «Reintentar».
 - `estMontarNoticias` (`14-estadisticas-noticias.js`) recibe titulares ya
   descargados, no sabe de temas y los pone por tramos al bajar.
+
+**Palabras.** Cuánto sale una palabra en los titulares. A la izquierda, la caja
+y, debajo, las sugerencias, cada una con su tipo escrito: palabra, expresión o
+tema. Los temas son solo los del día elegido, y al pulsarlos se abren en
+«Temas». A la derecha, la ficha: titulares, medios y por mil del periodo; la
+curva por mil titulares de cada día, con el día de la barra marcado; los medios,
+las formas contadas, con qué sale y los últimos titulares. «Comparar» suma hasta
+tres en la misma curva, con trazo y nombre distintos. En móvil la ficha ocupa el
+sitio de la lista, como en «Temas», con la misma carga, foco y noticias.
+
+- La lógica está aparte, sin pantalla, en `14-estadisticas-buscador.js`: cómo se
+  parte lo escrito, en qué trozo está, qué se responde y qué se sugiere.
+- «0 titulares» solo si es seguro. Con 1 o 2 se da la cifra; una expresión que no
+  está sale poco o nada, y no se sabe cuál; las muy corrientes y los números de
+  una o dos cifras no se cuentan. Un fallo ofrece reintentar.
+- Cada cifra se divide entre los totales de su mismo fichero. Al comparar, solo
+  los días comunes. Un día sin dato corta el trazo y va a rayas.
+- Los medios van por mil titulares suyos; con menos de `EST_MINIMO_MEDIO` (300),
+  detrás y sin esa cifra: con 20 titulares, uno solo ya son 50 por mil.
+- Lo que baja, comprimido (muestra del 31/12/2026): 7 KB al entrar; 74 KB al ir
+  a la caja, una vez (`palabras-lista.json`); unos 170 KB por palabra, casi todo
+  sus titulares, y nada si ya se vio. Al teclear no se pide nada. En escritorio
+  se abre la primera sugerencia; en móvil, ninguna.
 
 **Medios.** A la izquierda, el total del día
 junto al de una semana antes y la parrilla de 30 días (14 en móvil), con los
