@@ -15,7 +15,13 @@ def preparar(datos):
     resultado = subprocess.run(['node', str(RAIZ / 'scripts/preparar-lectura-calendario.mjs')],
         input=json.dumps(datos, ensure_ascii=False, allow_nan=False), text=True,
         encoding='utf-8', capture_output=True, timeout=120, check=True)
-    return json.loads(resultado.stdout)
+    preparada = json.loads(resultado.stdout)
+    # El ID de otra ficha de una cita agrupada responde su detalle. Sin tramos, chips ni
+    # facetas, ninguna lista ni recuento ve la fila.
+    filas = {e[0]: e for e in preparada['eventos']}
+    preparada['eventos'] += [[viejo, '', 0, '{}', filas[nuevo][4]]
+                             for viejo, nuevo in datos.get('alias', {}).items() if nuevo in filas]
+    return preparada
 
 
 def _huella(dato):
