@@ -328,6 +328,12 @@ class Propias(unittest.TestCase):
         # El nombre del medio, un trozo de otro nombre, un solo texto cada día y tres textos.
         self.assertEqual({k: vale[k] for k in ('digital', 'uu', 'percebe', 'nieva')}, dict.fromkeys(('digital', 'uu', 'percebe', 'nieva'), 0))
 
+    def test_ver_se_busca_pero_no_es_lo_propio_de_nadie(self):
+        ind = indice({'2026-12-29': [tit(f'A ver sidra {i}') for i in range(4)]})
+        filas = B.juntar(ind.trozo(i)[1] for i in range(aj.TROZOS))[1]
+        self.assertEqual({x[1]: x[5] for x in filas['a.test']}, {'ver': 0, 'sidra': 1})
+        self.assertEqual(busca(ind, 'ver')['p']['ver']['n'], 4)
+
     def test_el_nombre_de_un_medio_tambien_en_singular_y_sin_articulo(self):
         """«aviso» no es lo propio de «Diario de Avisos», ni «eco» de «L'Eco»."""
         medios = {'avisos.test': {'n': 'Diario de Avisos', 'g': 'Nacional', 'l': 'es'},
