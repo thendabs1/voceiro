@@ -156,7 +156,8 @@ periodo de los que solo queda el recuento: están en las series, no en `n` ni
 en los totales por medio; un día del que no queda nada no está aquí y es `null`
 en `titulares`), `provisional_desde` (o `null`), `trozos` `{indice, titulares}`, `minimos` `{palabra, expresion}`,
 `medios` `{dominio: {n, g, l, titulares}}` (nombre, grupo, idioma y titulares
-del periodo), `sugerencias` `[[clave, texto]]`, `temas` (días con fichero, del
+del periodo), `sugerencias` `[[clave, texto, titulares]]` (los del
+periodo, los mismos que da su ficha o `r`; la que no sale no está), `temas` (días con fichero, del
 último al primero) y `gramaticales` (palabras que no están en el índice).
 
 **Temas de un día**: `fecha`, `provisional`, `titulares`, `medios` y `grupos`

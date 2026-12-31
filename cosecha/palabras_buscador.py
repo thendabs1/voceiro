@@ -517,7 +517,7 @@ def general(ind, temas_dias, sugerencias, provisional_desde):
         k = k if k in ind.post else ind.alias.get(k)
         if k and k not in vistas:
             vistas.add(k)
-            sugeridas.append([k, ind.escrita(k)])
+            sugeridas.append([k, ind.escrita(k), ind.n[k]])
     return {
         'dias': ind.fechas, 'titulares': ind.total_dia, 'medios_dia': ind.medios_dia,
         'periodo': ind.periodo, 'sin_titulares': ind.sin_titulares, 'provisional_desde': provisional_desde,

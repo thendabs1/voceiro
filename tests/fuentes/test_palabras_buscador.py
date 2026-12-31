@@ -75,6 +75,13 @@ class Buscador(unittest.TestCase):
         self.assertEqual(medios, {'a.test': [2, 1], 'b.test': [1, 1], 'c.test': [1, 0]})
         self.assertEqual((x['t'], f['p']['vivienda']['n']), ('vivienda', sum(v[0] for v in medios.values())))
 
+    def test_las_sugerencias_llevan_la_cifra_de_su_ficha(self):
+        g = B.general(self.ind, [], ['Vivienda', 'IA', 'Lugo', 'viviendas', 'marte'], None)
+        # «Lugo» no tiene ficha: su cifra es la de `r`. La que no sale, no está.
+        self.assertEqual(g['sugerencias'], [['vivienda', 'vivienda', 4], ['inteligencia artificial', 'Inteligencia artificial', 3],
+                                            ['lugo', 'Lugo', 2]])
+        self.assertEqual([busca(self.ind, 'vivienda')['p']['vivienda']['n'], busca(self.ind, 'lugo')['r']['lugo']], [4, 2])
+
     def test_van_todos_los_medios_aunque_tengan_un_caso(self):
         medios = {f'm{i}.test': MEDIOS['a.test'] for i in range(60)}
         ind = indice({'2026-12-29': [tit(f'Percebe {i}', d) for i, d in enumerate(medios)]}, medios)
