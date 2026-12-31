@@ -160,7 +160,6 @@ export default {
   "estPocosMedio": "—: source with fewer than {n} headlines",
   "estFormas": "Forms counted",
   "estSaleCon": "Appears with",
-  "estExpresiones": "Phrases containing it",
   "estPorSeparado": "Separately",
   "estComparar": "Compare",
   "estAnadir": "Add another",

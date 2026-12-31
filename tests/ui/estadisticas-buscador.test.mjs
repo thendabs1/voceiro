@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 
 const c = { TextEncoder };
 runInNewContext(readFileSync(new URL('../../front/app/14-estadisticas-buscador.js', import.meta.url), 'utf8')
-  + '\nthis.api = { estClave, estTrozo, estBuscar, estPuntos, estDiasComunes, estTotal, estMediosPalabra, estSugerir, estTitularesPalabra };', c);
-const { estClave, estTrozo, estBuscar, estPuntos, estDiasComunes, estTotal, estMediosPalabra, estSugerir, estTitularesPalabra } = c.api;
+  + '\nthis.api = { estClave, estTrozo, estBuscar, estPuntos, estDiasComunes, estTotal, estMediosPalabra, estSugerir, estContenidas, estTitularesPalabra };', c);
+const { estClave, estTrozo, estBuscar, estPuntos, estDiasComunes, estTotal, estMediosPalabra, estSugerir, estContenidas, estTitularesPalabra } = c.api;
 const copia = v => JSON.parse(JSON.stringify(v));
 const indice = { trozos: { indice: 256 }, gramaticales: ['para', 'las'] };
 // Un índice de mentira: cada clave, en el trozo que le toca.
@@ -90,4 +90,18 @@ test('los titulares salen de sus posiciones, y la lista es la misma mientras lo 
   assert.deepEqual(copia(estTitularesPalabra('cuba', datos)), [{ d: 'a.es', t: 'Uno', u: 'https://a.es/1', f: '2026-12-30', h: '10:00' }]);
   assert.equal(estTitularesPalabra('cuba', datos), estTitularesPalabra('cuba', datos));
   assert.equal(estTitularesPalabra('constructor', datos), null);
+});
+
+test('sobra la expresión que va dentro de otra más larga con casi todos sus titulares, si esa se enseña', () => {
+  const sobran = (...lista) => [...estContenidas(lista.map(([k, n]) => ({ k, n })))];
+  assert.deepEqual(sobran(['azaña en montauban', 27], ['manuel azaña en montauban', 26], ['azaña', 27], ['manuel azaña', 60]), ['azaña en montauban']);
+  assert.deepEqual(sobran(['nuñez feijoo', 151], ['alberto nuñez feijoo', 104]), []);
+  // Justo el 80 %, y por palabras enteras.
+  assert.deepEqual(sobran(['a b', 100], ['a b c', 80]), ['a b']); assert.deepEqual(sobran(['a b', 100], ['a b c', 79]), []); assert.deepEqual(sobran(['a b', 9], ['aa b c', 9], ['a bb', 9]), []);
+  // La mediana ya sobra por la larga: la corta solo si la larga también la cubre.
+  assert.deepEqual(sobran(['a b', 100], ['a b c', 80], ['a b c d', 64]), ['a b c']);
+  assert.deepEqual(sobran(['a b', undefined], ['a b c', 9]), []);
+  const palabras = [['unidos a cuba', 'Unidos a Cuba', 188], ['estados unidos a cuba', 'Estados Unidos a Cuba', 188]], claves = q => copia(estSugerir(q, palabras)).map(x => x.k);
+  assert.deepEqual(claves('unidos'), ['unidos', 'estados unidos a cuba']);
+  assert.deepEqual(copia(estSugerir('Unidos a Cuba', palabras))[0], { ...copia(estSugerir('Unidos a Cuba', palabras))[0], k: 'unidos a cuba', n: 188 });
 });

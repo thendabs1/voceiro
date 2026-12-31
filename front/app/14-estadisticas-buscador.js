@@ -53,10 +53,29 @@ function estMediosPalabra({ d }, { medios, titulares_medio }){
   }
   return lista.sort((a, b) => (b.mil ?? -1) - (a.mil ?? -1) || b.n - a.n);
 }
+// Una expresión sobra si otra más larga que se enseña la lleva dentro y tiene casi
+// todos sus titulares: «Unidos a Cuba» y «Estados Unidos a Cuba». De la más larga a
+// la más corta, para que nunca falten las dos.
+const EST_CONTENIDA = .8;
+function estContenidas(lista){
+  const cifras = new Map(lista.map(x => [x.k, x.n])), sobran = new Set();
+  for (const { k, n } of lista.filter(x => x.k.includes(' ')).sort((a, b) => b.k.length - a.k.length)){
+    if (sobran.has(k)) continue;
+    const partes = k.split(' ');
+    for (let largo = partes.length - 1; largo > 1; largo--) for (let i = 0; i + largo <= partes.length; i++){
+      const corta = partes.slice(i, i + largo).join(' ');
+      if (n >= cifras.get(corta) * EST_CONTENIDA) sobran.add(corta);
+    }
+  }
+  return sobran;
+}
 // La lista llega de más a menos titulares; se le añade cómo se busca lo que se enseña.
 const EST_BUSCABLES = new WeakMap();
 function estBuscables(palabras){
-  if (!EST_BUSCABLES.has(palabras)) EST_BUSCABLES.set(palabras, palabras.map(([k, t, n]) => ({ k, t, n, q: estClave(t) })));
+  if (!EST_BUSCABLES.has(palabras)){
+    const lista = palabras.map(([k, t, n]) => ({ k, t, n, q: estClave(t) })), sobran = estContenidas(lista);
+    EST_BUSCABLES.set(palabras, lista.map(x => ({ ...x, sobra: sobran.has(x.k) })));
+  }
   return EST_BUSCABLES.get(palabras);
 }
 const EST_SUGERENCIAS = 12, EST_SUGERENCIAS_TEMAS = 3;
@@ -68,7 +87,7 @@ function estSugerir(escrito, palabras = [], temas = []){
   const casa = x => ` ${x}`.includes(` ${q}`), entera = x => ` ${x} `.includes(` ${q} `);
   const plural = k => q.startsWith(k) && /^e?s$/.test(q.slice(k.length));
   const orden = x => x.k === q || x.q === q ? 0 : plural(x.k) ? 1 : x.k.startsWith(q) || x.q.startsWith(q) ? 2 : 3;
-  const hay = estBuscables(palabras).filter(x => casa(x.k) || casa(x.q) || plural(x.k)).map(x => [orden(x), x]).sort((a, b) => a[0] - b[0]);
+  const hay = estBuscables(palabras).filter(x => !x.sobra || x.k === q).filter(x => casa(x.k) || casa(x.q) || plural(x.k)).map(x => [orden(x), x]).sort((a, b) => a[0] - b[0]);
   const lista = hay.slice(0, EST_SUGERENCIAS).map(([, x]) => x), primera = hay[0]?.[0] === 0 ? lista.shift() : { k: q, t: escrito.trim() };
   const suyos = temas.map(x => [x, [...x.claves, ...x.nombre.map(estClave)]]).filter(([, c]) => c.some(casa))
     .map(([x, c]) => [c.some(entera), x]).sort((a, b) => b[0] - a[0]);

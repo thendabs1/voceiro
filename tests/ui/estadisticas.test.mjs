@@ -772,11 +772,43 @@ test('la ficha: cifras del periodo, por mil con los totales del trozo, formas, c
   const c = conPalabras(), { detalle } = abrir(c, 'cubas');
   assert.match(detalle, /Cuba<\/h2>/); assert.match(detalle, /<dt>estTitulares<\/dt><dd>30<.*<dt>estMedios<\/dt><dd>2<.*<dt>estPorMil<\/dt><dd>20,0</s);
   assert.match(detalle, /A.ES<\/th>.*<td>29,0<\/td><td>29<\/td>.*B.ES<\/th>.*<td>2,0<\/td><td>1<\/td>/s);
-  assert.match(detalle, /estFormas.*cubas.*estSaleCon.*data-valor="trump".*estExpresiones.*data-valor="cuba libre"/s);
+  assert.match(detalle, /estSaleCon.*data-valor="trump".*estFormas: cuba 28 · cubas 2</s); assert.doesNotMatch(detalle, /cuba libre/);
   assert.match(detalle, /estUltimos\{&quot;n&quot;:&quot;25&quot;,&quot;total&quot;:&quot;30&quot;\}.*data-noticias/s);
   assert.match(abrir(c, 'trump').detalle, /estDistintos\{&quot;n&quot;:&quot;2&quot;,&quot;total&quot;:&quot;12&quot;\}/);
   // El día sin leer corta el trazo y va a rayas; el que no salió es un cero.
   assert.equal(detalle.match(/class="sin-leer/g).length, 1); assert.match(detalle, /title="[^"]*: estsindatos"/); assert.match(detalle, /d="M50\.00 100\.00L83\.33 0\.00"/);
+});
+
+test('la ficha es corta: seis palabras con las que sale, tres medios, y su periodo solo si no es el de la curva', () => {
+  const j = Array.from({ length: 12 }, (_, i) => ['j' + i, 'J' + i, 20 - i]), medios = Array.from({ length: 9 }, (_, i) => `m${i}.es`);
+  const trozo = { ...TROZO, medios, titulares_medio: medios.map(() => 1000), p: { ...TROZO.p, cuba: fichaDe('Cuba', 45, { j, d: medios.flatMap((_, i) => [i, 9 - i, 0]) }) } };
+  const c = conPalabras({ 'palabras-b-000.json': trozo }), { detalle } = abrir(c, 'cuba');
+  assert.equal(detalle.match(/data-zona="ficha"/g).length, 6); assert.equal(detalle.match(/<th scope="row">/g).length, 3); assert.match(detalle, /estVerMedios\{&quot;n&quot;:&quot;9&quot;\}/);
+  assert.equal(detalle.match(/28 dic – 29 dic/g).length, 1); assert.match(detalle, /27 dic – 29 dic/);
+  const igual = conPalabras({ 'palabras-b-000.json': { ...trozo, periodo: ['2026-12-27', '2026-12-29'] } }); assert.equal(abrir(igual, 'cuba').detalle.match(/27 dic – 29 dic/g).length, 1);
+  // Al lado, los datos van antes; en móvil, los titulares tras la curva, los primeros.
+  assert.ok(detalle.indexOf('estPorMedio') < detalle.indexOf('data-noticias')); assert.doesNotMatch(detalle, /est-cortos/);
+  c.movil = true; const corta = c.api.estPantallaPalabras().detalle;
+  assert.ok(corta.indexOf('est-curva') < corta.indexOf('data-noticias') && corta.indexOf('data-noticias') < corta.indexOf('estPorMedio')); assert.match(corta, /est-cortos.*data-valor="titulares-palabra" aria-expanded="false"/s);
+  c.api.s.abiertos.add('titulares-palabra'); assert.doesNotMatch(c.api.estPantallaPalabras().detalle, /est-cortos/);
+});
+
+test('las expresiones de la abierta van debajo de ella, sin repetir; al abrir una siguen las demás', () => {
+  const x = [['ataque a cuba', 'ataque a Cuba', 90], ['unidos a cuba', 'Unidos a Cuba', 50], ['estados unidos a cuba', 'Estados Unidos a Cuba', 50], ['cuba libre', 'Cuba libre', 5]];
+  const p = { ...TROZO.p, cuba: fichaDe('Cuba', 300, { x }), 'cuba libre': fichaDe('Cuba libre', 5, { x: [['la cuba libre', 'La Cuba libre', 5]] }) };
+  const c = conPalabras({ 'palabras-b-000.json': { ...TROZO, p }, 'palabras-lista.json': { generado: 'noche 1', palabras: [['cuba', 'Cuba', 300], ['cubano', 'cubano', 60], ['cuba libre', 'Cuba libre', 5]] } });
+  c.document = { getElementById: () => null, querySelector: () => ({}), querySelectorAll: () => [] };
+  const claves = () => [...c.api.estPantallaPalabras().lista.matchAll(/class="est-sug( est-sug-x)?" data-est="palabra" data-valor="([^"]+)"/g)].map(m => (m[1] ? '+' : '') + m[2]);
+  const suyas = ['+ataque a cuba', '+estados unidos a cuba', '+cuba libre'];
+  assert.deepEqual(claves(), ['cuba', ...suyas, 'reyes magos']);
+  c.api.estElegirPalabra('cuba libre', 'Cuba libre'); assert.deepEqual(claves(), ['cuba', ...suyas, 'reyes magos']);
+  c.api.s.escrito = 'cuba'; assert.deepEqual(claves(), ['cuba', ...suyas, 'cubano']);
+  // La abierta desde otra ficha no está en la lista: va delante; con algo escrito, no se mezcla.
+  c.api.estElegirPalabra('trump', 'Trump'); assert.deepEqual(claves(), ['cuba', 'cubano', 'cuba libre']); c.api.s.escrito = ''; assert.deepEqual(claves(), ['trump', 'cuba', 'reyes magos']);
+  // Al comparar, ninguna; en móvil, al volver a la lista siguen ahí y su trozo se conserva.
+  c.api.s.palabras = [{ k: 'cuba', t: 'Cuba' }, { k: 'trump', t: 'Trump' }]; assert.deepEqual(claves(), ['cuba', 'reyes magos']);
+  c.movil = true; c.requestAnimationFrame = () => {}; c.api.s.palabras = [{ k: 'cuba', t: 'Cuba' }]; c.api.estCerrarDetalle();
+  assert.deepEqual(claves(), ['cuba', ...suyas, 'reyes magos']); assert.ok(c.api.estFicherosQueTocan().includes('palabras-b-000.json'));
 });
 
 test('sin ficha, cada respuesta tiene su rótulo; un fallo de carga no es ninguna de ellas', () => {

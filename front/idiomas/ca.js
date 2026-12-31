@@ -160,7 +160,6 @@ export default {
   "estPocosMedio": "—: mitjà amb menys de {n} titulars",
   "estFormas": "Formes comptades",
   "estSaleCon": "Surt amb",
-  "estExpresiones": "Expressions que la contenen",
   "estPorSeparado": "Per separat",
   "estComparar": "Compara",
   "estAnadir": "Afegeix-ne una altra",

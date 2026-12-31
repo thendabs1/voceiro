@@ -134,9 +134,11 @@
 .est-caja{display:grid;gap:2px;margin-top:10px;max-width:32em}
 .est-caja label{font-weight:600}
 .est-caja input{font:inherit;font-size:max(1em,16px);color:var(--fg);background:var(--bg);border:1px solid var(--btn-border);border-radius:6px;min-height:44px;padding:0 10px;width:100%;box-sizing:border-box}
-.estadisticas-panel .est-sug{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 8.5em;gap:10px;align-items:center;width:100%;padding:0 8px;font-variant-numeric:tabular-nums;scroll-margin:calc(var(--est-barra,0px) + 8px) 0 8px}
+.estadisticas-panel .est-sug{display:grid;grid-template-columns:minmax(0,1fr) 5em 3.4em;gap:8px;align-items:center;width:100%;padding:3px 8px;font-variant-numeric:tabular-nums;scroll-margin:calc(var(--est-barra,0px) + 8px) 0 8px}
 .estadisticas-panel .est-sug[aria-current],.estadisticas-panel .est-sug[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
-.est-sug b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est-sug b{font-weight:600;overflow-wrap:anywhere;line-height:1.25}
+/* Las expresiones de la palabra abierta, debajo de ella. */
+.estadisticas-panel .est-sug-x{padding-left:22px}.est-sug-x b{font-weight:400}
 .est-sug small{font-size:.86em;color:var(--muted)}
 .est-sug span{font-size:.86em;text-align:right;white-space:nowrap}
 .est-det-botones{display:flex;flex:none;gap:4px}
@@ -159,6 +161,10 @@
 .est-muestra{width:26px;height:8px;margin-right:6px}
 .estadisticas-panel .est-curva-pie{margin:4px 0 10px}
 .est-bloque{margin-top:14px}
+/* La ficha: datos y titulares, al lado si caben. */
+.est-ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 24px;align-items:start}
+.est-ficha>*{min-width:0}.est-titulares>h3:first-child{margin-top:4px}
+.estadisticas-panel .est-formas{margin-top:10px}
 .est-chips{display:flex;flex-wrap:wrap;gap:6px}
 .estadisticas-panel .est-chips button{border:1px solid var(--btn-border);border-radius:16px;padding:0 10px;max-width:100%;overflow-wrap:anywhere}
 .est-chips small{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -200,11 +206,13 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .estadisticas-panel .est-ico{width:32px}
   .estadisticas-panel .est-fila{min-height:25px}.estadisticas-panel .est-mas{min-height:28px}
   .estadisticas-panel .est-cab{min-height:20px}
-  .est-caja input{min-height:36px;font-size:1em}.estadisticas-panel .est-chips button{min-height:26px}
+  .est-caja input{min-height:36px;font-size:1em}.est-chips{gap:4px}.estadisticas-panel .est-chips button{min-height:24px;padding:0 7px;font-size:.9em}
 }
 /* Con el dedo no se acierta un día en el eje ni una semana en la serie: están ‹ › y la
    hoja. En la serie, solo sus barras: el toque caería en la hoja, que se cierra. */
 @media(pointer:coarse){.est-ejes,.est-citas .est-tira,.est-serie>*{pointer-events:none}}
+/* En «Palabras» manda la ficha: la lista, estrecha. */
+@media(min-width:761px){.estadisticas-panel[data-vista="palabras"] .est-cuerpo{grid-template-columns:320px minmax(0,1fr)}}
 @media(max-width:760px){
   .estadisticas-panel{font-size:.82em}
   .est-cabecera{gap:6px 8px}
@@ -228,6 +236,10 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .est-tema small{grid-area:2/1/span 2;align-self:start;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
   .estadisticas-panel .est-sug{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:5px 8px;min-height:48px}
   .est-sug b{grid-column:1/-1}
+  .est-ficha{display:block}
+  .est-cortos li:nth-child(n+6){display:none}
+  .estadisticas-panel .est-sug-x{padding-left:22px}
+  .estadisticas-panel .est-titulares .est-mas{padding-left:0}
   .est-detalle{position:static;max-height:none;border-left:0;border-top:1px solid var(--border);padding:12px 0 0;margin:0}
   .estadisticas-panel .est-fila{grid-template-columns:minmax(0,1fr) 112px 3.4em;gap:7px}
   .est-cab :is(.est-v,.est-p){font-size:.7em}
