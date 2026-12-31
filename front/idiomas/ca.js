@@ -87,7 +87,7 @@ export default {
   "estActualizar": "Actualitzar",
   "estCerrar": "Tancar estadístiques",
   "estReintentar": "Tornar a provar",
-  "estProvisionalDesconocido": "No consta quins dies són provisionals.",
+  "estProvisionalDesconocido": "No consta quins dies són provisionals",
   "estRevisable": "provisional",
   "estGenerado": "Actualitzat: {fecha}",
   "estCargando": "Carregant…",
