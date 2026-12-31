@@ -40,8 +40,8 @@ def ventaja(a, total_a, b, total_b):
     """Cuánto más sale algo en A que en B, en desviaciones (logaritmo de la
     razón de momios entre su error): un medio grande no gana por serlo y con
     pocos casos se queda cerca de cero."""
-    momios = lambda n, t: math.log((n + .5) / (t - n + .5))
-    return (momios(a, total_a) - momios(b, total_b)) / math.sqrt(1 / (a + .5) + 1 / (b + .5))
+    si_a, no_a, si_b, no_b = (x + .5 for x in (a, total_a - a, b, total_b - b))
+    return math.log(si_a * no_b / (no_a * si_b)) / math.sqrt(1 / si_a + 1 / no_a + 1 / si_b + 1 / no_b)
 
 
 def por_mil(n, total):
@@ -100,8 +100,15 @@ class Indice:
                 for p in {q for q in k.split(' ') if buscable(q)}:
                     self.con[p].append(k)
         self.n = {k: sum(len(self.filas[f][1]) for f in v) for k, v in self.post.items()}
-        self.lugares = lugares.todos()
+        self.lugares = lugares.todos(self._sale)
         self._familias()
+
+    def _sale(self, nombre):
+        """¿Aparece ese nombre, dado como lista de palabras, en la ventana?"""
+        ps = [self.voc.clave(p) for p in nombre]
+        while ps and ps[0] in aj.VACIAS:
+            ps = ps[1:]
+        return ' '.join(ps) in self.post
 
     def _claves(self, x):
         """{(clave, forma escrita ya plegada)} de un titular. Una palabra que
@@ -156,7 +163,8 @@ class Indice:
         if ' ' in k:
             e = self.escritas[k]
             return max(e, key=lambda f: (e[f], f)) if e else max(self.variantes[k], key=self.variantes[k].get)
-        return voc.escrita.get(k, k)
+        # La forma que más se usa: «elecciones», aunque la clave sea «eleccion».
+        return voc.escrita[max(self.variantes[k], key=lambda f: (self.variantes[k][f], f))]
 
     def propio(self, k):
         """¿Nombre propio? Una expresión lo es si lo son sus palabras."""

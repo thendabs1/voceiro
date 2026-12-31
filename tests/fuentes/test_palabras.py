@@ -116,6 +116,13 @@ class Vocabulario(unittest.TestCase):
         self.assertTrue(self.voc.sustantivo('incendio'))
         self.assertFalse(self.voc.sustantivo('valida'))
 
+    def test_plurales_que_lo_parecen(self):
+        voc = P.Vocabulario([[tit(f'Hoy {a} {i}') for a, n in (
+            ('la crisis', 40), ('crisi', 3), ('líderes', 5), ('líder', 4), ('lidere', 2), ('taxis', 3), ('taxi', 9),
+            ('vino', 5), ('vi', 5), ('lluvia', 5)) for i in range(n)]])
+        self.assertEqual([voc.clave(c) for c in ('crisis', 'lideres', 'taxis', 'vino')],
+                         ['crisis', 'lider', 'taxi', 'vino'])
+
     def test_junta_plurales_pero_no_nombres(self):
         self.assertEqual(self.voc.clave('incendios'), 'incendio')
         self.assertEqual(self.voc.clave('reyes'), 'reyes')

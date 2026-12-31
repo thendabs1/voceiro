@@ -4,6 +4,7 @@ dice de qué se habla. Salen de shared/territorios/."""
 import json
 import re
 
+from . import palabras_ajustes as aj
 from .palabras import _RE_PALABRA, plegar
 from .palabras_nombres import SHARED
 
@@ -23,26 +24,31 @@ gomera hierro palma euskadi euskal herria catalunya castilla mancha""".split())
 
 
 def _partes(texto):
-    return {plegar(m.group()) for m in _RE_PALABRA.finditer(texto)}
+    return [plegar(m.group()) for m in _RE_PALABRA.finditer(texto)]
 
 
-def todos():
+def todos(sale):
     """{comunidad: palabras que forman nombres de sitio en ella}, con sus
-    partes: «Don» y «Benito»."""
+    partes: «Don» y «Benito». De un municipio, solo si su nombre entero sale en
+    los titulares (`sale(palabras)`): por Junta de Traslaloma, que no sale, la
+    Junta no es un sitio en Castilla y León."""
     leer = lambda f: json.loads((SHARED / 'territorios' / f).read_text(encoding='utf-8'))
     adm, municipios = leer('administracion.json'), leer('municipios.json')['municipios']
     region = {c: nombre for c, nombre, _ in adm['regiones']}
-    out = {nombre: _partes(nombre) | OTROS for nombre in region.values()}
+    out = {nombre: {*_partes(nombre), *OTROS} for nombre in region.values()}
     de = {}
     for c, nombre, r in adm['provincias']:
         de[c] = region[r]
-        out[region[r]] |= _partes(nombre)
+        out[region[r]].update(_partes(nombre))
     for c, _, nombre in municipios:
-        out[de[c[:2]]] |= _partes(nombre)
+        for x in nombre.split('/'):             # «Elche/Elx»
+            if sale(ps := _partes(x)):
+                out[de[c[:2]]].update(ps)
     return out
 
 
 def es_lugar(clave, lugares):
-    """¿Es solo un sitio o un gentilicio? «junta de andalucia» no lo es."""
-    return all(p in lugares or _RE_GENTILICIO.fullmatch(p)
-               for p in clave.split(' ') if len(p) > 2)
+    """¿Es solo un sitio o un gentilicio? «junta de andalucia» no lo es, ni
+    «pp»: hace falta alguna palabra, y que todas lo sean."""
+    ps = [p for p in clave.split(' ') if p not in aj.VACIAS]
+    return bool(ps) and all(p in lugares or _RE_GENTILICIO.fullmatch(p) for p in ps)

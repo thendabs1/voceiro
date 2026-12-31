@@ -58,6 +58,13 @@ class Buscador(unittest.TestCase):
         self.assertEqual(x['v'], {'vivienda': 4, 'viviendas': 1})
         medios = {f['medios'][x['d'][i]]: x['d'][i + 1:i + 3] for i in range(0, len(x['d']), 3)}
         self.assertEqual(medios, {'a.test': [2, 1], 'b.test': [1, 1], 'c.test': [1, 0]})
+        self.assertEqual((x['t'], f['p']['vivienda']['n']), ('vivienda', sum(v[0] for v in medios.values())))
+
+    def test_van_todos_los_medios_aunque_tengan_un_caso(self):
+        medios = {f'm{i}.test': MEDIOS['a.test'] for i in range(60)}
+        ind = indice({'2026-12-29': [tit(f'Percebe {i}', d) for i, d in enumerate(medios)]}, medios)
+        d = busca(ind, 'percebe')['p']['percebe']['d']
+        self.assertEqual((sorted(d[::3]), set(d[1::3])), (list(range(60)), {1}))
 
     def test_formas_y_nombres_llevan_a_su_clave(self):
         self.assertEqual(busca(self.ind, 'viviendas')['a']['viviendas'], 'vivienda')
@@ -86,6 +93,12 @@ class Buscador(unittest.TestCase):
 
 
 class Propias(unittest.TestCase):
+    def test_ventaja_con_todo_su_error(self):
+        # A mano: ln((100,5·50,5)/(0,5·50,5)) / √(1/100,5 + 1/0,5 + 2/50,5) = 5,303 / 1,432.
+        self.assertAlmostEqual(B.ventaja(100, 100, 50, 100), 3.70, places=2)
+        self.assertAlmostEqual(B.ventaja(10, 1000, 100, 10000), 0, delta=.2)
+        self.assertAlmostEqual(B.ventaja(5, 50, 9, 40), -B.ventaja(9, 40, 5, 50))
+
     def setUp(self):
         medios = {f'{c}{i}.test': {'n': f'{c}{i}', 'g': f'Regional · {n}', 'l': 'es'}
                   for c, n in (('g', 'Galicia'), ('a', 'Asturias')) for i in range(3)}
@@ -118,11 +131,20 @@ class Propias(unittest.TestCase):
 
 class Lugares(unittest.TestCase):
     def test_solo_un_sitio_o_un_gentilicio(self):
-        galicia = L.todos()['Galicia']
+        galicia = L.todos(lambda ps: True)['Galicia']
         for k in ('lugo', 'santiago de compostela', 'gallega', 'coruñes'):
             self.assertTrue(L.es_lugar(k, galicia), k)
         self.assertFalse(L.es_lugar('xunta de galicia', galicia))
         self.assertFalse(L.es_lugar('cadiz', galicia))
+        self.assertFalse(L.es_lugar('pp', galicia))
+        self.assertFalse(L.es_lugar('de la', galicia))
+
+    def test_un_municipio_que_no_sale_no_presta_sus_palabras(self):
+        cyl = L.todos(lambda ps: ps == ['aranda', 'de', 'duero'])['Castilla y León']
+        self.assertTrue(L.es_lugar('aranda', cyl))
+        self.assertTrue(L.es_lugar('leon', cyl))
+        self.assertFalse(L.es_lugar('junta', cyl))
+        self.assertFalse(L.es_lugar('junta de castilla y leon', cyl))
 
 
 class Guion(unittest.TestCase):

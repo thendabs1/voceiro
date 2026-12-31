@@ -196,13 +196,17 @@ class Vocabulario:
         for c, n in self.cuenta.items():
             if len(c) < 4 or not c.endswith('s') or c in aj.VACIAS:
                 continue
+            posibles = []
             for fin, sing in _PLURALES:
                 b = c[:-len(fin)] + sing
                 if (c.endswith(fin) and len(b) > 2 and b not in aj.VACIAS and self.cuenta[b] >= 2
                         and (fin != 's' or b[-1] in 'aeiou') and (fin != 'es' or b[-1] in 'rlndjys')
+                        # «crisis» no es el plural del «crisi» catalán; «taxis», sí.
+                        and (b[-1] not in 'iu' or self.cuenta[b] >= 0.1 * n)
                         and not self.nombre_propio(c) and not self.nombre_propio(b)):
-                    out[c] = b
-                    break
+                    posibles.append(b)
+            if posibles:        # «líderes»: antes «líder» que «lidere»
+                out[c] = max(posibles, key=lambda b: (self.cuenta[b], b))
         return out
 
     def clave(self, c):

@@ -181,7 +181,7 @@ Ficha de una palabra (faltan las que no traen nada):
 
 | Campo | Contenido |
 | --- | --- |
-| `t` | Cómo se escribe. |
+| `t` | Cómo se enseña: la forma que más se usa («elecciones», con clave `eleccion`). |
 | `n` | Titulares en el periodo. |
 | `s`, `m` | Series de titulares y de medios distintos por día. |
 | `np` | 1 si es un nombre propio. |
@@ -189,6 +189,25 @@ Ficha de una palabra (faltan las que no traen nada):
 | `d` | De tres en tres: medio, titulares y cuántos de ellos llevaba también otro medio ese día. Están **todos**, sin corte: el total por comunidad o idioma se suma de aquí con `medios` de `palabras.json`. |
 | `j` | `[[clave, texto, titulares]]` con las que sale mucho más de lo que tocaría. |
 | `x` | `[[clave, texto, titulares]]` de expresiones que la contienen. |
+
+**Dónde hay corte y dónde no.** De una palabra con ficha están todos los
+medios que la llevan, aunque sea una vez: un medio que no está en `d` es un
+cero de verdad si tiene titulares en `palabras.json`; si no los tiene, no hay
+dato. Sí tienen corte, y lo que falta no es un cero:
+
+| Qué | Corte |
+| --- | --- |
+| Palabras con 1 o 2 titulares | Solo la cifra, en `r`: sin medios, serie ni titulares. |
+| Expresiones | Desde 5 titulares distintos en el periodo. |
+| `j` | 12, juntas en 3 titulares o más y al menos el triple de lo que tocaría. |
+| `x` | Las 8 mayores. |
+| Titulares por palabra | Los 25 últimos, uno por texto. |
+| `palabras` de un medio | Desde `minimo` (2) titulares en él. |
+| Temas de un día | 30, con 6 medios o más. |
+
+Solo se juntan los plurales, cuando el singular también se usa, y las formas
+de la tabla de nombres. Nunca por prefijo: «vino» no trae «vi» ni «vinoteca».
+Se juntan en la misma lengua: «habitatge» es otra clave que «vivienda».
 
 En `palabras-t-NNN.json` (otro número de trozos), `p[clave]` son posiciones en
 `t`, de más a menos reciente: `[medio, titular, enlace, día, hora, cuántos
