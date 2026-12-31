@@ -4,6 +4,9 @@
 // ({dominio: {g, l}}). Cuenta la prensa regional: la comunidad es la del medio,
 // no la del asunto.
 //
+// Los recuentos tienen que venir enteros (`minimo` 1): un medio que no está en
+// una palabra es un cero.
+//
 // Umbrales medidos con los titulares del 9 al 30/12/2026:
 // - Entre comunidades, una palabra corriente varía en torno a un 27 %. Con 15
 //   casos esperados el error de muestreo ya es de ese tamaño: con menos no se
@@ -14,7 +17,7 @@
 // - Entre medias (Extremadura, Murcia), la cifra se da, y se dice qué medio la
 //   decide si sin él cambiaría más de un 30 %.
 
-import { suma, porMil, titularesDe, casosDe, margen, ventaja, sinRepetir } from './numeros.js';
+import { suma, porMil, titularesDe, casosDe, exigirCompletos, margen, ventaja, sinRepetir } from './numeros.js';
 
 export const MIN_TITULARES = 1000;
 export const MIN_ESPERADOS = 15;
@@ -58,8 +61,9 @@ function resumen(recuentos, dominios){
 // Cada fila: { comunidad, estado, medios, titulares, n, porMil, margen, decide,
 // sinIdioma }. Sin cifra (porMil null) si el estado no es 'ok': 'sin_datos',
 // 'pocos', 'un_medio' o 'idioma'. `decide`: {dominio, sinEl} si un
-// solo medio mueve la cifra. `hasta`, si parte pudo no guardarse.
+// solo medio mueve la cifra: el que más la mueve, que no siempre es `mayor`.
 export function palabraPorComunidad(recuentos, fichas, claves){
+  exigirCompletos(recuentos);
   const clavesEn = d => Array.isArray(claves) ? claves : claves[fichas[d]?.l || 'es'];
   const sabe = d => !!clavesEn(d);
   const filas = comunidades(recuentos, fichas).map(c => {
@@ -68,20 +72,21 @@ export function palabraPorComunidad(recuentos, fichas, claves){
     const r = resumen(recuentos, dominios);
     const casos = dominios.map(d => ({ dominio: d, total: titularesDe(recuentos, d), ...casosDe(recuentos, clavesEn(d), d) }));
     return {
-      comunidad: c.comunidad, estado: c.estado === 'ok' && fuera.length && r.estado !== 'ok' ? 'idioma' : r.estado === 'sin_datos' ? c.estado : r.estado,
+      // 'idioma' si es lo que falta: sin quitar esos medios habría cifra, o no queda ninguno.
+      comunidad: c.comunidad, estado: r.estado !== 'ok' && fuera.length && (c.estado === 'ok' || !dominios.length) ? 'idioma' : r.estado,
       medios: dominios.length, titulares: r.titulares, mayor: r.mayor, casos,
-      n: suma(casos.map(x => x.n)), hasta: suma(casos.map(x => x.hasta)),
+      n: suma(casos.map(x => x.n)),
       sinIdioma: [...new Set(fuera.map(d => fichas[d].l))],
     };
   });
   // La media sale también de las que no dan para una cifra propia.
-  const n = suma(filas.map(f => f.n)), hasta = suma(filas.map(f => f.hasta)), titulares = suma(filas.map(f => f.titulares));
+  const n = suma(filas.map(f => f.n)), titulares = suma(filas.map(f => f.titulares));
   const media = porMil(n, titulares);
   for (const f of filas){
-    if (f.estado === 'ok' && f.titulares * hasta / titulares < MIN_ESPERADOS) f.estado = 'pocos';
+    if (f.estado === 'ok' && f.titulares * n / titulares < MIN_ESPERADOS) f.estado = 'pocos';
     const ok = f.estado === 'ok';
     f.porMil = ok ? porMil(f.n, f.titulares) : null;
-    f.margen = ok ? margen(f.n, f.titulares, f.hasta) : null;
+    f.margen = ok ? margen(f.n, f.titulares) : null;
     f.decide = ok ? quienDecide(f) : null;
     delete f.casos;
   }
@@ -131,6 +136,7 @@ export function idiomasSinPalabra(recuentos, fichas, claves){
 // más de dos tercios de los casos: si no, es cosa de ese medio.
 const MIN_CASOS = 10, VENTAJA = 4;
 export function propiasDeComunidad(recuentos, fichas, comunidad, { vale = () => true, esNombre = null, max = 10 } = {}){
+  exigirCompletos(recuentos);
   const todas = comunidades(recuentos, fichas), c = todas.find(x => x.comunidad === comunidad);
   if (!c || c.estado !== 'ok') return { estado: c?.estado ?? 'sin_datos', palabras: [] };
   const titularesPorIdioma = new Map();
@@ -155,10 +161,10 @@ export function propiasDeComunidad(recuentos, fichas, comunidad, { vale = () => 
     const casos = suyos.map(d => casosDe(recuentos, [clave], d).n), n = suma(casos);
     const medios = casos.filter(x => x > 0).length;
     if (n < MIN_CASOS || medios < minMedios || Math.max(...casos) > n * 2 / 3) continue;
-    const fuera = demas.map(d => casosDe(recuentos, [clave], d));
-    const fuerza = ventaja(n, total, suma(fuera.map(x => x.hasta)), totalDemas);
+    const fuera = suma(demas.map(d => casosDe(recuentos, [clave], d).n));
+    const fuerza = ventaja(n, total, fuera, totalDemas);
     if (fuerza < VENTAJA) continue;
-    palabras.push({ clave, n, medios, porMil: porMil(n, total), demas: porMil(suma(fuera.map(x => x.n)), totalDemas), fuerza });
+    palabras.push({ clave, n, medios, porMil: porMil(n, total), demas: porMil(fuera, totalDemas), fuerza });
   }
   palabras.sort((a, b) => b.fuerza - a.fuerza || a.clave.localeCompare(b.clave));
   return { estado: 'ok', idioma, soloNombres, medios: suyos.length, titulares: total, palabras: sinRepetir(palabras, max) };

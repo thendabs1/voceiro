@@ -22,8 +22,10 @@ export function titularesDe(recuentos, dominio){
 
 // Casos de una o varias claves en un medio: { n, hasta }. `hasta` pasa de n
 // cuando alguna clave pudo quedarse sin guardar por salir muy poco. Un titular
-// con dos variantes a la vez cuenta dos veces: con palabras de idiomas
-// distintos es rarísimo, y nunca se pasa del total del medio.
+// con dos variantes a la vez cuenta dos veces: con recuentos por palabra no se
+// puede evitar. Medido del 9 al 30/12/2026 con las 45 filas de variantes.js:
+// infla menos del 0,7 % en 42, y un 8,5 % en el peor caso («salario» y
+// «sueldo» en Asturias), dentro del margen de esa cifra.
 export function casosDe(recuentos, claves, dominio){
   const tope = titularesDe(recuentos, dominio) ?? 0;
   const corte = Math.max(0, (recuentos.minimo ?? 1) - 1);
@@ -46,26 +48,33 @@ export function parteCompartida(recuentos, claves, dominio){
   return Math.min(1, casosDe({ ...recuentos, claves: recuentos.copias, minimo: 1 }, claves, dominio).n / n);
 }
 
-// Margen de una proporción (Wilson, 90 %), por mil. `hasta` abre el extremo
-// alto con lo que pudo quedarse sin guardar.
+// Para sumar medios hacen falta todos: con lo menor de `minimo` sin guardar, un
+// cero podría ser cualquier cosa y la cifra saldría falsa.
+export function exigirCompletos(recuentos){
+  if ((recuentos.minimo ?? 1) > 1) throw new RangeError('Por comunidad hacen falta recuentos sin mínimo');
+}
+
+// Margen de una proporción (Wilson, 90 %), por mil.
 const Z90 = 1.645;
-export function margen(n, total, hasta = n){
+export function margen(n, total){
   if (!(total > 0)) return null;
-  const extremo = (casos, signo) => {
-    const p = casos / total, z2 = Z90 * Z90 / total;
+  const extremo = signo => {
+    const p = n / total, z2 = Z90 * Z90 / total;
     const centro = p + z2 / 2;
     const ancho = Z90 * Math.sqrt((p * (1 - p) + z2 / 4) / total);
     return 1000 * Math.min(1, Math.max(0, (centro + signo * ancho) / (1 + z2)));
   };
-  return [extremo(n, -1), extremo(hasta, 1)];
+  return [extremo(-1), extremo(1)];
 }
 
 // Cuánto más sale algo en A que en B, en desviaciones: logaritmo de la razón
 // de momios entre su error. Compara proporciones, así que un medio grande no
-// gana por publicar más; y con pocos casos se queda cerca de cero.
+// gana por publicar más; y con pocos casos se queda cerca de cero. null si
+// falta alguno de los dos totales.
 export function ventaja(a, totalA, b, totalB){
-  const momios = (n, total) => Math.log((n + .5) / (total - n + .5));
-  return (momios(a, totalA) - momios(b, totalB)) / Math.sqrt(1 / (a + .5) + 1 / (b + .5));
+  if (!(totalA > 0 && totalB > 0)) return null;
+  const si = [a + .5, b + .5], no = [totalA - a + .5, totalB - b + .5];
+  return Math.log(si[0] / no[0] * no[1] / si[1]) / Math.sqrt(suma([...si, ...no].map(x => 1 / x)));
 }
 
 // De una lista ya ordenada ({clave, n}), sin repetir palabra. Si la mitad de

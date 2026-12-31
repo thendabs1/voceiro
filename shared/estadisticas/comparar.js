@@ -52,8 +52,9 @@ const SECCIONES = {
 const IDIOMA_EN_RUTA = /^(es|ca|gl|eu|en)$/;
 
 // Secciones en % de los titulares de cada medio. secciones: {nombre: n}, que
-// solo trae las primeras de cada uno: de lo que falta se sabe que no pasa de
-// la menor que sí está (`tope`), no que sea cero.
+// solo trae las primeras de cada uno: de lo que falta se sabe que como mucho
+// iguala a la menor que sí está (`hasta`, en %), no que sea cero. Con `completas`
+// sí lo es.
 export function repartoSecciones(medios){
   const listas = medios.map(({ secciones, titulares, completas = false }) => {
     const juntas = new Map();
@@ -72,7 +73,7 @@ export function repartoSecciones(medios){
     medios: listas.map(l => {
       if (l.estado !== 'ok') return null;
       const n = l.juntas.get(seccion);
-      return n != null ? { pct: 100 * n / l.titulares } : { menosDe: 100 * l.tope / l.titulares };
+      return n != null || !l.tope ? { pct: 100 * (n || 0) / l.titulares } : { hasta: 100 * l.tope / l.titulares };
     }),
   }));
   const mayor = f => Math.max(0, ...f.medios.map(m => m?.pct || 0));
@@ -84,7 +85,8 @@ export function repartoSecciones(medios){
 // fichas: {dominio: {l}}. Entre idiomas distintos saldría el diccionario, no
 // los asuntos: se comparan solo los nombres propios (`soloNombres`) o, sin
 // esNombre(clave), se responde 'idiomas'. vale(clave) deja fuera fechas, etc.
-export function palabrasPropias(recuentos, dominios, { fichas = {}, vale = () => true, esNombre = null, max = 8 } = {}){
+export function palabrasPropias(recuentos, lista, { fichas = {}, vale = () => true, esNombre = null, max = 8 } = {}){
+  const dominios = [...new Set(lista)];
   const estados = Object.fromEntries(dominios.map(d => {
     const n = titularesDe(recuentos, d);
     return [d, n == null ? 'sin_datos' : n < MIN_TITULARES ? 'pocos' : 'ok'];

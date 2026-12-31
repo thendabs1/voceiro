@@ -26,8 +26,6 @@ test('lo que no se guardó es «menos de», no cero', () => {
   assert.deepEqual(casosDe(r, ['luz'], 'a.es'), { n: 0, hasta: 2 });
   assert.deepEqual(casosDe({ ...r, minimo: 1 }, ['luz'], 'a.es'), { n: 0, hasta: 0 });
   assert.deepEqual(casosDe(r, ['constructor'], 'a.es'), { n: 0, hasta: 2 });
-  const [, alto] = margen(0, 1000, 2), [, exacto] = margen(0, 1000);
-  assert.ok(alto > exacto);
 });
 
 test('las variantes se suman sin pasar de los titulares del medio', () => {
@@ -47,6 +45,9 @@ test('ventaja compara proporciones, no volumen', () => {
   cerca(ventaja(10, 1000, 100, 10000), 0, .2);
   assert.ok(ventaja(30, 1000, 100, 10000) > 4);
   assert.ok(ventaja(3, 1000, 10, 10000) < 2.5);   // pocos casos no convencen
+  cerca(ventaja(100, 100, 50, 100), 3.7, .01);    // el error es de las cuatro casillas
+  assert.equal(ventaja(0, 0, 0, 100), null);
+  assert.equal(ventaja(0, 100, 0, 0), null);
 });
 
 test('de una expresión y sus palabras queda lo que se entiende', () => {
@@ -96,7 +97,9 @@ test('secciones: totales distintos, nombres distintos y lo que falta no es cero'
   const fila = s => r.filas.find(f => f.seccion === s).medios;
   assert.deepEqual(fila('espana'), [{ pct: 30 }, { pct: 30 }, null, null]);
   assert.deepEqual(fila('internacional'), [{ pct: 10 }, { pct: 20 }, null, null]);
-  assert.deepEqual(fila('cultura')[1], { menosDe: 20 });
+  assert.deepEqual(fila('cultura')[1], { hasta: 20 });   // otra con 20 pudo quedarse fuera
+  const c = repartoSecciones([{ titulares: 100, secciones: { espana: 30 }, completas: true }, { titulares: 100, secciones: { cultura: 9 } }]);
+  assert.deepEqual(c.filas.find(f => f.seccion === 'cultura').medios, [{ pct: 0 }, { pct: 9 }]);
   assert.equal(r.filas[0].seccion, 'espana');
 });
 
@@ -110,6 +113,14 @@ test('palabras propias: gana la proporción, no el tamaño', () => {
   }), ['gr.es', 'pq.es'], { fichas: cast });
   assert.deepEqual(r.medios['gr.es'], []);
   assert.deepEqual(r.medios['pq.es'].map(x => [x.clave, x.porMil, x.otros[0].porMil]), [['juez', 50, 5]]);
+});
+
+test('un medio repetido no compite consigo mismo', () => {
+  const r = dos({ juez: { 'gr.es': 40, 'pq.es': 40 } });
+  const de = (...ds) => palabrasPropias(r, ds, { fichas: cast });
+  assert.equal(de('pq.es', 'pq.es').estado, 'pocos');
+  assert.deepEqual(de('pq.es', 'pq.es', 'gr.es'), de('pq.es', 'gr.es'));
+  assert.equal(de('pq.es', 'gr.es').medios['pq.es'].length, 1);
 });
 
 test('con tres medios hay que ganar a cada uno', () => {
@@ -189,6 +200,13 @@ test('las variantes de idioma cambian la cifra; sin ellas, ese idioma no cuenta'
   assert.deepEqual(fila(sin, 'Galicia').sinIdioma, ['gl']);
 });
 
+test('sin ningún medio en ese idioma, lo que falta es el idioma', () => {
+  const r = palabraPorComunidad(rec, fichas, { ca: ['habitatge'] });
+  for (const c of ['Aragón', 'Ceuta', 'La Rioja']) assert.equal(fila(r, c).estado, 'idioma', c);
+  assert.equal(fila(r, 'Melilla').estado, 'sin_datos');
+  assert.equal(fila(palabraPorComunidad(rec, fichas, { es: ['vivienda'] }), 'La Rioja').estado, 'un_medio');
+});
+
 test('se mira lo esperado: no salir es un dato si había dónde', () => {
   const claves = { mar: { 'g1.es': 100, 'g2.es': 80 } };
   const a = fila(palabraPorComunidad({ titulares, claves }, fichas, { es: ['mar'] }), 'Aragón');
@@ -199,12 +217,13 @@ test('se mira lo esperado: no salir es un dato si había dónde', () => {
   assert.equal(poco.porMil, null);
 });
 
-test('con cifras sin guardar, el margen se abre por arriba y no por abajo', () => {
-  const claves = { mar: { 'g1.es': 60, 'g2.es': 60 } };
-  const de = minimo => fila(palabraPorComunidad({ titulares, claves, minimo }, fichas, { es: ['mar'] }), 'Aragón');
-  assert.equal(de(30).hasta, 87);
-  assert.equal(de(30).margen[0], de(1).margen[0]);
-  assert.ok(de(30).margen[1] > 87 / 5 && de(1).margen[1] < 1);
+test('por comunidad no valen recuentos con las cifras pequeñas sin guardar', () => {
+  // Con minimo 30 y nada guardado salía un 0 «con datos» donde podía haber 87 casos.
+  const cortados = { titulares, claves: { mar: {} }, minimo: 30 };
+  assert.throws(() => palabraPorComunidad(cortados, fichas, ['mar']), RangeError);
+  assert.throws(() => propiasDeComunidad(cortados, fichas, 'Galicia'), RangeError);
+  // Completos, no salir en ningún sitio es no llegar a lo esperado.
+  assert.ok(palabraPorComunidad({ ...cortados, minimo: 1 }, fichas, ['mar']).filas.every(f => f.porMil === null));
 });
 
 test('se dice qué medio decide la cifra', () => {
