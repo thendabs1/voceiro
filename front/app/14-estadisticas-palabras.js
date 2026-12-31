@@ -100,15 +100,17 @@ function estCurva(series){
   nombres.forEach((n, i) => { n.y = Math.max(n.y, i ? nombres[i - 1].y + 17 : 7); });
   for (let i = nombres.length - 1, tope = 92; i >= 0; i--){ nombres[i].y = Math.min(nombres[i].y, tope); tope = nombres[i].y - 17; }
   const textos = dias.map((_, i) => texto(i));
+  const sinEstado = series.filter(s => !estMismaNoche(s.trozo));
+  const nota = sinEstado.length ? (sinEstado.length < series.length ? sinEstado.map(s => s.nombre).join(', ') + ' · ' : '') + t('estProvisionalDesconocido') : '';
   const huecos = (s, i) => {
     const d = s.puntos.map((p, j) => p.provisional ? `M${x(j).toFixed(2)} ${y(p.mil).toFixed(2)}h.01` : '').join('');
     return d && `<path class="est-t${i} est-aro" d="${d}"/><path class="est-aro-c" d="${d}"/>`;
   };
   return `${estTitulo('estPorMil', estEntre([dias[0].fecha, dias.at(-1).fecha]), estPorMil(max))}
-    <div class="est-curva${varias ? ' est-varias' : ''}" role="img" aria-label="${escapeHtml(`${t('estPorMil')}. ${textos.join('; ')}`)}">
+    <div class="est-curva${varias ? ' est-varias' : ''}" role="img" aria-label="${escapeHtml(`${t('estPorMil')}. ${textos.join('; ')}${nota ? '. ' + nota : ''}`)}">
       <div class="est-curva-dias">${dias.map((p, i) => `<span class="${series.every(s => s.puntos[i].mil == null) ? 'sin-leer' : ''}${dia(i) ? ' est-hoy' : ''}" title="${escapeHtml(textos[i])}"></span>`).join('')}</div>
       <div class="est-curva-trazos"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${series.map((s, i) => `<path class="est-t${i}" d="${trazo(s.puntos)}"/>${huecos(s, i)}`).join('')}</svg></div>
-      ${nombres.map(({ s, i, y: alto }) => `<span class="est-curva-n est-t${i}" style="top:${alto.toFixed(1)}%">${escapeHtml(s.nombre)}</span>`).join('')}</div>${series.some(s => s.puntos.some(p => p.provisional)) ? `<p class="est-curva-prov${varias ? ' est-varias' : ''}" aria-hidden="true"><i></i> ${escapeHtml(t('estRevisable'))}</p>` : ''}`;
+      ${nombres.map(({ s, i, y: alto }) => `<span class="est-curva-n est-t${i}" style="top:${alto.toFixed(1)}%">${escapeHtml(s.nombre)}</span>`).join('')}</div>${series.some(s => s.puntos.some(p => p.provisional)) ? `<p class="est-curva-prov${varias ? ' est-varias' : ''}" aria-hidden="true"><i></i> ${escapeHtml(t('estRevisable'))}</p>` : ''}${nota ? `<p class="est-nota">${escapeHtml(nota)}</p>` : ''}`;
 }
 
 // ── Detalle ────────────────────────────────────────────────────────────────
@@ -162,7 +164,7 @@ function estFichaPalabra({ k, t: texto }){
   const cifras = `
     ${estCifras([[t('estTitulares'), ficha.n], [t('estMedios'), ficha.d.length / 3], [t('estPorMil'), estPorMil(ficha.n / estTotal(trozo) * 1000)]])}
     ${mismo ? '' : `<p class="est-nota">${escapeHtml(estEntre(trozo.periodo))}</p>`}
-    ${estCurva([{ nombre: ficha.t, puntos }])}
+    ${estCurva([{ nombre: ficha.t, puntos, trozo }])}
     ${dia ? `<p class="est-nota est-curva-pie">${escapeHtml(`${estFecha(dia.fecha, true)}: ${dia.n == null ? t('estSinDatos').toLowerCase() : [estCuentaTitulares(dia.n), estCuenta(dia.medios, 'estUnMedio', 'estNMedios'), dia.mil == null ? '' : `${estPorMil(dia.mil)} ${t('estMil').toLowerCase()}`].filter(Boolean).join(' · ')}`)}</p>` : ''}
 `;
   const medios = `<div class="est-bloque">${estMediosDePalabra(ficha, trozo)}</div>`, movil = estMovil();
@@ -181,7 +183,7 @@ function estComparacion(elegidas){
   const periodos = [...new Set(filas.map(x => x.periodo).filter(Boolean))], fallan = filas.filter(x => x.estado === 'error').flatMap(x => x.trozos.map(estTrozoIndice));
   const muestra = i => `<svg class="est-muestra" viewBox="0 0 26 8" aria-hidden="true"><path class="est-t${i}" d="M1 4h24"/></svg>`;
   return `${estCabeceraPalabra(t('estComparar'), elegidas.length < EST_COMPARAR_MAX ? estBoton('comparar', t('estAnadir')) : '')}
-    ${puntos[0]?.length ? estCurva(con.map((x, i) => ({ nombre: x.nombre, puntos: puntos[i] }))) : ''}
+    ${puntos[0]?.length ? estCurva(con.map((x, i) => ({ nombre: x.nombre, puntos: puntos[i], trozo: x.trozo }))) : ''}
     ${fallan.length ? estReintentar(fallan.join(' '), 'estErrorPalabras') : ''}
     <table class="est-tabla est-comparadas"><thead><tr><th scope="col">${escapeHtml(periodos.length === 1 ? periodos[0] : t('estPalabra'))}</th><th scope="col">${escapeHtml(t('estTitulares'))}</th><th scope="col">${escapeHtml(t('estMedios'))}</th><th scope="col">${escapeHtml(t('estMil'))}</th><td></td></tr></thead><tbody>
     ${filas.map(x => {

@@ -1030,6 +1030,17 @@ test('comparar dos formas de la misma deja una sola elegida, que se quita y deja
   c.api.ficheros.delete('palabras-b-000.json'); abrir(c, 'cuba', 'cubas'); assert.deepEqual(claves(), ['cuba', 'cubas']);
 });
 
+test('la curva de otra noche avisa de los días provisionales también en su texto accesible', () => {
+  const c = conPalabras({ 'palabras-b-000.json': { ...TROZO, generado: 'noche 0' } });
+  for (const claves of [['cuba'], ['cuba', 'trump']]){
+    const { detalle } = abrir(c, ...claves);
+    assert.match(detalle, /role="img" aria-label="[^"]*estProvisionalDesconocido"/);
+    assert.match(detalle, /<p class="est-nota">estProvisionalDesconocido<\/p>/);
+    assert.doesNotMatch(detalle, /est-aro|estRevisable/);
+  }
+  assert.doesNotMatch(abrir(conPalabras(), 'cuba').detalle, /estProvisionalDesconocido/);
+});
+
 test('los días provisionales llevan un punto hueco y lo dicen, solo si el trozo es de la noche del índice', () => {
   const c = conPalabras(); let { detalle } = abrir(c, 'cuba');
   assert.match(detalle, /aria-label="[^"]*&quot;0&quot;\}; mar, 29 dic: 30,0 · [^"]*\} · estRevisable"/);

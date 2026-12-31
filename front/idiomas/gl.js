@@ -87,6 +87,7 @@ export default {
   "estActualizar": "Actualizar",
   "estCerrar": "Pechar estatísticas",
   "estReintentar": "Tentar de novo",
+  "estProvisionalDesconocido": "Non consta que días son provisionais.",
   "estRevisable": "provisional",
   "estGenerado": "Actualizado: {fecha}",
   "estCargando": "Cargando…",

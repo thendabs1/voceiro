@@ -87,6 +87,7 @@ export default {
   "estActualizar": "Eguneratu",
   "estCerrar": "Itxi estatistikak",
   "estReintentar": "Saiatu berriro",
+  "estProvisionalDesconocido": "Ez dago jasota zein egun diren behin-behinekoak.",
   "estRevisable": "behin-behinekoa",
   "estGenerado": "Eguneratua: {fecha}",
   "estCargando": "Kargatzen…",

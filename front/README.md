@@ -125,7 +125,8 @@ foco y noticias; los titulares van tras la curva, los cinco primeros.
   dato, o sin titulares de nadie, corta el trazo y va a rayas.
 - La lista rotula con el periodo de `palabras.json`: solo lleva cifras de ficheros
   de su misma noche (`estMismaNoche`). Con la misma condición, los días desde
-  `provisional_desde` llevan en la curva un punto hueco.
+  `provisional_desde` llevan en la curva un punto hueco. Si el trozo es de otra
+  noche, se indica que no consta qué días son provisionales.
 - Lo escrito va primero con su clave; a cuál lleva lo dice su trozo. Un trozo mal
   formado estropea su palabra, no las otras (`estFicherosDe`).
 - Los medios van por mil titulares suyos; con menos de `EST_MINIMO_MEDIO` (300),
