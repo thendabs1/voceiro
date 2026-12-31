@@ -163,7 +163,7 @@ class Indice:
         formas = {x: ps for x in antes | hoy for ps in [trocear(x[1])[0]] if all(p in r['palabras'] for p in ps)}
         tocadas = [x for x in formas if x in antes ^ hoy]
         for x in tocadas:       # crece: un cambio puede llegar a través de otra forma
-            tocadas += [y for y in formas if y not in tocadas and tn.se_pisan(formas[x], formas[y])]
+            tocadas += [y for y in formas if y not in tocadas and tn.quita(formas[x], formas[y])]
         return ({i for i, _ in tocadas},
                 {' '.join(map(voc.clave, f.split(' '))) for f in {*r['reservadas']} ^ voc.forma_de.keys()})
 

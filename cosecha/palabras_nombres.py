@@ -11,10 +11,11 @@ TABLA = Path(__file__).with_name('nombres.json')
 SHARED = Path(__file__).resolve().parent.parent / 'shared'
 
 
-def se_pisan(a, b):
-    """¿Pueden dos formas compartir palabras de un titular? Si una acaba como
-    empieza la otra, o está dentro de ella."""
-    return any(all(x == y for x, y in zip(a[max(i, 0):], b[max(-i, 0):])) for i in range(1 - len(b), len(a)))
+def quita(a, b):
+    """¿Puede la forma `a` quitarle palabras a `b` en un titular? Como `en` va
+    de izquierda a derecha y a igual comienzo gana la larga, solo si `b` empieza
+    dentro de `a`, o a la vez sin ser más larga."""
+    return any(a[i:i + len(b)] == b[:len(a) - i] for i in range(len(a)) if i or len(b) <= len(a))
 
 
 class Nombres:
