@@ -50,6 +50,12 @@ class Descartes(unittest.TestCase):
              'https://www.lasexta.com/programas/al-rojo-vivo/borrell-carga-trump-cuba_1.html'),
             ('g1.globo.com', 'https://g1.globo.com/pa/para/playlist/videos-jl2-de-sexta-feira-25-de-dezembro-de-2026.ghtml',
              'https://g1.globo.com/ro/rondonia/playlist/confira-as-noticias-que-marcaram-rondonia-em-2026.ghtml'),
+            ('g1.globo.com', 'https://g1.globo.com/al/alagoas/edicao/2026/12/10/ab1-de-quinta-feira-10-de-dezembro.ghtml',
+             'https://g1.globo.com/ac/acre/playlist/videos-assista-a-retrospectiva-2026-do-acre.ghtml'),
+            ('g1.globo.com', 'https://g1.globo.com/to/tocantins/playlist/videos-jornal-do-campo-deste-domingo-13-de-dezembro.ghtml',
+             'https://g1.globo.com/mundo/noticia/2026/12/30/video-aviao-militar-ultrapassa-pista.ghtml'),
+            ('lasprovincias.es', 'https://www.lasprovincias.es/sorteos/euromillones/euromillones-viernes-dia-navidad-entrega-53-nt.html',
+             'https://www.lasprovincias.es/sorteos/loteria-navidad/premios-loteria-navidad-valencia-nt.html'),
             ('theofficer.es', 'https://theofficer.es/acciones-de-acs-hoy-ganan-un-069-hasta-8810-euros/',
              'https://theofficer.es/acciones-de-acs-se-disparan-tras-su-contrato/'),
             ('lanacion.com.ar', 'https://www.lanacion.com.ar/loterias/resultados-del-quini-6-nid1/',
@@ -322,6 +328,20 @@ class Extraccion(unittest.TestCase):
             _, noticias, fuente, intentos = fuentes.obtener_titulares(medio)
         self.assertEqual([n['enlace'] for n in noticias], [entradas[4]['enlace']])
         self.assertEqual((fuente, intentos, probar.call_count), ('RSS', 'RSS:ok', 1))
+
+    def test_una_pasada_solo_de_descartes_no_es_un_fallo_de_la_fuente(self):
+        # El recolector da por buena la pasada si hay fuente, aunque no haya noticias.
+        entradas = [{**i, 'enlace': f'https://www.larazon.es/compras/{n}'} for n, i in enumerate(items(5))]
+        with patch.object(fuentes, '_probar_fuente', return_value=(entradas, 'ok')):
+            _, noticias, fuente, _, _, error, _ = fuentes._timed_obtener({**MEDIO, 'd': 'larazon.es'})
+        self.assertEqual((noticias, fuente, error), ([], 'RSS', ''))
+
+    def test_un_enlace_roto_no_se_lleva_los_demas(self):
+        entradas = items(5)
+        entradas[2]['enlace'] = 'https://[roto/compras/oferta'
+        with patch.object(fuentes, '_probar_fuente', return_value=(entradas, 'ok')):
+            noticias = fuentes._timed_obtener({**MEDIO, 'd': 'larazon.es'})[1]
+        self.assertEqual(len(noticias), 5)
 
     def test_todas_fallidas_no_inventa_noticias(self):
         with patch.object(fuentes, '_probar_fuente', return_value=(None, 'vacío')):

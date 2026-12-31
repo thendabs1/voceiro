@@ -32,7 +32,8 @@ GRUPO_NOTICIAS = (
 
 # Las secciones de lotería llevan también la cobertura del Gordo y del Niño,
 # que sí es noticia: solo se quitan los resultados de los demás sorteos.
-_SORTEO = r'(?!.*(?:navidad|nino|pedrea|gordo-(?:de-)?(?:la-)?loteria))'
+# «Día de Navidad» es la fecha de otro sorteo, no la Lotería de Navidad.
+_SORTEO = r'(?!.*(?:(?<!dia-)(?<!dia-de-)navidad|nino|pedrea|gordo-(?:de-)?(?:la-)?loteria))'
 
 _REGLAS = (
     # Grupos de cabeceras
@@ -144,7 +145,9 @@ _REGLAS = (
     (('ituser.es',), (r'^[^/]+/portada-',)),
     (('sport.es',), (r'/portada-sport-',)),
     # Informativos locales completos, un vídeo por edición y día
-    (('g1.globo.com',), (r'/playlist/videos-.*-de-\d{4}\.ghtml$',)),
+    (('g1.globo.com',),
+     (r'/edicao/\d{4}/\d\d/\d\d/',
+      r'/playlist/videos-.*-\d{1,2}-de-[a-z]+(?:-de-\d{4})?\.ghtml$')),
     # Fichas automáticas, cartelera y capítulos de series
     (('theofficer.es',), (r'/acciones-de-[^/]*-hoy-[^/]*-\d+-(?:hasta|a)-\d',)),
     (('rpp.pe',), (r'/cartelera-cine-en-lima-',)),
@@ -177,5 +180,8 @@ def es_descarte(dominio, enlace):
     patron = DESCARTES.get(dominio)
     if patron is None:
         return False
-    partes = urlsplit(enlace)
+    try:
+        partes = urlsplit(enlace)
+    except ValueError:   # enlace roto: que no se lleve por delante los demás
+        return False
     return bool(patron.search(partes.netloc.lower().removeprefix('www.') + partes.path))

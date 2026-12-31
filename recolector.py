@@ -73,7 +73,8 @@ def main():
              intentos) in ex.map(fuentes._timed_obtener, medios):
             runs_data.append({
                 'dominio':   medio['d'],
-                'ok':        bool(noticias),
+                # Con fuente y sin titulares, todo eran secciones descartadas.
+                'ok':        bool(fuente),
                 'fuente':    fuente,
                 'n_items':   len(noticias),
                 'con_fecha': con_fecha,
@@ -101,6 +102,8 @@ def main():
                 print(f"✓ {medio['n']} ({fuente}): {len(noticias)} titulares"
                       f" · {con_fecha}/{len(noticias)} con fecha real · {ms}ms"
                       + cadena)
+            elif fuente:
+                print(f"✓ {medio['n']} ({fuente}): todo eran secciones descartadas · {ms}ms")
             else:
                 sin_resultado.append(medio['n'])
                 print(f"✗ {medio['n']}: sin titulares ({ms}ms)"
@@ -193,6 +196,9 @@ def main():
         dom = n.get('dominio')
         if dom:
             ultimo_exito_nuevo[dom] = t_now_iso
+    for r in runs_data:
+        if r['ok'] and not r['n_items']:
+            ultimo_exito_nuevo[r['dominio']] = t_now_iso
 
     # ─── Escribir salidas ───
     print()
