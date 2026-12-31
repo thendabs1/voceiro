@@ -360,7 +360,7 @@ cursos y lo que lleva «deportes» sin competición. Los días, en hora de Madri
 | `deportes.<id>` | `unidad` (`partidos`, `pruebas`, `torneos`, `carreras`), `competiciones` (sus claves) y los campos comunes. |
 | `competiciones.<id>` | `nombre`, `deporte`, `alta`, `fuentes` y los campos comunes. |
 | · `semanas` | Citas de cada semana. |
-| · `dias` | De cada semana, siete números de lunes a domingo. |
+| · `dias` | De cada semana, siete valores de lunes a domingo. |
 | · `desde`, `hasta` | Primer y último día con calendario conocido. |
 | · `por_venir` | Citas de hoy en adelante, también más allá de las 28 semanas. |
 | · `alta` | Día en que la competición entró en las estadísticas. |
@@ -368,9 +368,10 @@ cursos y lo que lleva «deportes» sin competición. Los días, en hora de Madri
 
 Cómo se lee:
 
-- **`null` no es cero.** `null`: no hay calendario publicado para esa semana.
-  `0`: lo hay y no tiene citas. En la semana de `hasta`, si no ha acabado, los días
-  posteriores son `null`: esa cifra puede crecer.
+- **`null` no es cero.** `null`: no se conocía calendario para ese día o esa semana.
+  `0`: se conocía y no hay citas. Una semana puede traer una cifra y días en `null`
+  (los anteriores a la primera cita conocida o los posteriores a `hasta`): esa cifra
+  es solo de los días conocidos.
 - **El total de un deporte es lo conocido:** puede incluir competiciones que aún no
   tienen fechas para esa semana. Se ve en el `null` de cada una.
 - **Las semanas no se suman** para sacar un mes, ni los días para sacar la semana:
@@ -380,13 +381,26 @@ Cómo se lee:
 - **Fuente nueva:** si `alta`, o el día de una de sus `fuentes`, es posterior a
   `historia_desde`, el salto de la serie puede venir de ahí y no de que haya más deporte.
 
-**Historia:** `{version, desde, competiciones: {id: {alta, desde, fuentes, semanas}},
-deportes: {id: {semanas}}}`, con `semanas: {lunes: [citas, [siete días]]}` y solo
-semanas acabadas; la que falta es un hueco. Cada pasada rehace las que empiezan
-dentro de los últimos 45 días (la retención borra lo anterior) y no toca las demás.
-Una semana con citas no baja a cero, aunque la lectura ya no las traiga: al cambiar
-de proveedor solo se publican las del nuevo. Si la historia no se puede leer, no se
-escribe nada; un fallo avisa y no detiene la publicación de la Agenda.
+**Historia:** `{version, desde, competiciones, deportes, citas}`.
+
+- `competiciones.<id>`: `alta`, `desde`, `visto` (última pasada que la trajo),
+  `fuentes`, `cobertura` (tramos `[primer día, último]` con calendario conocido) y
+  `semanas`, `{lunes: [citas, [siete días]]}`, hasta la actual. `deportes.<id>` solo
+  lleva `semanas`. La semana que falta es un hueco.
+- `citas`: `{lunes: {competición: {id: [días, fuentes]}}}` de las semanas que aún se
+  revisan; `días` es una máscara, con el lunes en el bit 1. Con ella se sabe qué ha
+  cambiado y el total de un deporte no repite ni pierde citas.
+- **Qué se revisa:** cada pasada rehace las semanas que empiezan dentro de los últimos
+  45 días (la retención borra lo anterior) y no toca las demás.
+- **Cancelada, aplazada o movida:** sigue en la lectura, así que su semana se corrige.
+- **Desaparecida de la lectura:** al cambiar de proveedor solo se publican las citas
+  del nuevo, con otros identificadores. Por competición y semana se queda la lista más
+  larga, sin sumarlas. Si la misma fuente sigue sirviendo esa semana, lo que falta se
+  da por retirado.
+- **Ante algo raro no se escribe** y queda un aviso en el registro: historia ilegible,
+  de otra versión o ausente cuando ya se había publicado, o lectura sin ninguna cita
+  deportiva. La Agenda se publica igual. Para empezar de cero a propósito hay que
+  borrar los dos JSON.
 
 ## Operación
 
