@@ -231,8 +231,7 @@ class Historia(unittest.TestCase):
                              ((nueva,), ()), ((un_dia('acb', '2027-01-30'),), ())):
             h2, j = pasada(el('2027-01-20', *citas, inactivas=fuera), h)
             self.assertEqual(h2['semanas'][LUNES]['futbol'], h['semanas'][LUNES]['futbol'])
-            if 'futbol' in j['deportes']:
-                self.assertEqual(semana(j, 'deportes', 'futbol')[0], 1)
+            self.assertEqual([semana(j, *x)[0] for x in (('deportes', 'futbol'), ('competiciones', 'primera'))], [1, 1])
 
     def test_el_total_se_cuenta_de_una_vez(self):
         h, _ = pasada(lectura(un_dia('atletismo-fca atletismo-rfea', '2027-01-09'), un_dia('atletismo-fca', '2027-01-10'),
@@ -255,6 +254,40 @@ class Historia(unittest.TestCase):
                 self.assertEqual((cerradas(h), cerradas(h, 'baloncesto')), ({}, {LUNES: 1}))
             h, _ = pasada(el('2027-01-16', *a, *b, acb), h)
             self.assertEqual(cerradas(h), {LUNES: en_a + en_b})
+
+    def test_si_falta_una_fuente_los_dias_sin_citas_no_son_cero(self):
+        a = [un_dia('primera', d, ('fuente', 'a')) for d in (LUNES, '2027-01-11', '2027-02-10')]
+        resto = [*a, un_dia('segunda', LUNES), un_dia('segunda', '2027-02-10')]
+        h, _ = pasada(el('2027-01-12', *resto, un_dia('primera', '2027-01-09', ('fuente', 'b')), un_dia('primera', '2027-05-01', ('fuente', 'b'))))
+        for dia, cerrada in (('2027-01-13', False), ('2027-02-09', True)):  # Abierta, y cerrada a los 30 días.
+            h, j = pasada(el(dia, *resto), h)
+            self.assertEqual(LUNES in cerradas(h), cerrada)
+            self.assertEqual(semana(j, 'competiciones', 'primera'), (1, [1] + [None] * 6))
+            self.assertEqual(semana(j, 'competiciones', 'segunda'), (1, [1] + [0] * 6))
+            self.assertEqual(semana(j, 'deportes', 'futbol'), (2, [2] + [None] * 6))
+            self.assertIsNone(semana(j, 'competiciones', 'primera', '2027-01-18')[0])
+
+    def test_una_fuente_con_todo_cancelado_deja_de_esperarse(self):
+        mayo = un_dia('primera', '2027-05-01', ('fuente', 'b'), ('id', 'x'))
+        for otra in ('primera', 'segunda'):
+            citas = [un_dia(otra, '2027-01-09', ('fuente', 'a')), un_dia(otra, '2027-04-10', ('fuente', 'a'))]
+            h, _ = pasada(el('2027-01-10', *citas, mayo))
+            h, _ = pasada(el('2027-01-11', *citas, mayo, inactivas={'x'}), h)
+            h, j = pasada(el('2027-01-13', *citas), h)
+            self.assertEqual(cerradas(h), {LUNES: 1})
+
+    def test_avisa_una_vez_si_una_semana_pendiente_se_pierde(self):
+        segunda = [un_dia('segunda', '2027-01-10'), un_dia('segunda', '2027-04-10')]
+        dias = ['2027-01-13', '2027-02-08', '2027-02-22', '2027-02-23']
+        # Con parte del deporte y un parón de pasadas; y sin nada del deporte, con pasada a los 30 días.
+        for quedan, dias in ((segunda, dias), ([un_dia('acb', '2027-02-20')], [*dias[:2], '2027-02-10', *dias[2:]])):
+            h, _ = pasada(el('2027-01-12', self.PARTIDO, un_dia('primera', '2027-04-10'), *segunda))
+            salidas = []
+            for dia in dias:
+                with contextlib.redirect_stdout(io.StringIO()) as salida:
+                    h, _ = pasada(el(dia, *quedan), h)
+                salidas.append(salida.getvalue().count(f'::warning::[agenda] Estadísticas: futbol, semana del {LUNES}'))
+            self.assertEqual((salidas, LUNES in cerradas(h)), ([0] * (len(dias) - 2) + [1, 0], False))
 
     def test_si_falta_una_competicion_o_el_deporte_entero_espera(self):
         segunda, acb = un_dia('segunda', '2027-01-10'), un_dia('acb', '2027-01-09')
@@ -349,6 +382,7 @@ class Subida(unittest.TestCase):
                  con(lambda h, f: h.update(version=2)), con(lambda h, f: h.pop('semanas')),
                  con(lambda h, f: h.update(competiciones={})), con(lambda h, f: f.update(competiciones={})),
                  con(lambda h, f: f.update(total=[1])), con(lambda h, f: f.update(total=[2, [0] * 7])),
+                 con(lambda h, f: f['total'].__setitem__(1, [0] * 7)),
                  con(lambda h, f: h['semanas'][LUNES].update(futbol=None))]
         for mala in malas:
             with self.subTest(mala=mala[-60:]):

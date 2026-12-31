@@ -70,8 +70,16 @@ def contar(preparada):
 
 
 def _cifras(citas, semana, conocidos):
-    """[citas, [lunes..domingo]], con None en los días que no se conocen."""
-    return [len(citas), [sum(d in x for x in citas.values()) if d in conocidos else None for d in semana]]
+    """[citas, [lunes..domingo]], con None en los días sin citas que no se conocen; None si son todos."""
+    dias = [sum(d in x for x in citas.values()) or (0 if d in conocidos else None) for d in semana]
+    return None if all(n is None for n in dias) else [len(citas), dias]
+
+
+def _incompletas(historia, recuento, deporte, lunes):
+    """Competiciones a las que les falta entera una fuente que tenía citas de esa semana en adelante."""
+    return {c for c, ficha in historia['competiciones'].items() if _deporte(c) == deporte
+            for f, (_, ultimo) in ficha['fuentes'].items()
+            if ultimo >= lunes and f not in recuento['fuentes'].get(c, {})}
 
 
 def _enlace(historia, recuento, deporte):
@@ -92,8 +100,9 @@ def _semana(historia, recuento, deporte, lunes):
 
     Un día sin citas solo es cero si la competición tiene citas antes (o enlaza con lo
     cerrado) y después. El total se cuenta de una vez: una prueba de dos federaciones
-    está en las dos.
+    está en las dos. Si falta una fuente, no hay ceros ni en su competición ni en el total.
     """
+    incompletas = _incompletas(historia, recuento, deporte, lunes)
     enlace = _enlace(historia, recuento, deporte)
     semana = [_mas(lunes, i) for i in range(7)]
     competiciones, todas, conocidos = {}, {}, set()
@@ -102,21 +111,22 @@ def _semana(historia, recuento, deporte, lunes):
             continue
         primero, ultimo = min(map(min, citas.values())), max(map(max, citas.values()))
         primero = min(primero, enlace.get(c, primero))
-        sabidos = {d for d in semana if primero <= d <= ultimo}
-        if sabidos:
-            propias = {i: x for i, x in citas.items() if not x.isdisjoint(semana)}
-            competiciones[c] = _cifras(propias, semana, sabidos)
+        sabidos = set() if c in incompletas else {d for d in semana if primero <= d <= ultimo}
+        propias = {i: x for i, x in citas.items() if not x.isdisjoint(semana)}
+        if cifras := _cifras(propias, semana, sabidos):
+            competiciones[c] = cifras
             todas.update(propias)
             conocidos |= sabidos
-    return {'total': _cifras(todas, semana, conocidos), 'competiciones': competiciones} if competiciones else None
+    total = _cifras(todas, semana, set() if incompletas else conocidos)
+    return {'total': total, 'competiciones': competiciones} if total else None
 
 
 def _validar(h):
     """Ante una historia que no se entiende, mejor fallar que escribir encima."""
     try:
-        fechas = [h['desde'], *h['semanas']]
+        fechas = [h['desde'], *h['semanas'], *(s for s, _ in h['pendientes'])]
         for x in h['competiciones'].values():
-            fechas += [x['alta'], *(d for alta, ultimo in x['fuentes'].values() for d in (alta, ultimo))]
+            fechas += [x['alta'], *(d for alta, ultimo in x['fuentes'].values() for d in (alta, ultimo or alta))]
         for d in fechas:
             date.fromisoformat(d)
         bien = h['version'] == 1
@@ -124,19 +134,13 @@ def _validar(h):
             for x in deportes.values():
                 cifras = list(x['competiciones'].values())
                 bien = (bien and s == _lunes(s) and x['competiciones'].keys() <= h['competiciones'].keys()
-                        and all(len(dias) == 7 for _, dias in [x['total'], *cifras])
+                        and all(len(dias) == 7 and max(d or 0 for d in dias) <= n <= sum(d or 0 for d in dias)
+                                for n, dias in [x['total'], *cifras])
                         and max(n for n, _ in cifras) <= x['total'][0] <= sum(n for n, _ in cifras))
     except (AttributeError, KeyError, TypeError, ValueError):
         bien = False
     if not bien:
         raise ValueError('Historia de estadísticas ilegible o de otra versión')
-
-
-def _falta_fuente(fichas, recuento, deporte, lunes):
-    """Si la lectura no trae nada de una fuente que tenía citas de esa semana en adelante."""
-    return any(ultimo >= lunes and f not in recuento['fuentes'].get(c, {})
-               for c, ficha in fichas.items() if _deporte(c) == deporte
-               for f, (_, ultimo) in ficha['fuentes'].items())
 
 
 def actualizar(historia, recuento):
@@ -148,22 +152,31 @@ def actualizar(historia, recuento):
     hoy = recuento['hoy']
     if not recuento['citas']:
         raise ValueError('La lectura no trae ninguna cita deportiva')
-    nueva = json.loads(json.dumps(historia or {'version': 1, 'desde': hoy, 'competiciones': {}, 'semanas': {}}))
+    nueva = json.loads(json.dumps(historia or {'version': 1, 'desde': hoy, 'competiciones': {}, 'semanas': {},
+                                                 'pendientes': []}))
     fichas = nueva['competiciones']
-    for c in sorted(recuento['citas']):
-        ficha = fichas.setdefault(c, {'alta': hoy, 'fuentes': {}})
-        for f, ultimo in sorted(recuento['fuentes'].get(c, {}).items()):
-            if ultimo:
-                ficha['fuentes'][f] = [ficha['fuentes'].get(f, [hoy])[0], ultimo]
+    for c, fuentes in sorted(recuento['fuentes'].items()):
+        if c in recuento['citas']:
+            fichas.setdefault(c, {'alta': hoy, 'fuentes': {}})
+        for f, ultimo in sorted(fuentes.items()):
+            conocida = fichas.get(c, {'fuentes': {}})['fuentes'].get(f)
+            if ultimo or conocida:  # Sin citas vivas ya no se espera nada de ella.
+                fichas[c]['fuentes'][f] = [conocida[0] if conocida else hoy, ultimo]
     s = _lunes(_mas(recuento['desde'], 6))
+    for lunes, d in nueva['pendientes']:
+        if lunes < s:
+            print(f'::warning::[agenda] Estadísticas: {d}, semana del {lunes}: la lectura ya no llega y queda sin cerrar')
+    nueva['pendientes'] = []
     while (domingo := _mas(s, 6)) <= _mas(hoy, -CIERRE):
         for d in UNIDADES:
             if d in nueva['semanas'].get(s, {}):
                 continue
-            if domingo > _mas(hoy, -ESPERA) and _falta_fuente(fichas, recuento, d, s):
-                continue
-            if cifras := _semana(nueva, recuento, d, s):
+            falta = _incompletas(nueva, recuento, d, s)
+            cifras = None if falta and domingo > _mas(hoy, -ESPERA) else _semana(nueva, recuento, d, s)
+            if cifras:
                 nueva['semanas'].setdefault(s, {})[d] = cifras
+            elif falta:
+                nueva['pendientes'].append([s, d])
         s = _mas(s, 7)
     return nueva
 

@@ -381,11 +381,12 @@ Cómo se lee:
 - **Fuente nueva:** si `alta`, o el día de una de sus `fuentes`, es posterior a
   `historia_desde`, el salto de la serie puede venir de ahí y no de que haya más deporte.
 
-**Historia:** `{version, desde, competiciones, semanas}`.
+**Historia:** `{version, desde, competiciones, semanas, pendientes}`.
 
 - `semanas`: `{lunes: {deporte: {total, competiciones: {id: cifras}}}}`, solo las
   cerradas. `total` y `cifras` son `[citas, [siete días]]`.
-- `competiciones.<id>`: `alta` y `fuentes`, `{fuente: [alta, día de su última cita]}`.
+- `competiciones.<id>`: `alta` y `fuentes`, `{fuente: [alta, día de su última cita]}`,
+  vacío si solo trae canceladas. `pendientes`: `[lunes, deporte]` que esperan una fuente.
 - **Lo abierto sale de la lectura de hoy:** la semana en curso, las futuras y las
   pasadas sin cerrar. No se mezcla con lecturas anteriores.
 - **Cada semana de un deporte se cierra una vez,** tres días después de acabar (el
@@ -394,11 +395,13 @@ Cómo se lee:
 - **Si falta una fuente, el deporte espera:** cuando la lectura no trae nada, ni
   cancelado, de una fuente que tenía citas de esa semana en adelante. Se intenta en cada
   pasada; a los 30 días se cierra con lo que haya, por si la fuente se ha cambiado por
-  otra. Un deporte del que no se sabe nada no se cierra: queda en `null`.
+  otra. Mientras falte, los días sin citas de su competición y del total son `null`, no
+  `0`, también al cerrar. Un deporte del que no se sabe nada no se cierra: queda en `null`.
 - **Límites:** lo que se cancele, se mueva o aparezca después del cierre no corrige la
   semana cerrada; una cita movida entonces a otra semana cuenta en las dos. Si una fuente
   sigue llegando pero con menos citas, no se nota. Mientras falta una fuente, las semanas
-  abiertas salen sin sus citas.
+  abiertas salen sin sus citas. Si una semana pendiente pasa de los 45 días sin que haya
+  habido pasada, se queda sin cerrar y sale un aviso en el registro.
 - **Ante algo raro no se escribe** y queda un aviso en el registro: historia ilegible,
   de otra versión o ausente cuando ya se había publicado, o lectura sin ninguna cita
   deportiva. La Agenda se publica igual. Para empezar de cero a propósito hay que
