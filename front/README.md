@@ -70,23 +70,95 @@ conservando sus estados. El total del archivo está en Estadísticas.
 
 ## Panel de estadísticas
 
-`app/14-estadisticas.js` carga los JSON públicos de estadísticas solo al abrir
-el panel. El ámbito es uno solo: todos los medios, un modo (grupos y
-excepciones, sin sus palabras) o un grupo o familia; sin elegirlo, sigue al
-modo activo. Resumen da titulares y medios con titulares del día, los 30 días
-(cada barra abre su día), el reparto por horas y los grupos ordenados por
-volumen y plegados por familia («Regional · Galicia» bajo «Regional»). Medios
-va de más a menos titulares, con una miniatura de 30 días que delata un medio
-callado. La ficha reúne lo que hay del medio: cifras del día, 30 días, horas,
-secciones e histórico de nuevo a antiguo. Se abre desde cabecera, el menú ⋯
-de un titular o las órdenes `estadisticas:` / `stats:` confirmadas con Intro o
-una sugerencia; `estadisticas:mis-medios` abre los medios del modo activo.
+`app/14-estadisticas.js` lleva el estado, la carga (solo al abrir) y la barra;
+`14-estadisticas-temas.js`, `14-estadisticas-medios.js` y
+`14-estadisticas-palabras.js`, las tres pantallas. Se
+abre siempre en «Temas», o en «Medios» si se pide un medio. La barra tiene las pantallas,
+‹ día › y cerrar; en «Medios», también la selección y el buscador. La selección
+es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
+o familia; sin elegirla, sigue al modo activo.
 
-Abierto, el panel ocupa el sitio del feed; escribir otra búsqueda lo cierra.
-El día inicial es el último calculado. Si se elige uno que aún no lo está, se
-mantiene la fecha y se ofrece abrir el último disponible. No confundir titulares del archivo
-con artículos únicos por publicación. Lo que no trae datos no se pinta: un
-hueco no es un cero. El trabajo completo se verifica en CI.
+Da cifras y rótulos, sin frases redactadas; notas, solo «sin leer»,
+«provisional», «sin comparación» y «sin datos».
+
+**Temas.** Lee los `palabras-temas*.json` (su
+[contrato](../cosecha/README.md)). A la izquierda, los temas del día en el orden del fichero, con un
+titular de ejemplo, medios, titulares y serie; a la derecha, el detalle con
+todas sus noticias. En móvil el detalle ocupa el sitio de la lista, en la misma
+página. Los titulares de un día se piden al enseñar un tema.
+
+- Cada fichero se guarda con su nombre (`EST_FICHEROS`) y la pantalla lee solo
+  los del día y el tema elegidos: una respuesta tardía no pisa a otra.
+- Un 404 es «Sin temas calculados»; un fallo ofrece reintentar. Si los titulares
+  de un tema no son los que dice su ficha, o los dos ficheros no llevan el mismo
+  `generado`, son de noches distintas: no se mezclan.
+- Lo que se ve no caduca solo. Al cambiar de día, de pantalla o de selección, o
+  al abrir, lo de hace más de una hora se renueva, los dos ficheros del día a la
+  vez; si falla, queda lo que había.
+- Si el contenido está mal, se tira lo guardado y sale «Reintentar».
+- `estMontarNoticias` (`14-estadisticas-noticias.js`) recibe titulares ya
+  descargados, no sabe de temas y los pone por tramos al bajar.
+
+**Palabras.** Cuánto sale una palabra en los titulares. A la izquierda, la caja
+y, debajo, las sugerencias, cada una con su tipo escrito: palabra, expresión o
+tema. Los temas son solo los del día elegido, y al pulsarlos se abren en
+«Temas». A la derecha, la ficha: titulares, medios y por mil del periodo; la
+curva por mil titulares de cada día, con el día de la barra marcado; los medios,
+las formas contadas, con qué sale y los últimos titulares. «Comparar» suma hasta
+tres en la misma curva, con trazo y nombre distintos. En móvil la ficha ocupa el
+sitio de la lista, como en «Temas», con la misma carga, foco y noticias.
+
+- La lógica está aparte, sin pantalla, en `14-estadisticas-buscador.js`: cómo se
+  parte lo escrito, en qué trozo está, qué se responde y qué se sugiere.
+- «0 titulares» solo si es seguro. Con 1 o 2 se da la cifra; una expresión que no
+  está sale poco o nada, y no se sabe cuál; las muy corrientes y los números de
+  una o dos cifras no se cuentan. Un fallo ofrece reintentar.
+- Cada cifra se divide entre los totales de su mismo fichero. Al comparar, solo
+  los días comunes. Un día sin dato corta el trazo y va a rayas.
+- Los medios van por mil titulares suyos; con menos de `EST_MINIMO_MEDIO` (300),
+  detrás y sin esa cifra: con 20 titulares, uno solo ya son 50 por mil.
+- Lo que baja, comprimido (muestra del 31/12/2026): 7 KB al entrar; 74 KB al ir
+  a la caja, una vez (`palabras-lista.json`); unos 170 KB por palabra, casi todo
+  sus titulares, y nada si ya se vio. Al teclear no se pide nada. En escritorio
+  se abre la primera sugerencia; en móvil, ninguna.
+
+**Medios.** A la izquierda, el total del día
+junto al de una semana antes y la parrilla de 30 días (14 en móvil), con los
+titulares del día y su diferencia con lo habitual: la selección entera, los
+medios con mayor diferencia (delante, los que no se pudieron leer ese día) y el
+árbol familia, grupo y medio. A la derecha, el detalle de lo elegido, con una
+marca de lo habitual sobre cada barra, que se desplaza por su cuenta
+(`.est-detalle`); en móvil, el de un medio se abre encima (`.est-hoja`, un
+`<dialog>` con sus flechas de día).
+
+- Lo habitual es la mediana de los otros mismos días de la semana de la ventana
+  en que se pudo leer, dos como mínimo. La diferencia, los titulares frente a
+  eso, en %. Los festivos no se corrigen.
+- Un grupo compara los mismos medios en los dos lados: los leídos ese día que
+  tienen habitual. Lo habitual del grupo es la suma de lo habitual de cada uno,
+  y el detalle dice cuántos entran.
+- Leído es con alguna lectura buena. Los titulares rescatados sin ninguna suman en
+  el total y no entran en la mediana ni en la comparación. «Sin leer», en las
+  cifras, cuenta también los medios sin pasadas ese día, menos los que no tienen
+  nada en toda la ventana.
+- Las palabras que un medio usa más salen de `palabras-medio-DOMINIO.json`: por
+  mil titulares suyos y de los demás, diciendo quiénes son. Sin fichero no se
+  dice nada; sin `frente`, que no hay comparación.
+- El color de cada casilla sale de esa diferencia; los tramos y la leyenda, de
+  `EST_TRAMOS`. De menos se queda abajo y de más, arriba: nunca solo color. Con
+  un habitual menor de 10 (`EST_MINIMO`) no hay diferencia, color ni puesto.
+- Leído y sin titulares es un cero; sin lecturas ni titulares, un hueco.
+- La parrilla y las barras salen del índice; horas, secciones y recogida, del
+  fichero del día. Si no cuadran entre sí, son de revisiones distintas: se pide
+  otra vez el índice y, si siguen sin cuadrar, el detalle ofrece reintentar.
+
+Se abre desde cabecera, el menú ⋯ de un titular o las órdenes `estadisticas:` /
+`stats:` confirmadas con Intro o una sugerencia; `estadisticas:mis-medios` vuelve
+a los medios del modo activo. Abierto, ocupa el sitio del feed; escribir otra
+búsqueda lo cierra. El día inicial es el último calculado, y solo se abren los de
+la ventana; si el elegido sale de ella, se dice. Si falla el fichero de un día, la
+parrilla sigue y el detalle ofrece reintentar. No confundir titulares del archivo con artículos únicos por
+publicación. El trabajo completo se verifica en CI.
 
 El análisis de asuntos y las comparaciones siguen
 [pendientes](../PENDIENTES.md#estadísticas-de-asuntos).
