@@ -364,7 +364,7 @@ class Indice:
                 alias[forma] = k
             else:
                 raras[forma] = self.n[k]
-        return ({'medios': self.medios, 'p': p, 'a': alias, 'r': raras},
+        return ({'hasta': self.fechas[-1], 'medios': self.medios, 'p': p, 'a': alias, 'r': raras},
                 (lista, dict(por_medio), propias_m, propias_c))
 
     def trozo_titulares(self, i, trozos=aj.TROZOS_TITULARES):

@@ -16,6 +16,7 @@ en estos módulos, que también usan las herramientas de diagnóstico:
 | `r2.py` | Descarga, subida ordenada y limpieza remota. |
 | `turso.py` | Catálogo de medios, pasadas (`runs`) y tablas de estadísticas mediante HTTP v2. |
 | `estadisticas.py` | Resúmenes por medio y día de las pasadas y los titulares publicados (sin red). |
+| `palabras*.py` | De qué hablan los titulares: recuento, temas y buscador (sin red). |
 
 La configuración se consulta en `config`, sin copiar valores mutables entre
 módulos. Las credenciales de R2 y Turso se leen en sus respectivos adaptadores.
@@ -70,7 +71,10 @@ pegado a 60, 120… minutos, contrastado con la hora del artículo.
 
 ## De qué hablan los titulares
 
-`palabras.py` cuenta, `palabras_ajustes.py` reúne las listas y umbrales y
+`python palabras.py` (mismo workflow, detrás de las estadísticas) publica los
+`palabras*.json`. En `cosecha/`, `palabras.py` trocea, cuenta y saca los
+temas; `palabras_buscador.py`, el índice y lo propio de cada medio y
+comunidad; `palabras_ajustes.py` reúne las listas y umbrales, y
 `palabras_nombres.py` lee la tabla de nombres. Se cuenta la prensa nacional,
 regional y deportiva de España (`en_ambito`), con las copias de `a` como
 titulares de su medio y uno por medio y texto: la misma cuenta en los casos y
@@ -99,6 +103,121 @@ Junta en uno lo que se escribe de varias maneras. Cada ficha:
 
 Un cambio en la tabla vale para los días que aún tienen titulares (30). En los
 más antiguos, los nombres nuevos se suman por sus formas.
+
+### Contrato de los `palabras*.json`
+
+Todos llevan `generado`. Se rehacen cada noche; el índice cubre los días que
+aún tienen titulares (`periodo`, hasta 30) y sus series, hasta 90, con los
+recuentos guardados. La limpieza de R2 no los toca.
+
+| Fichero | Qué trae |
+| --- | --- |
+| `palabras.json` | Lo que hace falta para leer los demás. Se sube el último. |
+| `palabras-temas-DIA.json` | Los temas de un día, con su cifra, su serie y ejemplos. |
+| `palabras-temas-titulares-DIA.json` | Todos los titulares de cada tema. Al abrir un tema. |
+| `palabras-b-NNN.json` | Índice: la ficha de cada palabra. |
+| `palabras-t-NNN.json` | Los titulares más recientes de cada palabra. |
+| `palabras-lista.json` | `palabras`: `[clave, texto, titulares]` de las más usadas, de más a menos, para completar mientras se escribe. |
+| `palabras-medio-DOMINIO.json` | Un medio: palabras, lo propio, horas y secciones. |
+| `palabras-comunidades.json` | De qué se habla en cada comunidad más que en las demás. |
+| `palabras-recuento-DIA.json` | Recuento para guardar, sin filtrar. No es para la interfaz. |
+
+**Cómo contar bien**
+
+- Un titular cuenta una vez por palabra, y una por medio y texto al día.
+- `null` en una serie es un día sin leer; `0`, que no salió. Para comparar
+  días, dividir entre `titulares[i]` de `palabras.json`: un domingo hay menos.
+- Los días desde `provisional_desde` todavía pueden cambiar.
+- Los medios van en `d` como posición en la lista `medios` **del mismo
+  fichero**: dos ficheros pueden ser de noches distintas por la caché. Por lo
+  mismo, una serie se alinea por el final con `dias` del suyo (`hasta`).
+
+**`palabras.json`**: `dias` (seguidos, los de las series), `titulares` y
+`medios_dia` (por día), `periodo` `[desde, hasta]`, `provisional_desde` (o
+`null`), `trozos` `{indice, titulares}`, `minimos` `{palabra, expresion}`,
+`medios` `{dominio: {n, g, l, titulares}}` (nombre, grupo, idioma y titulares
+del periodo), `sugerencias` `[[clave, texto]]`, `temas` (días con fichero, del
+último al primero) y `gramaticales` (palabras que no están en el índice).
+
+**Temas de un día**: `fecha`, `provisional`, `titulares` y `medios` (los
+mirados, sin la prensa deportiva), `dias` (los de las series) y `temas`, en
+orden. De cada tema: `id`, `nombre` (una a tres partes; se escriben juntas con
+« · »), `claves` (las del buscador), `titulares`, `medios`, `habitual` (medios
+que llevaban algo parecido un día normal de las dos semanas anteriores),
+`serie` `{titulares, medios}`, `grupos` `{grupo: [titulares, medios]}`,
+`concentra` (grupos regionales que lo llevan más del doble que los demás) y
+`ejemplos` `[{d, t, u, h}]`, de medios distintos y el más representativo el
+primero. En el otro fichero, `temas` `{id: [{d, t, u, h}]}`, del más reciente
+al más antiguo; ahí se busca un enlace para saber en qué tema está. `d` es el
+dominio y `h`, `HH:MM` o vacía.
+
+**Buscar una palabra**
+
+1. Partir lo escrito igual que un titular y unirlo con espacios: es la clave.
+   Sin tildes ni diéresis (la ñ y la ç se quedan), en minúscula, sin el
+   artículo elidido («l'Hospital») y con el guion solo si toca una cifra.
+2. Trozo: FNV-1a de 32 bits de su UTF-8, módulo `trozos`, con tres cifras.
+3. En `palabras-b-NNN.json`: `p[clave]` es la ficha; si no, `a[clave]` lleva a
+   otra clave (plural, sigla, otra forma de un nombre) y se repite desde 2; si
+   no, `r[clave]` son sus titulares, menos de `minimos.palabra`. Si no está en
+   ninguno, no sale; salvo que esté en `gramaticales`, sea un número de una o
+   dos cifras o tenga varias palabras: una expresión solo existe desde
+   `minimos.expresion` titulares distintos, y no se sabe si sale menos.
+
+```js
+const RE = /[\p{L}\p{N}]+(?:[’'·][\p{L}\p{N}]+|(?<=\p{Nd})-[\p{L}\p{N}]+|-\p{Nd}[\p{L}\p{N}]*)*/gu;
+const clave = texto => (texto.match(RE) || []).map(p =>
+  (p.length > 2 && /^[ldsnmt]['’]/i.test(p) ? p.slice(2) : p).toLowerCase()
+    .normalize('NFD').replace(/[\u0300\u0301\u0302\u0308]/g, '').normalize('NFC')
+    .replaceAll('’', "'")).join(' ');
+function trozo(clave, trozos){
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(clave)) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return h % trozos;   // con 256: vivienda 21, inteligencia artificial 85, españa 169
+}
+```
+
+Ficha de una palabra (faltan las que no traen nada):
+
+| Campo | Contenido |
+| --- | --- |
+| `t` | Cómo se escribe. |
+| `n` | Titulares en el periodo. |
+| `s`, `m` | Series de titulares y de medios distintos por día. |
+| `np` | 1 si es un nombre propio. |
+| `v` | `{forma: titulares}` de lo que se ha juntado, si hay más de una. |
+| `d` | De tres en tres: medio, titulares y cuántos de ellos llevaba también otro medio ese día. Están **todos**, sin corte: el total por comunidad o idioma se suma de aquí con `medios` de `palabras.json`. |
+| `j` | `[[clave, texto, titulares]]` con las que sale mucho más de lo que tocaría. |
+| `x` | `[[clave, texto, titulares]]` de expresiones que la contienen. |
+
+En `palabras-t-NNN.json` (otro número de trozos), `p[clave]` son posiciones en
+`t`, de más a menos reciente: `[medio, titular, enlace, día, hora, cuántos
+medios más lo llevan]`. Son los últimos 25; el total es `n`.
+
+**Un medio**: `dominio`, `n`, `g`, `l`, `periodo`, `titulares`, `compartidos`
+(los que llevaba también otro medio), `horas` (24 cifras, solo de las que
+declara el medio, o `null`), `secciones` `{nombre: titulares}` con
+`secciones_completas`, `palabras` `[clave, texto, titulares, compartidos, np]`
+desde `minimo` titulares, `frente` `{grupo, l, medios, titulares}` con quién se
+compara (los de su grupo en su idioma; si son pocos, toda la prensa regional en
+ese idioma; `grupo` vacío, todos los de su idioma) o `null` si no hay bastante, y
+`propias` `[{k, t, n, por_mil, demas}]`: las que usa más que ellos, por cada
+mil titulares de unos y otros. Un medio de otro grupo no tiene fichero.
+
+**Comunidades**: `{comunidad: {medios, titulares, mayor: [medio, titulares],
+estado, l, solo_nombres, propias}}`. `estado`: `ok`, `pocos` (menos de 1.000
+titulares) o `un_medio` (pone más del 80 %); solo `ok` trae `propias`, con las
+de antes y `medios`. Se compara dentro del idioma en que más se publica allí
+(`l`); si fuera casi no lo hay, solo los nombres propios (`solo_nombres`). Sin
+nombres de sitio ni gentilicios de esa comunidad. La comunidad es la del
+medio, no la del asunto.
+
+En lo propio no cuentan las fórmulas (horóscopo, sorteos, dónde ver) ni las
+fechas, en ninguna de las dos partes.
+
+**Recuento de un día**: `fecha`, `medios`, `titulares` (por medio) y tres
+mapas `{clave: [medio, titulares, medio, titulares…]}`: `palabras` (todas, tal
+cual, con gramaticales y plurales), `expresiones` y `nombres` (por `id`).
 
 ## Diagnóstico y límites de cobertura
 

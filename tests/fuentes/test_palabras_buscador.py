@@ -1,13 +1,17 @@
-from datetime import date
+import contextlib
+from datetime import date, datetime, timedelta, timezone
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from cosecha import palabras as P
 from cosecha import palabras_ajustes as aj
 from cosecha import palabras_buscador as B
 from cosecha import palabras_lugares as L
+from cosecha import config, r2
 import palabras as guion
 
 NOMBRES = P.cargar_nombres([
@@ -49,6 +53,7 @@ class Buscador(unittest.TestCase):
         f = busca(self.ind, 'vivienda')
         x = f['p']['vivienda']
         # El día sin leer es un hueco; el titular con dos formas, uno.
+        self.assertEqual(f['hasta'], '2026-12-29')
         self.assertEqual((x['n'], x['s'], x['m']), (4, [3, None, 1], [3, None, 1]))
         self.assertEqual(x['v'], {'vivienda': 4, 'viviendas': 1})
         medios = {f['medios'][x['d'][i]]: x['d'][i + 1:i + 3] for i in range(0, len(x['d']), 3)}
@@ -147,6 +152,88 @@ class Guion(unittest.TestCase):
         self.assertEqual((g['temas'], g['provisional_desde']),
                          (['2026-12-29', '2026-12-28', '2026-12-27'], '2026-12-27'))
         self.assertEqual((dia['provisional'], dia['titulares'], len(dia['dias'])), (True, 4, 10))   # sin c.test
+
+
+class Cubo:
+    """R2 simulado: {clave: bytes}, todo guardado hace días."""
+
+    def __init__(self, objetos, falla=''):
+        self.objetos, self.falla, self.subidos = dict(objetos), falla, []
+
+    def get_object(self, Bucket, Key):
+        return {'Body': io.BytesIO(self.objetos[Key])}
+
+    def get_paginator(self, _):
+        return self
+
+    def paginate(self, Bucket, Prefix=''):
+        hace = datetime.now(timezone.utc) - timedelta(days=5)
+        yield {'Contents': [{'Key': k, 'LastModified': hace} for k in sorted(self.objetos) if k.startswith(Prefix)]}
+
+    def upload_fileobj(self, f, Bucket, Key, ExtraArgs):
+        if self.falla and self.falla in Key:
+            raise OSError('sin red')
+        self.objetos[Key] = f.read()
+        self.subidos.append(Key)
+
+    def delete_objects(self, Bucket, Delete):
+        for x in Delete['Objects']:
+            del self.objetos[x['Key']]
+        return {}
+
+
+class Publicacion(unittest.TestCase):
+    def setUp(self):
+        hoy = datetime.now(config.TZ_MADRID).date()
+        self.dia = lambda i: (hoy - timedelta(days=i)).isoformat()
+        self.objetos, dias = {}, []
+        for i in range(0, 4):       # hoy también está, a medias
+            f = f'{self.dia(i)}-{i:010d}.json'
+            dias.append({'fecha': self.dia(i), 'all': {'file': f}})
+            self.objetos[f] = json.dumps({'fecha': self.dia(i), 'medios': MEDIOS, 'noticias': [
+                {'d': d, 't': f'La vivienda número {n} sube', 'u': f'/{n}', 'p': '09:00'}
+                for d in MEDIOS for n in range(3)]}).encode()
+        self.inventario = {'dias': dias, 'archivo': []}
+        self.objetos['inventario.json'] = json.dumps(self.inventario).encode()
+        viejo = [tit('La vivienda de siempre')]
+        self.objetos[f'palabras-recuento-{self.dia(20)}.json'] = json.dumps(
+            P.recuento(viejo, P.Vocabulario([viejo]), self.dia(20))).encode()
+
+    def ejecutar(self, cubo):
+        with patch.object(r2, '_r2_client', return_value=cubo), contextlib.redirect_stdout(io.StringIO()):
+            guion.main()
+
+    def test_de_r2_a_r2_con_la_historia_guardada(self):
+        cubo = Cubo(self.objetos)
+        self.ejecutar(cubo)
+        self.assertEqual(cubo.subidos[-1], 'palabras.json')
+        g = json.loads(cubo.objetos['palabras.json'])
+        self.assertEqual((g['dias'][0], g['dias'][-1], g['periodo']),
+                         (self.dia(20), self.dia(1), [self.dia(3), self.dia(1)]))
+        self.assertEqual(g['titulares'][0], 1)
+        self.assertEqual(g['titulares'][-3:], [9, 9, 9])
+        f = json.loads(cubo.objetos[f"palabras-b-{B.numero('vivienda', aj.TROZOS):03}.json"])
+        self.assertEqual((f['p']['vivienda']['n'], f['p']['vivienda']['s'][0]), (27, 1))
+
+    def test_si_algo_no_sube_el_indice_se_queda_como_estaba(self):
+        cubo = Cubo({**self.objetos, 'palabras.json': b'{"viejo":1}'}, falla='palabras-lista')
+        with self.assertRaises(SystemExit):
+            self.ejecutar(cubo)
+        self.assertEqual(cubo.objetos['palabras.json'], b'{"viejo":1}')
+
+    def test_la_limpieza_del_recolector_no_borra_nada_de_esto(self):
+        cubo = Cubo(self.objetos)
+        self.ejecutar(cubo)
+        cubo.objetos[f'{self.dia(1)}-{99:010d}.json'] = b'{}'       # un huérfano de verdad
+        temas = [f'palabras-temas-{self.dia(1)}.json', f'palabras-temas-titulares-{self.dia(1)}.json',
+                 f'palabras-medio-d-a.test.json']
+        cubo.objetos.update(dict.fromkeys(temas, b'{}'))
+        antes = set(cubo.objetos)
+        with patch.object(r2, '_r2_client', return_value=cubo), contextlib.redirect_stdout(io.StringIO()):
+            r2.limpiar_r2_huerfanos({'dias': [], 'archivo': []}, forzar_scan=True)
+        borrados = antes - set(cubo.objetos)
+        self.assertIn(f'{self.dia(1)}-{99:010d}.json', borrados)
+        self.assertEqual([k for k in borrados if k.startswith('palabras')], [])
 
 
 if __name__ == '__main__':

@@ -2,7 +2,8 @@ name: Estadísticas
 
 # Una vez al día, con el día anterior ya completo en `runs`. Recalcula los
 # últimos días (el recolector reescribe hasta 3 días atrás) y publica los
-# JSON de estadísticas en R2. No toca el repo.
+# JSON de estadísticas en R2. Después, y aparte, de qué hablan los titulares
+# (palabras.py): si falla, lo anterior ya está publicado. No toca el repo.
 on:
   schedule:
     - cron: '30 3 * * *'
@@ -23,7 +24,7 @@ concurrency:
 jobs:
   estadisticas:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,6 +39,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Calcular y publicar
+        timeout-minutes: 15
         run: python estadisticas.py "$DIAS"
         env:
           DIAS: ${{ github.event.inputs.dias || '4' }}
@@ -48,3 +50,15 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+
+      # Solo lee y escribe en R2: sale adelante aunque falle lo de arriba.
+      - name: De qué hablan los titulares
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        run: python palabras.py
+        env:
+          PYTHONUNBUFFERED: "1"
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
