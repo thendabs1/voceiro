@@ -179,6 +179,11 @@ class Vocabulario(unittest.TestCase):
                          {'ganas': 'ganas', 'obres': 'obres', 'sales': 'sales', 'esclerosis': 'esclerosis',
                           'funciones': 'funcion', 'casas': 'casa'})
 
+    def test_un_plural_no_lleva_a_otro_plural(self):
+        voc = P.Vocabulario([[tit(f'Hoy {a} {i}') for a in ('los marqueses', 'el marques', 'la marque')
+                              for i in range(4)]])
+        self.assertEqual([voc.clave(c) for c in ('marqueses', 'marques')], ['marques', 'marques'])
+
     def test_junta_plurales_pero_no_nombres(self):
         self.assertEqual(self.voc.clave('incendios'), 'incendio')
         self.assertEqual(self.voc.clave('reyes'), 'reyes')

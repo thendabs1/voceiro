@@ -139,14 +139,16 @@ class Vocabulario:
         """dias: iterable de listas de Titular; nombres: la tabla que se usó
         al leerlos."""
         self.fichas = nombres.fichas if nombres else {}
-        # Cualquier forma → id; y las que bastan solas: una palabra o su clave.
-        self.forma_de = {k: i for i, f in self.fichas.items() for k in f['formas']}
-        self.nombre_de = {k: i for k, i in self.forma_de.items()
-                          if ' ' not in k or k == self.fichas[i]['clave']}
-        textos = {}
+        textos, salen = {}, set()
         for lista in dias:
             for x in lista:
                 textos.setdefault(x.texto, x)
+                salen.update(n[0] for n in x.n)
+        # Cualquier forma → id; y las que bastan solas: una palabra o su clave.
+        # Solo de los nombres que salen: si «IA» no sale, «ia» es una palabra más.
+        self.forma_de = {k: i for i, f in self.fichas.items() if i in salen for k in f['formas']}
+        self.nombre_de = {k: i for k, i in self.forma_de.items()
+                          if ' ' not in k or k == self.fichas[i]['clave']}
         self.textos = list(textos.values())
         self.n = len(self.textos)
         self.cuenta = Counter()
@@ -227,7 +229,9 @@ class Vocabulario:
                     or (solo_plural and not seguro and c.endswith('es') and n[c[:-2] + 'a'] > n[b])):
                 continue
             out[c] = b
-        return out
+        # «marqueses» es de «marqués»: entonces «marques» no es un plural.
+        singulares = set(out.values())
+        return {c: b for c, b in out.items() if c not in singulares}
 
     def clave(self, c):
         return self.canon.get(c, c)

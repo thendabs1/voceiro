@@ -38,22 +38,23 @@ class Nombres:
                 k = ' '.join(claves)
                 if dueno.setdefault(k, f['id']) != f['id']:
                     raise ValueError(f"nombres: {k!r} está en {dueno[k]!r} y en {f['id']!r}")
-                self._por[claves[0]].append((claves, altas, f['id']))
+                self._por[claves[:2]].append((claves, altas, f['id']))
         for f in fichas:
             for claves, altas in map(trocear, f.get('salvo', ())):
                 if ' '.join(claves) not in dueno:       # si es de otro, ya gana él
-                    self._por[claves[0]].append((claves, altas, None))
+                    self._por[claves[:2]].append((claves, altas, None))
         for v in self._por.values():
             v.sort(key=lambda x: -len(x[0]))
-        self.por_clave = {f['clave']: i for i, f in self.fichas.items()}
+        self._primeras = {k[0] for k in self._por}
 
     def en(self, claves, mayus):
         """((id, i, j), …): los nombres de un titular y dónde están."""
         out, libre = [], 0
         for i, c in enumerate(claves):
-            if i < libre or c not in self._por:
+            if i < libre or c not in self._primeras:
                 continue
-            for forma, altas, ident in self._por[c]:
+            # Por sus dos primeras palabras: con «el» empiezan decenas de formas.
+            for forma, altas, ident in (*self._por.get(claves[i:i + 2], ()), *self._por.get((c,), ())):
                 j = i + len(forma)
                 if claves[i:j] == forma and all(m or not a for m, a in zip(mayus[i:j], altas)):
                     libre = j

@@ -113,6 +113,21 @@ class Buscador(unittest.TestCase):
             # El texto lo llevan los dos medios, aunque solo uno lo escriba así.
             self.assertEqual(x['d'], [f['medios'].index('a.test'), 3, 0, f['medios'].index('b.test'), 1, 1])
 
+    def test_toda_forma_de_la_tabla_que_sale_se_encuentra(self):
+        nombres = P.cargar_nombres([
+            {'id': 'ia', 'nombre': 'Inteligencia artificial', 'tipo': 'concepto', 'formas': ['IA', 'inteligencia artificial']},
+            {'id': 'papa', 'nombre': 'León XIV', 'tipo': 'persona', 'formas': ['León XIV', 'papa León', 'papa León XIV']},
+            {'id': 'ue', 'nombre': 'Unión Europea', 'tipo': 'institucion', 'formas': ['Unión Europea', 'UE']}])
+        def donde(textos, k):
+            dias = {'2026-12-29': [P.Titular('a.test', t, nombres=nombres) for t in textos]}
+            f = busca(B.Indice(dias, MEDIOS, P.Vocabulario(dias.values(), nombres)), k)
+            return f['a'].get(k) or f['r'].get(k) or f['p'].get(k, {}).get('n')
+        xs = [f'El papa León XIV y la UE {i}' for i in ('piden', 'dicen', 'callan')]
+        self.assertEqual([donde(xs, k) for k in ('ue', 'papa leon', 'papa leon xiv')],
+                         ['union europea', 'leon xiv', 'leon xiv'])
+        # Ningún titular habla de la IA: «ia» es una palabra más, no un cero.
+        self.assertEqual(donde([f'Ella ia {x}' for x in ('dormir', 'cantar', 'sortir')], 'ia'), 3)
+
     def test_una_letra_se_busca(self):
         ind = indice({'2026-12-29': [tit(f'La red X {i} cae') for i in ('uno', 'dos', 'tres')]})
         self.assertEqual(busca(ind, 'x')['p']['x']['n'], 3)
@@ -248,6 +263,16 @@ class Guion(unittest.TestCase):
         del guardados['2026-12-18'], guardados['2026-12-11']    # este no tiene con qué compararse
         self.assertEqual(guion.dias_de_temas(dias, guardados, date(2026, 12, 31))[3:], ['2026-12-20', '2026-12-18'])
         self.assertEqual(len(guion.dias_de_temas(dias, {}, date(2026, 12, 31))), guion.TEMAS_NOCHE)
+
+    def test_recuentos_que_faltan_que_cambian_o_que_se_van(self):
+        hoy = date(2026, 12, 31)
+        dias = [(hoy - timedelta(days=i)).isoformat() for i in range(30, 0, -1)]
+        guardados = {d: hoy for d in dias}
+        del guardados[dias[10]]
+        guardados[dias[12]] = date.fromisoformat(dias[12]) + timedelta(days=1)      # guardado sin cerrar
+        self.assertEqual(guion.dias_de_recuento(dias, guardados, hoy),
+                         [*dias[:3], dias[10], dias[12], *dias[-3:]])
+        self.assertEqual(guion.dias_de_recuento(dias[-20:], {d: hoy for d in dias}, hoy), dias[-3:])
 
     def test_construye_todos_los_ficheros(self):
         dias = {f'2026-12-{i}': [tit(f'La vivienda {i} sube en {c}', d) for d in MEDIOS for c in ('Lugo', 'Vigo')]

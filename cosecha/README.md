@@ -96,17 +96,21 @@ Junta en uno lo que se escribe de varias maneras. Cada ficha:
 - No distingue tildes. Una palabra con mayúscula en la forma la exige en el
   titular (al empezar frase no se sabe y vale): «IA» no es el «ia» catalán.
 - Donde casan varias, la más larga. Un titular con dos formas cuenta una vez.
+- Un `salvo` se lleva todas sus palabras: mejor corto. Con «el Congreso de EE
+  UU» no cuenta el Congreso, pero tampoco Estados Unidos.
 - Una forma no puede estar en dos fichas: la carga falla.
 - Lo ambiguo no se junta. «Barcelona» es la ciudad y «el / del / al Barcelona»,
   el club, porque una ciudad no lleva artículo. «Madrid» o «Sánchez» a secas
   no van en ninguna ficha.
 
 Un cambio en la tabla vale para los días que aún tienen titulares (30). En los
-más antiguos, los nombres nuevos se suman por sus formas.
+más antiguos, un nombre nuevo es «sin dato» (`null`), y uno con formas nuevas
+también, salvo si ese día no salió ninguna de las que cambian.
 
 ### Contrato de los `palabras*.json`
 
-Todos llevan `generado`. Se rehacen cada noche; el índice cubre los días que
+Todos llevan `generado`. Se rehacen cada noche, menos los temas y recuentos de
+los días que ya no cambian; el índice cubre los días que
 aún tienen titulares (`periodo`, hasta 30) y sus series, hasta 90, con los
 recuentos guardados. La limpieza de R2 no los toca.
 
@@ -125,27 +129,42 @@ recuentos guardados. La limpieza de R2 no los toca.
 **Cómo contar bien**
 
 - Un titular cuenta una vez por palabra, y una por medio y texto al día.
-- `null` en una serie es un día sin leer; `0`, que no salió. Para comparar
-  días, dividir entre `titulares[i]` de `palabras.json`: un domingo hay menos.
-- Los días desde `provisional_desde` todavía pueden cambiar.
+- `null` en una serie es «sin dato»: un día sin leer, o una palabra que
+  entonces no se contaba como hoy (un nombre o una expresión nuevos). `0`, que
+  no salió. Nunca pintar un `null` como 0.
+- **Nunca dividir entre un total de otro fichero.** Por la caché, o si una
+  noche se corta la subida, dos ficheros pueden ser de noches distintas. Cada
+  uno trae los suyos: los trozos del índice, `titulares_dia` (para comparar
+  días: un domingo hay menos) y `titulares_medio`; el de un medio, el de
+  comunidades y los de temas, `titulares`.
 - Los medios van en `d` como posición en la lista `medios` **del mismo
-  fichero**: dos ficheros pueden ser de noches distintas por la caché. Por lo
-  mismo, una serie se alinea por el final con `dias` del suyo (`hasta`).
+  fichero**, y las series acaban en su `hasta`: el elemento `i` por el final es
+  `hasta` menos `i` días. Series de dos ficheros se casan por fecha.
+- Al comparar dos palabras, cada una con el total y el `periodo` de su trozo.
+  Si los periodos no son el mismo, en la curva van solo los días comunes y las
+  cifras se enseñan con su periodo.
+- Los días desde `provisional_desde` todavía pueden cambiar.
+- El número de trozos no cambia de una noche a otra. Si hay que cambiarlo, los
+  ficheros nuevos llevan otro nombre.
 
 **`palabras.json`**: `dias` (seguidos, los de las series), `titulares` y
-`medios_dia` (por día), `periodo` `[desde, hasta]`, `provisional_desde` (o
-`null`), `trozos` `{indice, titulares}`, `minimos` `{palabra, expresion}`,
+`medios_dia` (por día), `periodo` `[desde, hasta]`, `sin_titulares` (días del
+periodo de los que solo queda el recuento: están en las series, no en `n` ni
+en los totales por medio), `provisional_desde` (o `null`), `trozos` `{indice, titulares}`, `minimos` `{palabra, expresion}`,
 `medios` `{dominio: {n, g, l, titulares}}` (nombre, grupo, idioma y titulares
 del periodo), `sugerencias` `[[clave, texto]]`, `temas` (días con fichero, del
 último al primero) y `gramaticales` (palabras que no están en el índice).
 
-**Temas de un día**: `fecha`, `provisional`, `titulares` y `medios` (los
-mirados, sin la prensa deportiva), `dias` (los de las series) y `temas`, en
+**Temas de un día**: `fecha`, `provisional`, `titulares`, `medios` y `grupos`
+`{grupo: [titulares, medios]}` (los mirados: sin la prensa deportiva ni las
+fórmulas; es entre lo que se divide), `dias` (los de las series) y `temas`, en
 orden. De cada tema: `id`, `nombre` (una a tres partes; se escriben juntas con
 « · »), `claves` (las del buscador), `titulares`, `medios`, `habitual` (medios
 que llevaban algo parecido un día normal de las dos semanas anteriores),
 `serie` `{titulares, medios}`, `grupos` `{grupo: [titulares, medios]}`,
-`concentra` (grupos regionales que lo llevan más del doble que los demás) y
+`concentra` (grupos regionales con 3 titulares o más y al menos la cuarta parte
+del tema, donde ocupa más del doble que en el resto junto: sale de dividir los
+dos `grupos`) y
 `ejemplos` `[{d, t, u, h}]`, de medios distintos y el más representativo el
 primero. En el otro fichero, `temas` `{id: [{d, t, u, h}]}`, del más reciente
 al más antiguo; ahí se busca un enlace para saber en qué tema está. `d` es el
@@ -158,8 +177,9 @@ dominio y `h`, `HH:MM` o vacía.
    artículo elidido («l'Hospital») y con el guion solo si toca una cifra.
 2. Trozo: FNV-1a de 32 bits de su UTF-8, módulo `trozos`, con tres cifras.
 3. En `palabras-b-NNN.json`: `p[clave]` es la ficha; si no, `a[clave]` lleva a
-   otra clave (plural, sigla, otra forma de un nombre) y se repite desde 2; si
-   no, `r[clave]` son sus titulares, menos de `minimos.palabra`. Si no está en
+   otra clave (plural, sigla, otra forma de un nombre) y se repite desde 2 (si
+   allí no está, es de otra noche: «sin dato», no 0); si no, `r[clave]` son
+   sus titulares, menos de `minimos.palabra`. Si no está en
    ninguno, no sale; salvo que esté en `gramaticales`, sea un número de una o
    dos cifras o tenga varias palabras: una expresión solo existe desde
    `minimos.expresion` titulares distintos, y no se sabe si sale menos.
@@ -177,13 +197,15 @@ function trozo(clave, trozos){
 }
 ```
 
-Ficha de una palabra (faltan las que no traen nada):
+Cada trozo trae `hasta`, `periodo`, `titulares_dia` (por día, como las series),
+`medios` y `titulares_medio` (en el mismo orden, los del periodo), y `p`, `a` y
+`r`. Ficha de una palabra (faltan las que no traen nada):
 
 | Campo | Contenido |
 | --- | --- |
 | `t` | Cómo se enseña: la forma que más se usa («elecciones», con clave `eleccion`). |
-| `n` | Titulares en el periodo. |
-| `s`, `m` | Series de titulares y de medios distintos por día. |
+| `n` | Titulares en el periodo. El total que lo divide es la suma de `titulares_medio`. |
+| `s`, `m` | Series de titulares y de medios distintos por día, hasta `hasta`. |
 | `np` | 1 si es un nombre propio. |
 | `v` | `{forma: titulares}` de lo que se ha juntado, si hay más de una. |
 | `d` | De tres en tres: medio, titulares y cuántos de ellos llevaba también otro medio ese día. Están **todos**, sin corte: el total por comunidad o idioma se suma de aquí con `medios` de `palabras.json`. |
@@ -207,17 +229,21 @@ dato. Sí tienen corte, y lo que falta no es un cero:
 
 Solo se juntan los plurales, cuando el singular también se usa, y las formas
 de la tabla de nombres. Nunca por prefijo: «vino» no trae «vi» ni «vinoteca».
+Ante la duda, el plural va aparte: «ganas» no es de «gana», ni «obres» (obras)
+de «obre». Lo que se escribe igual sin tildes cuenta igual: «gana» es el verbo
+y el apetito, y «paso» también es «pasó».
 Se juntan en la misma lengua: «habitatge» es otra clave que «vivienda».
 
 En `palabras-t-NNN.json` (otro número de trozos), `p[clave]` son posiciones en
-`t`, de más a menos reciente: `[medio, titular, enlace, día, hora, cuántos
+`t` (también trae `hasta`, `periodo` y `medios`), de más a menos reciente: `[medio, titular, enlace, día, hora, cuántos
 medios más lo llevan]`. Son los últimos 25; el total es `n`.
 
 **Un medio**: `dominio`, `n`, `g`, `l`, `periodo`, `titulares`, `compartidos`
 (los que llevaba también otro medio), `horas` (24 cifras, solo de las que
 declara el medio, o `null`), `secciones` `{nombre: titulares}` con
 `secciones_completas`, `palabras` `[clave, texto, titulares, compartidos, np]`
-desde `minimo` titulares, `frente` `{grupo, l, medios, titulares}` con quién se
+desde `minimo` titulares (las que solo usa él dos veces no tienen ficha en el
+índice, solo `r`), `frente` `{grupo, l, medios, titulares}` con quién se
 compara (los de su grupo en su idioma; si son pocos, toda la prensa regional en
 ese idioma; `grupo` vacío, todos los de su idioma) o `null` si no hay bastante, y
 `propias` `[{k, t, n, por_mil, demas}]`: las que usa más que ellos, por cada
@@ -234,9 +260,20 @@ medio, no la del asunto.
 En lo propio no cuentan las fórmulas (horóscopo, sorteos, dónde ver) ni las
 fechas, en ninguna de las dos partes.
 
-**Recuento de un día**: `fecha`, `medios`, `titulares` (por medio) y tres
-mapas `{clave: [medio, titulares, medio, titulares…]}`: `palabras` (todas, tal
-cual, con gramaticales y plurales), `expresiones` y `nombres` (por `id`).
+**Recuento de un día**: lo que queda para las series cuando el día sale de la
+ventana. Se escribe mientras el día puede cambiar y otra vez en sus tres
+últimas noches dentro. `fecha`, `medios`, `titulares` (por medio) y mapas
+`{clave: [medio, titulares, medio, titulares…]}`:
+
+| Mapa | Qué lleva |
+| --- | --- |
+| `palabras` | Todas, tal cual, con gramaticales y plurales. |
+| `juntas` | Las que ese día salieron en varias formas (`formas` `{clave: [forma]}`), contadas una vez por titular: sumar las filas de `palabras` contaría dos veces el que lleva las dos. |
+| `expresiones`, `nombres` (por `id`) | Vacía, se buscó y no salió; si no está, no se buscaba. |
+| `tabla` | `{id: formas}` de los nombres ese día, con `-` delante de los `salvo`. |
+
+Si hoy un plural, una expresión o un nombre no se cuentan como entonces, ese
+día es `null`. Un recuento estropeado, también, y no impide publicar lo demás.
 
 ## Diagnóstico y límites de cobertura
 

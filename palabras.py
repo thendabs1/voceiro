@@ -32,6 +32,7 @@ from cosecha import palabras_buscador as pb
 
 DIAS_SERIE = 90         # días de las series del buscador
 TEMAS_NOCHE = 8         # días de temas por ejecución: al estrenarse faltan todos
+RECUENTOS_SALEN = 3     # días a punto de dejar la ventana: su recuento, con lo último que se sabe
 TEMAS_ANTES = 7         # días anteriores para poder decir qué es noticia
 _RE_GUARDADO = re.compile(r'^palabras-(recuento|temas)-(\d{4}-\d{2}-\d{2})\.json$')
 G = {}                  # lo que los procesos heredan sin copiar
@@ -83,9 +84,18 @@ def dias_de_temas(dias, guardados, hoy):
     return faltan[::-1][:TEMAS_NOCHE]
 
 
-def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=None, procesos=None):
+def dias_de_recuento(dias, guardados, hoy):
+    """Días cuyo recuento hay que guardar: los que aún cambian o faltan, y los
+    que van a dejar la ventana. Los de en medio no los lee nadie."""
+    orden = sorted(dias)
+    return [d for i, d in enumerate(orden) if i < len(orden) - config.DIAS_VENTANA + RECUENTOS_SALEN
+            or d not in guardados or not est.cerrado(d, guardados[d])]
+
+
+def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=None, recuentos=None, procesos=None):
     """Escribe en `carpeta` todos los ficheros. leidos: {día: [Titular]};
-    antiguos: {día: función que lee su recuento}; guardados: {día: cuándo se guardaron sus temas}."""
+    antiguos: {día: función que lee su recuento}; guardados y recuentos:
+    {día: cuándo se guardaron sus temas y su recuento}."""
     t0 = time.monotonic()
     def paso(que):
         print(f'[palabras] {que}: {time.monotonic() - t0:.0f} s', flush=True)
@@ -104,8 +114,9 @@ def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=No
     with get_context('fork').Pool(procesos or min(4, os.cpu_count() or 1)) as pool:
         temas = dict(zip(calcular, pool.map(_temas, calcular, chunksize=1)))
         paso(f'temas de {len(calcular)} días')
-        pool.map(_recuento, sorted(leidos), chunksize=1)
-        paso('recuentos')
+        contar = dias_de_recuento(leidos, recuentos or {}, hoy)
+        pool.map(_recuento, contar, chunksize=1)
+        paso(f'recuentos de {len(contar)} días')
         lista, filas, propias_m, propias_c = pb.juntar(pool.imap(_trozo, range(aj.TROZOS), chunksize=4))
         paso('trozos del índice')
         pool.map(_trozo_titulares, range(aj.TROZOS_TITULARES), chunksize=4)
@@ -125,15 +136,13 @@ def construir(carpeta, leidos, medios, nombres, hoy, antiguos=None, guardados=No
 
 
 def leer_guardados(client):
-    """({día: clave} de los recuentos, {día: fecha en que se guardaron sus temas})."""
+    """{día: fecha en que se guardó} de los recuentos y de los temas."""
     recuentos, temas = {}, {}
     for page in client.get_paginator('list_objects_v2').paginate(Bucket=r2.R2_BUCKET, Prefix='palabras-'):
         for obj in page.get('Contents', []):
             if m := _RE_GUARDADO.match(obj['Key']):
-                if m[1] == 'recuento':
-                    recuentos[m[2]] = obj['Key']
-                else:
-                    temas[m[2]] = obj['LastModified'].astimezone(config.TZ_MADRID).date()
+                cual = recuentos if m[1] == 'recuento' else temas
+                cual[m[2]] = obj['LastModified'].astimezone(config.TZ_MADRID).date()
     return recuentos, temas
 
 
@@ -162,6 +171,7 @@ def leer_recuento(client, clave):
 
 
 def main():
+    t0 = time.monotonic()
     client = r2._r2_client()
     if not client:
         raise SystemExit('[palabras!] faltan credenciales de R2')
@@ -170,14 +180,15 @@ def main():
     leidos, medios = bajar_ventana(client, hoy, nombres)
     if not leidos:
         raise SystemExit('[palabras!] no hay días en R2')
-    print(f'[palabras] {len(leidos)} días, {sum(map(len, leidos.values()))} titulares', flush=True)
+    print(f'[palabras] {len(leidos)} días, {sum(map(len, leidos.values()))} titulares: '
+          f'{time.monotonic() - t0:.0f} s', flush=True)
     recuentos, guardados = leer_guardados(client)
     desde = (hoy - timedelta(days=DIAS_SERIE)).isoformat()
     # También los huecos de dentro de la ventana: un día sin `all` pudo contarse.
-    antiguos = {d: partial(leer_recuento, client, k)
-                for d, k in recuentos.items() if desde <= d < hoy.isoformat() and d not in leidos}
+    antiguos = {d: partial(leer_recuento, client, f'palabras-recuento-{d}.json')
+                for d in recuentos if desde <= d < hoy.isoformat() and d not in leidos}
     with tempfile.TemporaryDirectory() as carpeta:
-        rutas = construir(carpeta, leidos, medios, nombres, hoy, antiguos, guardados)
+        rutas = construir(carpeta, leidos, medios, nombres, hoy, antiguos, guardados, recuentos)
         indice = [p for p in rutas if os.path.basename(p) == 'palabras.json']
         _, _, errores = r2.subir_a_r2([p for p in rutas if p not in indice])
         if not errores:
@@ -187,13 +198,15 @@ def main():
 
 
 def local(carpeta, salida):
+    t0 = time.monotonic()
     nombres, leidos, medios = palabras.cargar_nombres(), {}, {}
     for f in sorted(carpeta.glob('????-??-??.json')):
         payload = json.loads(f.read_text(encoding='utf-8'))
         medios.update(payload['medios'])
         leidos[f.stem] = palabras.leer_titulares(payload, nombres=nombres)
+    print(f'[palabras] leer {len(leidos)} días: {time.monotonic() - t0:.0f} s', flush=True)
     salida.mkdir(parents=True, exist_ok=True)
-    construir(salida, leidos, medios, nombres, date.fromisoformat(max(leidos)) + timedelta(days=1), procesos=2)
+    construir(salida, leidos, medios, nombres, date.fromisoformat(max(leidos)) + timedelta(days=1))
 
 
 if __name__ == '__main__':

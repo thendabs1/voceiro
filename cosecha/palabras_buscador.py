@@ -86,6 +86,10 @@ class Indice:
             self.variantes[k][forma] = n
         self.alias = {forma: k for (k, forma), _ in sorted(self.formas.items(), key=lambda x: x[1])
                       if forma != k and forma not in self.post}
+        # Toda forma de un nombre lleva a él, también la que solo sale dentro de
+        # otra más larga («papa León» en «papa León XIV»).
+        self.alias.update((forma, k) for forma, i in voc.forma_de.items()
+                          if (k := voc.fichas[i]['clave']) != forma and forma not in self.post)
         self._reparto = {}
         for t in {aj.TROZOS, aj.TROZOS_TITULARES}:
             self.claves_de(0, t)                # antes de repartir entre procesos
