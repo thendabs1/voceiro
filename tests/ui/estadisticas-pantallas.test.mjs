@@ -67,7 +67,7 @@ test('comparar: una columna por medio, con su cifra y, en el mismo orden, la de 
 test('comparar: lo que un medio no trae es «< X», y lo que copia lleva un * explicado una vez', () => {
   const { lista } = comparados(['farodevigo.es', 'elpais.com']).api.estPantallaComparar(), [faro] = columnas(lista);
   assert.ok(lineas(faro).some(l => /^Moaña 12,9 &lt; 0,74$/.test(l)), lineas(faro).join(' | '));
-  assert.match(faro, /vivienda<sup>\*<\/sup>/); assert.match(faro, /51\s% en titulares que también lleva otro medio/); assert.doesNotMatch(faro, /Vigo<sup>/);
+  assert.match(faro, /vivienda<sup>\*<\/sup>/); assert.match(faro, /51\s% en titulares que también lleva otro medio/); assert.doesNotMatch(faro, /Moaña<sup>|data-valor="vigo"/);
   assert.equal(lista.match(/\* 33\s% o más/g).length, 1);
   assert.doesNotMatch(comparados(['elpais.com', 'abc.es']).api.estPantallaComparar().lista, /33\s% o más/);
 });

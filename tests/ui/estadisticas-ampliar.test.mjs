@@ -91,7 +91,7 @@ test('lo que un medio no trae es «menos de», no cero', () => {
   const moaña = r.medios['farodevigo.es'].find(x => x.clave === 'moaña');
   assert.equal(moaña.otros[0].n, 0);
   cerca(moaña.otros[0].menosDe, 1000 * 2 / 2688, .001);
-  assert.ok(!('menosDe' in r.medios['farodevigo.es'].find(x => x.clave === 'vigo').otros[0]));
+  assert.ok(!('menosDe' in r.medios['farodevigo.es'].find(x => x.clave === 'vivienda').otros[0]));
   // Con un corte más alto, faltar ya no da ventaja.
   const [faro, pais] = elegir('farodevigo.es', 'elpais.com');
   assert.ok(!claves(palabrasPropias([faro, { ...pais, minimo: 40 }]).medios['farodevigo.es']).includes('moaña'));

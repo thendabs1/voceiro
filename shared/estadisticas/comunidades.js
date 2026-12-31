@@ -91,7 +91,7 @@ export function palabraPorComunidad(recuentos, medios, comunidades, claves){
 
 function quienDecide(f){
   let peor = null;
-  if (f.casos.length < 2) return null;
+  if (f.casos.length < 2 || !f.n) return null;
   for (const x of f.casos){
     const con = (f.n + .5) / f.titulares, sin = (f.n - x.n + .5) / (f.titulares - x.total);
     const cambio = Math.max(con / sin, sin / con);
