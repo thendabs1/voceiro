@@ -10,8 +10,6 @@ from cosecha import catalogo, config
 # Un feed puede vivir fuera de d. Estas excepciones identifican al proveedor,
 # no autorizan a reconstruir los enlaces de sus artículos con ese host.
 HOSTS_DE_FUENTE_EXTERNOS = {
-    ('marca.com', 'e00-marca.uecdn.es'): 'CDN de Unidad Editorial',
-    ('expansion.com', 'e00-expansion.uecdn.es'): 'CDN de Unidad Editorial',
     ('elmundo.es', 'e00-elmundo.uecdn.es'): 'CDN de Unidad Editorial',
     ('cincodias.com', 'feeds.elpais.com'): 'Feed del grupo El País',
     ('applesfera.com', 'feeds.weblogssl.com'): 'Feed de Weblogs',
