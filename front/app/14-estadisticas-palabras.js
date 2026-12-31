@@ -81,8 +81,11 @@ function estListaPalabras(){
   const madre = estPalabraMadre(), movil = estMovil(), { filas: ver, suyas } = estConDatos(() => estConExpresiones(filas, escrito), estFicherosDe(madre?.k)), pon = l => l.map(estFilaPalabra).join('');
   const palabras = movil ? pon(ver.flatMap(f => f.k && f.k === madre?.k ? [f, ...suyas] : [f]))
     : `<div class="est-linea">${pon(ver)}</div>${suyas.length ? `<div class="est-linea est-suyas" role="group" aria-label="${escapeHtml(madre.t)}">${pon(suyas)}</div>` : ''}`;
+  const rotulos = [`${t('estTitulares')}: ${estEntre(p.periodo)}`];
+  if (s.vista === 'palabras') rotulos.push(t('estPrensaEspana'));
+  if (escrito) rotulos.push(`${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}`);
   return `${movil ? aviso : ''}${titulo(t(escrito ? 'estCoincidencias' : 'estSugerencias'))}
-    <p class="est-nota est-orden">${escapeHtml([`${t('estTitulares')}: ${estEntre(p.periodo)}`, escrito ? `${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}` : ''].filter(Boolean).map(x => x.replaceAll(' ', '\u00a0')).join('\u00a0· '))}</p>
+    <p class="est-nota est-orden">${escapeHtml(rotulos.map(x => x.replaceAll(' ', '\u00a0')).join('\u00a0· '))}</p>
     ${franja((movil ? '' : aviso) + palabras + estado)}`;
 }
 // Con muchas coincidencias, la línea se desplaza. Al rehacerla sigue donde estaba, con

@@ -138,7 +138,8 @@ del HTML es el que se ve: sin `order`. Se desplaza la página, no la ficha.
 - Cada cifra se divide entre los totales de su mismo fichero. Al comparar, solo
   los días comunes, y si los periodos difieren cada fila lleva el suyo. Un día sin
   dato, o sin titulares de nadie, corta el trazo y va a rayas.
-- La lista rotula con el periodo de `palabras.json`: solo lleva cifras de ficheros
+- Bajo la caja van el periodo de `palabras.json` y el ámbito «Prensa de España».
+  La lista solo lleva cifras de ficheros
   de su misma noche (`estMismaNoche`). Con la misma condición, los días desde
   `provisional_desde` llevan en la curva un punto hueco. Si el trozo es de otra
   noche, se indica que no consta qué días son provisionales.

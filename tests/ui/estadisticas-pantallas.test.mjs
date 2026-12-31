@@ -140,6 +140,19 @@ test('comparar: con la lista cerrada, teclear no añade medios hasta pulsar Intr
   lista.value = 'farodevigo.es'; c.api.estAnadirMedio(lista); assert.equal(ids(), 'abc.es,elpais.com,farodevigo.es');
 });
 
+test('palabras: el ámbito va una vez con el periodo bajo la caja, también en móvil', () => {
+  for (const movil of [false, true]){
+    const c = contexto('palabras');
+    c.movil = movil;
+    c.api.pintarEstadisticas();
+    assert.doesNotMatch(c.partes['.est-cabecera'].innerHTML, /Prensa de España/);
+    assert.match(c.partes['.est-caja'].innerHTML, /id="est-buscar-palabra"/);
+    const lista = c.partes['.est-contenido'].innerHTML.replaceAll('\u00a0', ' ');
+    assert.match(lista, /class="est-nota est-orden">Titulares: 9 dic – 30 dic · Prensa de España<\/p>/);
+    assert.equal(lista.match(/Prensa de España/g).length, 1);
+  }
+});
+
 // ─── Por comunidad ───
 function por(palabra, mas, ficheros){ const c = contexto('comunidades', ficheros); if (palabra) c.api.s.palabras = [{ k: palabra, t: palabra }]; Object.assign(c.api.s, mas); return c; }
 const filaDe = (h, com) => h.match(new RegExp(`<button[^>]*data-valor="c:${com}".*?</button>`, 's'))[0];
