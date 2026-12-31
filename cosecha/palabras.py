@@ -135,8 +135,14 @@ class Vocabulario:
     expresiones existen. Cuenta textos distintos: una nota de agencia
     copiada por veinte medios no crea una expresión."""
 
-    def __init__(self, dias):
-        """dias: iterable de listas de Titular."""
+    def __init__(self, dias, nombres=None):
+        """dias: iterable de listas de Titular; nombres: la tabla que se usó
+        al leerlos."""
+        self.fichas = nombres.fichas if nombres else {}
+        # Cualquier forma → id; y las que bastan solas: una palabra o su clave.
+        self.forma_de = {k: i for i, f in self.fichas.items() for k in f['formas']}
+        self.nombre_de = {k: i for k, i in self.forma_de.items()
+                          if ' ' not in k or k == self.fichas[i]['clave']}
         textos = {}
         for lista in dias:
             for x in lista:
@@ -167,6 +173,21 @@ class Vocabulario:
     def sustantivo(self, c):
         """Va detrás de un artículo lo bastante a menudo: los verbos, casi nunca."""
         return self._det[c] >= aj.SUSTANTIVO * self._medio[c] if self._medio[c] else False
+
+    def raices(self, x):
+        """[(raíz, ¿nombre propio?)] de lo que dice algo en un titular. Un
+        nombre de la tabla es una sola, se escriba como se escriba: «=id»."""
+        dentro = {k for _, i, j in x.n for k in range(i, j)}
+        return ([(f'={i}', True) for i, _, _ in x.n]
+                + [(raiz(self.clave(c)), self.nombre_propio(c))
+                   for k, c in enumerate(x.claves) if k not in dentro and util(c)])
+
+    def raices_de(self, clave):
+        """Lo mismo para una clave ya suelta."""
+        if clave in self.nombre_de:
+            return {f'={self.nombre_de[clave]}'}
+        return {f'={self.nombre_de[p]}' if p in self.nombre_de else raiz(p)
+                for p in clave.split(' ') if util(p)} or {raiz(clave)}
 
     def _variantes(self):
         """{forma: singular}, si el singular existe y ninguna de las dos es
@@ -211,6 +232,11 @@ class Vocabulario:
         for k, v in cuentas.items():
             ps = k.split(' ')
             if ps[0] in aj.VACIAS or ps[-1] in aj.VACIAS or ps[0].isdigit():
+                continue
+            # «detenido en Barcelona el presunto»: un artículo sin preposición
+            # delante empieza otra cosa, salvo en un nombre («Castilla La Mancha»).
+            if any(b in aj.ARTICULOS and a not in aj.VACIAS and not self.nombre_propio(c)
+                   for a, b, c in zip(ps, ps[1:], ps[2:])):
                 continue
             if self._asociacion(ps, v, uno, cuentas) >= aj.EXPR_ASOCIACION:
                 out[k] = v
@@ -438,19 +464,16 @@ class Dia:
         no se juntan: «Marc» y «Marcos» no son lo mismo."""
         hoy = Counter()
         for xs in self.textos:
-            hoy.update({raiz(self.voc.clave(c)) for c in xs[0].claves if util(c)})
+            hoy.update({r for r, _ in self.voc.raices(xs[0])})
         alza = {r for r, n in hoy.items()
                 if n >= aj.ALZA_TEXTOS and n >= aj.ALZA * (self.base[r] / self.n_base + 1)}
         return {r: r[:n] for r in alza for n in range(len(r) - 1, max(3, len(r) - 4), -1) if r[:n] in alza}
 
     def vector(self, x):
         v = {}
-        for c in x.claves:
-            if util(c):
-                r = raiz(self.voc.clave(c))
-                r = self.alias.get(r, r)
-                p = self.peso(r) * (aj.PESO_NOMBRE if self.voc.nombre_propio(c) else 1)
-                v[r] = max(v.get(r, 0), p)
+        for r, nombre in self.voc.raices(x):
+            r = self.alias.get(r, r)
+            v[r] = max(v.get(r, 0), self.peso(r) * (aj.PESO_NOMBRE if nombre else 1))
         return _normal({r: p for r, p in v.items() if p > 0})
 
 
@@ -464,24 +487,30 @@ def preparar(lista, voc):
     texto distinto."""
     textos = defaultdict(list)
     for x in lista:
-        textos[x.claves].append(x.d)
-    return [(tuple({raiz(voc.clave(c)) for c in claves if util(c)}), tuple(set(ds)))
-            for claves, ds in textos.items()]
+        textos[x.claves].append(x)
+    return [(tuple({r for r, _ in voc.raices(xs[0])}), tuple({x.d for x in xs}))
+            for xs in textos.values()]
 
 
 # ─── Nombre de un tema ───
 
 def _candidatas(x, voc):
     """{clave: (i, j)} de lo que puede dar nombre: nombres propios,
-    sustantivos y expresiones que contengan alguno y no empiecen por verbo."""
+    sustantivos y expresiones que contengan alguno y no empiecen por verbo. De
+    un nombre de la tabla, solo el nombre o una expresión que lo lleve entero."""
     def vale(i):
         c = x.claves[i]
         return util(c) and (voc.nombre_propio(c) or voc.sustantivo(c))
-    out = {}
+    out = {voc.fichas[n]['clave']: (i, j) for n, i, j in x.n}
+    dentro = {k for _, i, j in x.n for k in range(i, j)}
     for i, c in enumerate(x.claves):
+        if i in dentro:
+            continue
         if vale(i) and len(c) > 2 or c in aj.SIGLAS_CORTAS:
             out.setdefault(voc.clave(c), (i, i + 1))
     for k, (i, j) in voc.expresiones_de(x).items():
+        if any(i < b and a < j and not (i <= a and b <= j and j - i > b - a) for _, a, b in x.n):
+            continue
         if vale(i) and (vale(j - 1) or x.claves[j - 1] not in aj.MUDAS and j - i == 2 and not verbo(voc, x.claves[j - 1])):
             out.setdefault(k, (i, j))
     return out
@@ -513,17 +542,19 @@ def etiqueta(textos, dia):
     def puntos(k):
         ps = [p for p in k.split(' ') if util(p)] or [k]
         parte = sum(math.sqrt(dia.medios[i]) for i in cubre[k]) / total
-        rara = max(dia.peso(raiz(p)) for p in ps)
-        nombre = any(voc.nombre_propio(p) for p in ps)
+        rara = max(dia.peso(r) for r in voc.raices_de(k))
+        nombre = k in voc.nombre_de or any(voc.nombre_propio(p) for p in ps)
         return parte * rara * (1 + aj.POR_PALABRA * (min(len(ps), 3) - 1)) * (aj.PESO_NOMBRE if nombre else 1), parte
     notas = sorted(((*puntos(k), k) for k, v in cubre.items() if len(v) > 1), key=lambda x: (-x[0], x[2]))
     def escrita(k):
+        if k in voc.nombre_de:
+            return voc.fichas[voc.nombre_de[k]]['nombre']
         formas = Counter()
         for x, a, b in donde[k]:
             formas[x.trozo(a, b)] += 1 if x.mayus[a] == 2 else 100
         return _escrita(formas)
     def raices_de(k):
-        return {dia.alias.get(r, r) for r in (raiz(p) for p in k.split(' ') if util(p))}
+        return {dia.alias.get(r, r) for r in voc.raices_de(k)}
     out, usadas = [], set()
     for nota, parte, k in notas:
         minimo = aj.SEGUNDA * notas[0][0] / (2 if len(out) == 1 and len(usadas) == 1 else 1)
@@ -570,10 +601,10 @@ def seguimiento(grupos, dia, anteriores):
     return out
 
 
-def temas(dia, anteriores, fechas, medios):
+def temas(dia, anteriores, medios):
     """Temas de un día, del que más espacio gana al que menos.
-    anteriores: los días de antes como los deja `preparar`, y `fechas`, sus
-    fechas, del más antiguo al último; medios: {dominio: {'g': grupo}}.
+    anteriores: los días de antes como los deja `preparar`, del más antiguo
+    al último; medios: {dominio: {'g': grupo}}.
     Devuelve (temas, {id: titulares})."""
     grupos = []
     for g in agrupar(dia.vectores, dia.medios):
@@ -618,7 +649,6 @@ def temas(dia, anteriores, fechas, medios):
         out.append({
             'id': ident, 'nombre': [p['t'] for p in nombre], 'claves': [p['k'] for p in nombre],
             'titulares': len(todos), 'medios': len(doms), 'habitual': habitual,
-            **_estado(serie, fechas, len(doms)),
             'serie': {'titulares': [n for n, _ in serie] + [len(todos)],
                       'medios': [m for _, m in serie] + [len(doms)]},
             'grupos': {k: [n, len(ds)] for k, (n, ds) in
@@ -639,25 +669,6 @@ def _fila(x):
 def _mediana(valores):
     v = sorted(valores)
     return v[len(v) // 2] if v else 0
-
-
-def _estado(serie, fechas, hoy):
-    """'nuevo', 'sigue' o 'vuelve', y desde qué día sin cortes de más de uno.
-    Con menos de una semana detrás no se sabe: None."""
-    if len(serie) < aj.DIAS_PARA_ESTADO:
-        return {'estado': None, 'desde': None}
-    minimo = max(aj.VIVO_MEDIOS, aj.VIVO_PARTE * hoy)
-    vivos = [i for i, (_, m) in enumerate(serie) if m >= minimo]
-    if not vivos:
-        return {'estado': 'nuevo', 'desde': None}
-    if vivos[-1] < len(serie) - 2:
-        return {'estado': 'vuelve', 'desde': fechas[vivos[-1]]}
-    ini = vivos[-1]
-    for i in reversed(vivos):
-        if ini - i > 2:
-            break
-        ini = i
-    return {'estado': 'sigue', 'desde': fechas[ini]}
 
 
 def _concentra(casos, total):

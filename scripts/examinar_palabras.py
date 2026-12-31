@@ -26,7 +26,7 @@ def _dia(fecha):
     t0 = time.monotonic()
     antes = [d for d in sorted(DIAS) if d < fecha]
     dia = palabras.Dia(DIAS[fecha], [PREVIOS[d] for d in antes[-palabras.aj.DIAS_BASE:]], VOC)
-    temas, _ = palabras.temas(dia, [PREVIOS[d] for d in antes], antes, MEDIOS)
+    temas, _ = palabras.temas(dia, [PREVIOS[d] for d in antes], MEDIOS)
     return fecha, temas, time.monotonic() - t0
 
 
@@ -41,12 +41,13 @@ def main():
     a = p.parse_args()
 
     t0 = time.monotonic()
+    nombres = palabras.cargar_nombres()
     for f in sorted(a.carpeta.glob('????-??-??.json')):
         payload = json.loads(f.read_text(encoding='utf-8'))
         MEDIOS.update(payload['medios'])
-        DIAS[f.stem] = palabras.leer_titulares(payload)
+        DIAS[f.stem] = palabras.leer_titulares(payload, nombres=nombres)
     t1 = time.monotonic()
-    VOC = palabras.Vocabulario(DIAS.values())
+    VOC = palabras.Vocabulario(DIAS.values(), nombres)
     PREVIOS.update((d, palabras.preparar(x, VOC)) for d, x in DIAS.items())
     print(f'leer {t1 - t0:.0f} s · vocabulario {time.monotonic() - t1:.0f} s · {len(DIAS)} días', flush=True)
 
@@ -58,7 +59,7 @@ def main():
             res[fecha] = temas
             print(f'\n## {fecha} · {seg:.0f} s')
             for k in temas[:a.primeros]:
-                print(f"{k['medios']} medios · {k['titulares']} tit. · {k['estado']} | "
+                print(f"{k['medios']} medios · {k['titulares']} tit. | "
                       f"{' · '.join(k['nombre'])} | {k['ejemplos'][0]['t'] if k['ejemplos'] else ''}")
             if fecha in antes:
                 viejos, nuevos = ({' · '.join(k['nombre']) for k in x[:a.primeros]} for x in (antes[fecha], temas))

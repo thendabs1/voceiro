@@ -133,24 +133,23 @@ class Temas(unittest.TestCase):
         self.previo = ruido
         voc = P.Vocabulario([self.previo, self.hoy])
         antes = [P.preparar(self.previo, voc)] * 8
-        self.fechas = [f'2026-12-0{i}' for i in range(1, 9)]
         medios = {f'm{i}.test': {'g': 'Regional · Asturias' if i < 5 else 'Nacional'} for i in range(10)}
-        self.temas, self.titulares = P.temas(P.Dia(self.hoy, antes, voc), antes, self.fechas, medios)
+        self.temas, self.titulares = P.temas(P.Dia(self.hoy, antes, voc), antes, medios)
 
     def test_una_noticia_un_tema_con_todos_sus_titulares(self):
         self.assertEqual(len(self.temas), 1)
         tema = self.temas[0]
         self.assertIn('Gijón', ' '.join(tema['nombre']))
-        self.assertEqual((tema['medios'], tema['titulares'], tema['estado']), (10, 10, 'nuevo'))
+        self.assertEqual((tema['medios'], tema['titulares']), (10, 10))
         self.assertEqual(len(self.titulares[tema['id']]), 10)
         self.assertEqual(tema['grupos'], {'Nacional': [5, 5], 'Regional · Asturias': [5, 5]})
-        self.assertEqual(len(tema['serie']['medios']), len(self.fechas) + 1)
+        self.assertEqual(len(tema['serie']['medios']), 9)
         self.assertEqual(len({e['d'] for e in tema['ejemplos']}), len(tema['ejemplos']))
 
     def test_lo_de_todos_los_dias_no_es_tema(self):
         voc = P.Vocabulario([self.hoy])
         antes = [P.preparar(self.hoy, voc)] * 8
-        temas, _ = P.temas(P.Dia(self.hoy, antes, voc), antes, self.fechas, {})
+        temas, _ = P.temas(P.Dia(self.hoy, antes, voc), antes, {})
         self.assertEqual(temas, [])
 
 

@@ -101,9 +101,6 @@ TEMA_TEXTOS = 4         # titulares distintos (no copias) para ser tema
 TEMAS = 30              # temas que se publican por día
 DE_SIEMPRE = 0.6        # si un día normal ya llega a esta parte, no es noticia
 CUBRE = 0.25            # parte de los titulares que debe nombrar la etiqueta
-DIAS_PARA_ESTADO = 7    # días detrás para decir si es nuevo
-VIVO_MEDIOS = 4         # medios de un día anterior para que el tema ya existiera
-VIVO_PARTE = 0.15       # y qué parte de los de hoy
 CONCENTRA = 2           # veces lo que sale fuera para «se concentra en»
 EJEMPLOS = 6            # titulares de ejemplo, de medios distintos
 EJEMPLO_PALABRAS = 5    # un ejemplo más corto no explica nada
@@ -115,12 +112,50 @@ COMPLETA = 0.5          # «Reyes» pasa a «Reyes Magos» si cubre esta parte
 POR_PALABRA = 0.35      # premio por cada palabra de más en una expresión
 SUSTANTIVO = 0.12       # proporción de veces tras un artículo para ser sustantivo
 
+# ─── Umbrales del buscador ───
+TROZOS = 256            # ficheros del índice
+TROZOS_TITULARES = 512  # y de titulares por palabra (con 256, 300 KB cada uno)
+MIN_TITULARES = 3       # titulares para que una palabra tenga ficha
+TITULARES = 25          # los más recientes que se guardan de cada palabra
+JUNTAS = 12             # compañeras por palabra
+JUNTAS_MIN = 3          # titulares juntas, como poco
+JUNTAS_VECES = 3        # y veces lo que tocaría por azar
+CON = 8                 # expresiones que contienen la palabra
+LISTA = 8000            # palabras para completar mientras se escribe
+MEDIO_PALABRAS = 2      # titulares del medio para que la palabra vaya en su fichero
+SECCIONES = 40          # secciones por medio, las mayores
+SUGERENCIAS = ['vivienda', 'precio de la luz', 'inteligencia artificial', 'incendio', 'sanidad',
+               'inmigración', 'empleo', 'sequía', 'turismo', 'violencia de género']
+SUGERENCIAS_TEMAS = 8   # y las de los primeros temas del último día
+
+# ─── Umbrales de lo propio (medidos en shared/estadisticas/comunidades.js) ───
+COMPARA_MIN = 1000      # titulares para comparar un grupo o una comunidad
+PROPIAS = 20            # palabras que se publican, como mucho
+MEDIO_MIN = 300         # titulares de un medio para buscarle palabras propias
+MEDIO_CASOS = 8         # casos de la palabra en el medio
+MEDIO_TEXTOS = 4        # en titulares distintos: uno repetido a diario no vale
+MEDIO_VENTAJA = 3       # desviaciones sobre el resto
+COM_CASOS = 10          # lo mismo, por comunidad
+COM_MEDIOS = 3          # medios que la usan (dos, si no hay más)
+COM_UN_MEDIO = 2 / 3    # parte máxima de un solo medio
+COM_VENTAJA = 4
+COM_PESO = 0.8          # un medio con más titulares que esto ES la comunidad
+
 # Artículos y posesivos que delatan un sustantivo detrás («lo» y «al» no).
 DETERMINANTES = _lista("""
 el la los las un una unos unas del su sus este esta estos estas ese esa mi tu nuestro nuestra
 els les dels aquest aquesta aquests aquestes al als pel pels l d
 o a os as do da dos das no na nos nas ao aos unha uns unhas polo pola seu sua
 """)
+
+
+ARTICULOS = _lista('el la los las un una unos unas els les os as unha')
+
+
+def en_temas(grupo):
+    """Los temas generales van sin la prensa deportiva: un domingo, con ella,
+    ocho de los veinte primeros eran partidos (con ella fuera, cinco)."""
+    return grupo != 'Deportes'
 
 
 def en_ambito(grupo):
