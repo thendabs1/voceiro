@@ -143,6 +143,8 @@ _REGLAS = (
     (('eluniversal.com.mx',), (r'^[^/]+/portada-impresa/',)),
     (('ituser.es',), (r'^[^/]+/portada-',)),
     (('sport.es',), (r'/portada-sport-',)),
+    # Informativos locales completos, un vídeo por edición y día
+    (('g1.globo.com',), (r'/playlist/videos-.*-de-\d{4}\.ghtml$',)),
     # Fichas automáticas, cartelera y capítulos de series
     (('theofficer.es',), (r'/acciones-de-[^/]*-hoy-[^/]*-\d+-(?:hasta|a)-\d',)),
     (('rpp.pe',), (r'/cartelera-cine-en-lima-',)),
