@@ -70,23 +70,41 @@ conservando sus estados. El total del archivo está en Estadísticas.
 
 ## Panel de estadísticas
 
-`app/14-estadisticas.js` carga los JSON públicos de estadísticas solo al abrir
-el panel. El ámbito es uno solo: todos los medios, un modo (grupos y
-excepciones, sin sus palabras) o un grupo o familia; sin elegirlo, sigue al
-modo activo. Resumen da titulares y medios con titulares del día, los 30 días
-(cada barra abre su día), el reparto por horas y los grupos ordenados por
-volumen y plegados por familia («Regional · Galicia» bajo «Regional»). Medios
-va de más a menos titulares, con una miniatura de 30 días que delata un medio
-callado. La ficha reúne lo que hay del medio: cifras del día, 30 días, horas,
-secciones e histórico de nuevo a antiguo. Se abre desde cabecera, el menú ⋯
-de un titular o las órdenes `estadisticas:` / `stats:` confirmadas con Intro o
-una sugerencia; `estadisticas:mis-medios` abre los medios del modo activo.
+`app/14-estadisticas.js` lleva el estado, la carga (solo al abrir) y la barra;
+`app/14-estadisticas-medios.js`, la pantalla «Medios», la única por ahora. La
+barra tiene ‹ día ›, la selección, el buscador de medios y cerrar. La selección
+es una sola: todos, un modo (grupos y excepciones, sin sus palabras) o un grupo
+o familia; sin elegirla, sigue al modo activo.
 
-Abierto, el panel ocupa el sitio del feed; escribir otra búsqueda lo cierra.
-El día inicial es el último calculado. Si se elige uno que aún no lo está, se
-mantiene la fecha y se ofrece abrir el último disponible. No confundir titulares del archivo
-con artículos únicos por publicación. Lo que no trae datos no se pinta: un
-hueco no es un cero. El trabajo completo se verifica en CI.
+A la izquierda, una frase con el total y su diferencia con el mismo día de la
+semana, y la parrilla de 30 días (14 en móvil): todos, «Fuera de lo normal» y el
+árbol familia, grupo y medio. A la derecha, el detalle de lo elegido, que se
+desplaza por su cuenta (`.est-detalle`); en móvil, el de un medio se abre encima
+(`.est-hoja`, un `<dialog>`). La parrilla y las barras salen del índice; horas,
+secciones y recogida, del fichero del día.
+
+**Qué es normal** (`normalidadEstadisticas`):
+
+- Lo habitual es la mediana de los otros mismos días de la semana de la ventana
+  de 30, dos como mínimo. No cuentan los días sin leer ni, si quedan otros dos,
+  los leídos a medias (menos de la mitad de las lecturas buenas).
+- De menos se compara con lo habitual por el ritmo de su familia ese día, que
+  nunca pasa de 1 (en festivo bajan todos); de más, con lo habitual a secas.
+- Se avisa si no hubo ninguna lectura buena, o si publica menos de la mitad o más
+  del doble con 10 titulares de diferencia. Con menos de 10 habituales solo se
+  avisa si no se pudo leer.
+- Leído y sin titulares es un cero; sin lecturas ni titulares, un hueco.
+- Límite: con 30 días, un medio que se hunde y no se recupera deja de avisar a las
+  dos o tres semanas, cuando lo habitual ya es lo nuevo. El que no se puede leer
+  avisa siempre.
+
+Se abre desde cabecera, el menú ⋯ de un titular o las órdenes `estadisticas:` /
+`stats:` confirmadas con Intro o una sugerencia; `estadisticas:mis-medios` vuelve
+a los medios del modo activo. Abierto, ocupa el sitio del feed; escribir otra
+búsqueda lo cierra. El día inicial es el último calculado, y solo se abren los de
+la ventana. Si falla el fichero de un día, la parrilla sigue y el detalle ofrece
+reintentar. No confundir titulares del archivo con artículos únicos por
+publicación. El trabajo completo se verifica en CI.
 
 El análisis de asuntos y las comparaciones siguen
 [pendientes](../PENDIENTES.md#estadísticas-de-asuntos).

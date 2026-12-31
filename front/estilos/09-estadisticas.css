@@ -1,70 +1,114 @@
-/* El panel conserva los colores, el tamaño de texto y la fuente elegidos. */
-.estadisticas-panel{border:1px solid var(--btn-border);border-radius:9px;margin:16px 0 26px;overflow:hidden}
-/* Arriba, en dos filas: pestañas y acciones; día y selección. En escritorio ancho, una. */
-.est-cabecera{display:flex;align-items:center;gap:6px 12px;padding:4px 16px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap}
-.est-acciones{display:flex;gap:6px;margin-left:auto}
-.estadisticas-panel button,.estadisticas-panel input,.estadisticas-panel select{min-height:44px;font:inherit}
-.est-acciones button{padding:6px 10px;font-size:.8em}
-.est-nav{display:flex;gap:4px;order:-1}
-.est-nav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent}
-.est-nav [aria-current]{border-bottom-color:var(--accent);color:var(--accent)}
-.est-cuerpo{padding:18px;min-width:0}
-.est-filtros{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;flex:1 1 100%}
-.est-filtros label,.est-buscar{display:flex;flex-direction:column;gap:5px;font-size:.8em;min-width:0}
-.est-filtros>label{flex:1 1 160px;max-width:22em}
-.est-dia{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.est-paso{padding:4px 8px}
-.est-revisable{font-size:.75em;color:var(--muted);border:1px solid var(--border);border-radius:9px;padding:1px 7px;margin-left:4px}
-.est-filtros select,.est-filtros input,.est-buscar input{background:var(--bg);color:var(--fg);border:1px solid var(--btn-border);border-radius:5px;padding:7px;max-width:100%;min-width:0}
-.est-buscar{margin:0 0 12px}
-.est-nota,.est-estado{font-size:.78em;color:var(--muted)}
-.est-estado:empty{display:none}
-.estadisticas-panel h2{font-size:1.35em;margin:22px 0 12px}
+/* El panel conserva los colores, el tamaño de texto y la fuente elegidos. De
+   menos y de más usan colores que la paleta ya da en los cuatro temas. */
+.estadisticas-panel{--est-baja:var(--dep-baloncesto);--est-alta:var(--save);--est-tope:var(--est-barra,0px);--est-norma:color-mix(in srgb,var(--fg) 14%,var(--bg));
+  --est-rayas:repeating-linear-gradient(45deg,var(--est-baja) 0 2px,var(--bg) 2px 4px);font-size:.8em;line-height:1.45;margin:4px 0 26px}
+.estadisticas-panel button{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:6px;min-height:44px;text-align:left}
+.estadisticas-panel button:not(:disabled):hover{filter:none;background:var(--quote-bg)}
+.estadisticas-panel button:disabled{opacity:.35;cursor:default}
+.estadisticas-panel :is(h2,h3,p){margin:0}
 .estadisticas-panel h2[tabindex="-1"]:focus{outline:none}
-.estadisticas-panel h3{font-size:1em;margin:24px 0 10px}
-.est-ficha-cab{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
-.est-ficha-cab h2{margin:0}
-.est-ficha-cab button{padding:4px 0;border:0;background:transparent;color:var(--accent)}
-.est-metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;border-block:1px solid var(--border);padding:16px 0;margin:18px 0}
-.est-metricas div{display:flex;flex-direction:column-reverse;justify-content:end}
-.est-metricas dt{font-size:.75em;color:var(--muted)}
-.est-metricas dd{font-size:1.7em;font-weight:600;margin:0;font-variant-numeric:tabular-nums}
-.est-tabla{overflow-x:auto;max-width:100%}
-.est-tabla table{width:100%;border-collapse:collapse;font-size:.8em}
-.est-tabla th,.est-tabla td{text-align:left;border-bottom:1px solid var(--border);padding:10px 8px;overflow-wrap:anywhere;font-weight:normal}
-.est-tabla thead th{color:var(--muted);font-size:.9em}
-.est-tabla th:first-child{min-width:130px}
-.est-tabla td{font-variant-numeric:tabular-nums}
-.est-tabla button{background:transparent;color:var(--accent);border:0;text-decoration:underline;padding:4px 0;text-align:left}
-.est-tabla small{display:block;color:var(--muted)}
-.est-aviso{font-size:.9em;margin:16px 0}
-.est-aviso button{margin-left:6px;padding:4px 10px}
-.est-grafico{margin-top:10px}
-.est-escala,.est-eje{font-size:.7em;color:var(--muted);font-variant-numeric:tabular-nums}
-.est-eje{display:flex;justify-content:space-between;margin-top:4px}
-.est-barras{display:flex;align-items:end;gap:3px;height:150px;border-bottom:1px solid var(--btn-border);padding:0 2px}
-.est-barras>*{display:flex;align-items:end;height:100%;flex:1;min-width:0;padding:0;border:0;border-radius:0;background:transparent}
-.estadisticas-panel .est-barras button{min-height:0}
-.est-barras i{display:block;width:100%;height:var(--est-valor);background:var(--save);border-radius:2px 2px 0 0}
-.est-barras button:not(:disabled):hover i,.est-barras [aria-current] i{background:var(--accent)}
-.est-barras [aria-current]{box-shadow:inset 0 -3px var(--accent)}
-.est-barras button:disabled{cursor:default}
-.est-horas{height:90px;gap:2px}
-.est-ranking{list-style:none;padding:0;margin:0;display:grid;gap:10px;font-size:.85em}
-.est-ranking li{display:grid;grid-template-columns:1fr auto;gap:3px 10px}
-.est-ranking span:first-letter{text-transform:uppercase}
-.est-ranking b{font-weight:600;font-variant-numeric:tabular-nums}
-.est-ranking i{grid-column:1/-1;height:6px;width:var(--est-valor);background:var(--save);border-radius:3px}
-.est-mini{display:block;width:84px;height:22px}
-.est-mini polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.est-pie{margin-top:28px;border-top:1px solid var(--border);padding-top:12px}
-.estadisticas-panel[aria-busy="true"] .est-contenido{opacity:.55;transition:opacity .2s}
-.est-tabla [data-est="familia"]::before{content:'▸ ';display:inline-block;width:1.1em;text-decoration:none}
-.est-tabla [data-est="familia"][aria-expanded="true"]::before{content:'▾ '}
-.est-subgrupo{display:block;padding-left:1.4em}
-/* El panel es la vista: sin feed debajo en el que caer al desplazarse. */
+.estadisticas-panel h3{font-size:.93em;font-weight:600;color:var(--muted)}
+.est-nota,.est-estado{font-size:.86em;color:var(--muted)}
+.est-estado:empty{display:none}
+.estadisticas-panel [data-est="reintentar"]{color:var(--accent);text-decoration:underline;padding:0 6px}
+/* Barra: ‹ día ›, selección, buscar y cerrar. */
+.est-cabecera{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:4px 0 8px;border-bottom:1px solid var(--border)}
+.est-dia{display:flex;align-items:center;gap:2px}
+.est-dia b{min-width:8.5em;text-align:center;font-size:1.05em}
+.estadisticas-panel .est-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;font-size:1.1em}
+.est-revisable{font-size:.8em;color:var(--muted);border:1px solid var(--btn-border);border-radius:9px;padding:0 7px;margin-left:4px}
+.est-cabecera :is(select,input){font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--btn-border);border-radius:6px;min-height:44px;padding:0 8px;min-width:0}
+.est-cabecera select{max-width:19em}
+.est-cabecera input{flex:1;max-width:17em}
+.est-cerrar{margin-left:auto}
+/* Lista a la izquierda y detalle a la derecha. El detalle se desplaza por su
+   cuenta, con su propia altura, y la lista sigue a la vista. */
+.est-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;align-items:start}
+/* Al bajar, la cabecera se recoge y el detalle aprovecha ese sitio. */
+.cab-oculta~.estadisticas-panel{--est-tope:calc(var(--est-barra) - var(--est-cab))}
+.est-detalle{position:sticky;top:calc(var(--est-tope) + 8px);max-height:calc(100dvh - var(--est-tope) - 16px);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;border-left:1px solid var(--border);padding:0 8px 12px 20px;margin-top:12px}
+.estadisticas-panel .est-frase{font-size:1.3em;font-weight:400;line-height:1.35;margin:12px 0 10px;font-variant-numeric:tabular-nums}
+.est-frase .est-baja{color:var(--est-baja)}
+/* Parrilla: nombre, 30 días, titulares y diferencia con lo habitual. */
+.estadisticas-panel .est-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px) 3.6em 4.6em;gap:10px;align-items:center;width:100%;padding:0 6px;border-radius:4px;font-variant-numeric:tabular-nums}
+.estadisticas-panel .est-fila[aria-current],.estadisticas-panel .est-fila[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
+.est-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est-v,.est-p{text-align:right}
+.est-p{font-size:.86em;color:var(--muted);white-space:nowrap}
+.est-g .est-n{font-weight:600}.est-h .est-n{padding-left:16px}.est-hh .est-n{padding-left:32px}
+.est-fila[aria-expanded] .est-n::before{content:'▸ ';display:inline-block;width:1.1em}
+.est-fila[aria-expanded="true"] .est-n::before{content:'▾ '}
+.est-tira,.est-ejes{display:grid;grid-template-columns:repeat(var(--est-dias,30),minmax(0,1fr));gap:1px}
+.est-tira{height:15px}
+/* Nunca solo color: de menos se queda abajo, de más arriba, sin leer va a rayas
+   y un hueco es una raya fina. */
+.est-c{display:block;background:var(--est-norma);border-radius:1px}
+.est-c.muy-baja{background:linear-gradient(to top,var(--est-baja) 70%,var(--bg) 0)}
+.est-c.baja{background:linear-gradient(to top,color-mix(in srgb,var(--est-baja) 50%,var(--est-norma)) 70%,var(--est-norma) 0)}
+.est-c.muy-alta{background:linear-gradient(to bottom,var(--est-alta) 70%,var(--bg) 0)}
+.est-c.alta{background:linear-gradient(to bottom,color-mix(in srgb,var(--est-alta) 50%,var(--est-norma)) 70%,var(--est-norma) 0)}
+.est-c.sin-leer{background:var(--est-rayas)}
+.est-c.hueco{background:none;border-bottom:1px solid var(--muted);border-radius:0}
+.est-c.est-hoy{outline:1.5px solid var(--fg);outline-offset:.5px;z-index:1}
+.est-cab{color:var(--muted);min-height:20px}
+.est-cab :is(.est-v,.est-p){font-size:.8em}
+.est-ejes>span{display:flex;justify-content:center;white-space:nowrap;font-size:.7em;line-height:18px;border-radius:3px;cursor:pointer}
+.est-ejes>span:not(.est-hoy):hover{background:var(--save-bg)}
+.est-ejes .est-hoy{background:var(--fg);color:var(--bg);margin-inline:-3px}
+.estadisticas-panel .est-sec{font-size:.86em;padding:9px 6px 3px}
+#est-filas>.est-nota{padding:2px 6px}
+.estadisticas-panel .est-mas{padding:0 6px;font-size:.86em;font-weight:600;text-decoration:underline}
+.est-ley{display:flex;flex-wrap:wrap;gap:4px 12px;list-style:none;margin:0;padding:10px 6px;font-size:.8em;color:var(--muted)}
+.est-ley li{display:flex;align-items:center;gap:5px}
+.est-ley .est-c{width:9px;height:12px}
+/* Detalle */
+.est-det-cab{display:flex;gap:8px;justify-content:space-between;align-items:start}
+.estadisticas-panel .est-det-cab h2{font-size:1.25em;overflow-wrap:anywhere}
+.est-det-cab .est-nota{overflow-wrap:anywhere;margin-bottom:8px}
+.est-cifra b{font-size:2em;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.estadisticas-panel .est-aviso{border-left:3px solid var(--est-baja);padding-left:8px;margin:8px 0}
+:is(.est-detalle,.est-hoja) h3{margin:14px 0 6px}
+.est-barras{display:flex;align-items:end;gap:2px;height:64px;border-bottom:1px solid var(--btn-border)}
+.estadisticas-panel .est-barras>*{position:relative;display:flex;align-items:end;flex:1;min-width:0;height:100%;min-height:0;border-radius:2px}
+.est-barras i{display:block;width:100%;height:var(--est-valor);background:var(--est-alta);opacity:.55;border-radius:2px 2px 0 0}
+.est-barras u{position:absolute;left:-1px;right:-1px;border-top:2px solid var(--fg)}
+.est-barras .muy-baja i{background:var(--est-baja);opacity:1}
+.est-barras .sin-leer i{background:var(--est-rayas);opacity:1;min-height:8px}
+.est-barras [aria-current] i{opacity:1}
+.est-barras [aria-current]{box-shadow:0 3px var(--fg)}
+.est-horas{height:44px}
+.est-eje{display:flex;justify-content:space-between;gap:8px;font-size:.78em;color:var(--muted);margin-top:4px}
+.est-eje-hab::before{content:'';display:inline-block;width:12px;border-top:2px solid var(--fg);vertical-align:middle;margin-right:4px}
+.est-horas~.est-nota{margin-top:4px}
+.est-dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0;font-size:.93em}
+.est-dl dt{color:var(--muted);overflow-wrap:anywhere}
+.est-dl dt::first-letter{text-transform:uppercase}
+.est-dl dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.est-pie{border-top:1px solid var(--border);margin-top:18px;padding-top:10px}
+.est-hoja{color:var(--fg);background:var(--bg);border:0;border-radius:14px 14px 0 0;width:100%;max-width:none;max-height:80dvh;margin:auto 0 0;padding:14px 16px 20px;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -8px 30px var(--shadow)}
+.est-hoja::backdrop{background:#0008}
+/* El panel es la vista: sin feed debajo en el que caer al desplazarse. Necesita
+   su ancho aunque el de lectura elegido sea menor. */
+body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
 .estadisticas-abiertas :is(#tiempo-tarjeta,#avisos-panel,#chips-busqueda,.res-linea,#resultados,#cargar-mas-wrap){display:none!important}
-@media(max-width:500px){.est-cuerpo{padding:12px}.est-cabecera{padding:2px 10px 8px}.est-acciones{gap:4px}.est-acciones button{padding:6px}.est-filtros select{width:100%}.est-metricas{gap:10px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}}
-@media(min-width:900px){.est-filtros{flex:0 1 auto;margin-left:12px}.est-acciones{order:1}}
-/* Escritorio con ratón: más denso (≈ 90 %), como el calendario; en táctil se quedan los 44 px. */
-@media(pointer:fine){.estadisticas-panel{font-size:.9em}.estadisticas-panel button,.estadisticas-panel input,.estadisticas-panel select{min-height:32px}}
+/* Escritorio con ratón: más denso; en táctil se quedan los 44 px. */
+@media(pointer:fine) and (min-width:761px){
+  .estadisticas-panel button,.est-cabecera :is(select,input){min-height:32px}
+  .estadisticas-panel .est-ico{width:32px}
+  .estadisticas-panel .est-fila{min-height:25px}.estadisticas-panel .est-mas{min-height:28px}
+  .estadisticas-panel .est-cab{min-height:20px}
+}
+@media(max-width:760px){
+  .estadisticas-panel{font-size:.82em}
+  .est-cabecera{gap:6px 8px}
+  /* Dos filas: día y cerrar; selección y buscar. */
+  .est-dia b{min-width:6.6em}
+  .est-cabecera :is(select,input){flex:1 1 40%;max-width:none;order:1}
+  .est-cuerpo{grid-template-columns:minmax(0,1fr);gap:12px}
+  .est-detalle{position:static;max-height:none;border-left:0;border-top:1px solid var(--border);padding:12px 0 0;margin:0}
+  .estadisticas-panel .est-fila{grid-template-columns:minmax(0,1fr) 112px 3.2em;gap:7px}
+  .estadisticas-panel .est-fila:not(.est-cab){min-height:44px}
+  .est-fila .est-p,.est-cab .est-v{display:none}
+  .est-ejes{pointer-events:none}
+}
