@@ -32,15 +32,25 @@ test('orden por relevancia: menor rango primero; empates y rangos ausentes usan 
     ['primero', 'segundo', 'tercero', 'sin rango reciente', 'sin rango viejo']);
 });
 
-test('desempates de fecha por dominio y titular, independientemente del orden de llegada', () => {
-  const items = [{ dominio: 'marca.com', titular: 'A', ts: 1 },
-    { dominio: 'as.com', titular: 'B', ts: 1 }, { dominio: 'as.com', titular: 'A', ts: 1 }];
+test('a igual fecha, los medios salen mezclados y siempre en el mismo orden', () => {
+  const medios = ['as.com', 'elpais.com', 'lavozdegalicia.es', 'marca.com'];
+  const items = medios.flatMap(dominio => Array.from({ length: 25 }, (_, i) => ({ dominio, titular: `Sorteo ${i} de ${dominio}`, ts: 1 })));
+  const lista = (entrada, orden) => [...entrada].sort(comparador(orden)).map(n => `${n.dominio}:${n.titular}`);
+  const esperada = lista(items, 'recientes');
   for (const orden of ['recientes', 'antiguos', 'relevancia']) {
-    for (const entrada of [items, [...items].reverse()]) {
-      assert.deepEqual([...entrada].sort(comparador(orden)).map(n => `${n.dominio}:${n.titular}`),
-        ['as.com:A', 'as.com:B', 'marca.com:A']);
-    }
+    assert.deepEqual(lista([...items].reverse(), orden), esperada);
   }
+  // Que falten noticias no mueve a las demás.
+  assert.deepEqual(lista(items.filter((_, i) => i % 3), 'recientes'),
+    esperada.filter(x => items.some((n, i) => i % 3 && `${n.dominio}:${n.titular}` === x)));
+  let racha = 0, mayor = 0, anterior = '';
+  for (const x of esperada) {
+    const dominio = x.split(':')[0];
+    racha = dominio === anterior ? racha + 1 : 1;
+    mayor = Math.max(mayor, racha);
+    anterior = dominio;
+  }
+  assert.ok(mayor <= 6, `racha de ${mayor} del mismo medio`);
 });
 
 test('la intersección temporal elige ambos límites más restrictivos sin depender del orden', () => {
