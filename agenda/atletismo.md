@@ -431,19 +431,22 @@ decisión y `veredicto` y `motivos`, el resultado del comparador.
 - Nivel II enlaza con una cita guardada mediante `decision: equivalencia` y
   una conciliación con su ID editorial (Ourense y Ordes, 12/12).
 - `atletismo_agrupacion` calcula, al publicar, qué fichas con identidad propia son la
-  misma cita: equivalencias y conciliaciones del registro y, después, `uniones`; una
-  separación manda siempre. **Apagado**: se activa con `--agrupar-atletismo` en
+  misma cita: equivalencias y conciliaciones del registro y, después, `uniones` con los
+  descartes de `automaticas` por identidad (dos ID de una fuente, dos que ya reunieron
+  otra); una separación manda siempre, también por otro ID de una cita renumerada. **Apagado**: se activa con `--agrupar-atletismo` en
   `agenda.publicacion`. No escribe en el núcleo: quitar una decisión separa el grupo en
   la publicación siguiente. La cita sale como una identidad compartida, con una variante
   por federación, y cuenta una vez.
-  - ID: la ficha que el registro manda `conservar`; si no, la identidad con más
-    federaciones, y después RFEA, FGA y FCA. No depende de quién llegó antes. Una ficha
-    retirada no lo da. El nombre y, si discrepan, las fechas son los de esa ficha.
+  - ID: la ficha que el registro manda `conservar`; si no, la identidad que ya absorbió
+    otra en la base, la que reúne más federaciones, y después RFEA, FGA y FCA. No depende de quién llegó antes. Una ficha
+    retirada no lo da. El nombre y, si discrepan, las fechas son los de esa ficha. La
+    sede también, salvo que no la tenga: entonces, la primera publicada si todas coinciden.
   - Los demás IDs (`alias`) responden al detalle con la cita agrupada: tienen fila en la
     lectura SQL, sin tramos, chips ni facetas, así que ninguna lista la ve.
   - No se aplica, y la pasada lo dice, una decisión contradicha por una separación o que
     arrastraría una ficha que no cita. Sí basta con las fichas que ya hayan llegado.
-  - WA cuenta para decidir, pero ni se publica ni responde por su ID.
+  - WA cuenta para decidir, pero ni se publica ni responde por su ID mientras no se pida en
+    `--fuentes`, como sin agrupar.
   - Resultados, preferencias y sesiones que lleguen después no parten la cita. Límites:
     si dos federaciones publican el mismo programa, cada sesión sale dos veces (igual que
     en una identidad compartida); y dos resultados estructurados distintos quedan en
