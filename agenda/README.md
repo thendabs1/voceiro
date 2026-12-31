@@ -339,6 +339,74 @@ esta API; su interfaz está activada en el código.
 `node scripts/medir-lectura-calendario.mjs publicacion.json` mide la proyección
 sin red.
 
+## Estadísticas de citas
+
+[estadisticas.py](estadisticas.py) cuenta las citas por semana de cada deporte y
+competición a partir de la lectura ya preparada (`lectura.preparar`), sin otra
+carga del núcleo. Sube a R2 dos JSON: `estadisticas-agenda.json`, para la pantalla,
+y `estadisticas-agenda-historia.json`, que es además lo que lee la pasada
+siguiente. La llama `publicacion.py` después de `subir`, solo con `--lectura-sql`.
+
+**Qué es una cita:** lo que pertenece a una competición de `competiciones.json`:
+un partido, una prueba de atletismo, un torneo de tenis, un gran premio o una
+etapa. Fuera: canceladas y aplazadas, actos de atletismo que no son competición,
+cursos y lo que lleva «deportes» sin competición. Los días, en hora de Madrid.
+
+| Campo de `estadisticas-agenda.json` | Qué es |
+| --- | --- |
+| `version`, `generado`, `hoy`, `zona` | `hoy` es el día de Madrid al generar. |
+| `historia_desde` | Primer día que se guardó historia. |
+| `semanas` | 28 lunes: seis semanas atrás, la actual y 21 por venir. Las listas de abajo van en este orden. |
+| `deportes.<id>` | `unidad` (`partidos`, `pruebas`, `torneos`, `carreras`), `competiciones` (sus claves) y los campos comunes. |
+| `competiciones.<id>` | `nombre`, `deporte`, `alta`, `fuentes` y los campos comunes. |
+| · `semanas` | Citas de cada semana. |
+| · `dias` | De cada semana, siete valores de lunes a domingo. |
+| · `desde`, `hasta` | Primer y último día con calendario conocido. |
+| · `por_venir` | Citas de hoy en adelante, también más allá de las 28 semanas. |
+| · `alta` | Día en que la competición entró en las estadísticas. |
+| · `fuentes` | `{fuente: día en que empezó a aportar citas}`. |
+
+Cómo se lee:
+
+- **`null` no es cero.** `0`: ese día no hay citas, pero la competición las tiene antes
+  y después en la misma lectura, o enlaza con la última semana cerrada (un parón de más
+  de los 45 días que alcanza la lectura). `null`: no se sabe. Una semana puede traer una
+  cifra y días en `null`: la cifra es solo de los días conocidos.
+- **El total de un deporte es lo conocido:** puede incluir competiciones que aún no
+  tienen fechas para esa semana. Se ve en el `null` de cada una.
+- **Las semanas no se suman** para sacar un mes, ni los días para sacar la semana:
+  una cita de varios días cuenta una vez en cada semana y en cada día que toca.
+- **Las competiciones no suman su deporte** en atletismo: una prueba de dos
+  federaciones cuenta en las dos y una sola vez en el total.
+- **Fuente nueva:** si `alta`, o el día de una de sus `fuentes`, es posterior a
+  `historia_desde`, el salto de la serie puede venir de ahí y no de que haya más deporte.
+
+**Historia:** `{version, desde, competiciones, semanas, pendientes}`.
+
+- `semanas`: `{lunes: {deporte: {total, competiciones: {id: cifras}}}}`, solo las
+  cerradas. `total` y `cifras` son `[citas, [siete días]]`.
+- `competiciones.<id>`: `alta` y `fuentes`, `{fuente: [alta, día de su última cita]}`,
+  vacío si solo trae canceladas. `pendientes`: `[lunes, deporte]` que esperan una fuente.
+- **Lo abierto sale de la lectura de hoy:** la semana en curso, las futuras y las
+  pasadas sin cerrar. No se mezcla con lecturas anteriores.
+- **Cada semana de un deporte se cierra una vez,** tres días después de acabar (el
+  miércoles), con las cifras de esa lectura, y no se vuelve a tocar. La primera pasada
+  cierra de golpe las semanas acabadas que alcanza enteras.
+- **Si falta una fuente, el deporte espera:** cuando la lectura no trae nada, ni
+  cancelado, de una fuente que tenía citas de esa semana en adelante. Se intenta en cada
+  pasada; a los 30 días se cierra con lo que haya, por si la fuente se ha cambiado por
+  otra. Mientras falte, los días sin citas de su competición y del total son `null`, no
+  `0`, también al cerrar. Un deporte del que no se sabe nada no se cierra: queda en `null`.
+- **Límites:** lo que se cancele, se mueva o aparezca después del cierre no corrige la
+  semana cerrada; una cita movida entonces a otra semana cuenta en las dos. Si una fuente
+  sigue llegando pero con menos citas, no se nota. Mientras falta una fuente, las semanas
+  abiertas salen sin sus citas. Si una semana pendiente pasa de los 45 días sin que haya
+  habido pasada, se queda sin cerrar y sale un aviso en el registro.
+- **Ante algo raro no se escribe** y queda un aviso en el registro: historia ilegible,
+  de otra versión o ausente cuando ya se había publicado, o lectura sin ninguna cita
+  deportiva. La Agenda se publica igual. Para empezar de cero a propósito hay que
+  borrar los dos JSON.
+
 ## Operación
 
 Workflow **Calendario**: `recoger` (cultura), `deportes` (temporadas y
@@ -518,7 +586,7 @@ reproducir respuestas desde la red común; constructor cultural común (hoy cada
 
 ## Pruebas
 
-`tests/fuentes/test_agenda.py`, `test_calendario_*.py`,
+`tests/fuentes/test_agenda.py`, `test_agenda_estadisticas.py`, `test_calendario_*.py`,
 `test_adaptadores_deportivos.py`, `test_deportes_actualizaciones.py`,
 `test_control_temporadas.py`, `test_temporadas.py`, `test_fuentes_oficiales.py`
 y `tests/workers/calendario.test.mjs`. Todas las peticiones son simuladas; las

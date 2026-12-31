@@ -112,6 +112,19 @@ class LecturaSQL(unittest.TestCase):
                 self.db.execute(sql, args)
             self.assertEqual(self.db.execute('SELECT origen_revision FROM agenda_lectura_control').fetchone(), (12,))
 
+    def test_cli_publica_las_estadisticas_despues_de_la_agenda_y_solo_con_lectura_sql(self):
+        for sql, pasos in ((['--lectura-sql'], ['agenda', 'estadisticas']), ([], ['agenda'])):
+            hechos = []
+            with patch('agenda.turso.Almacen') as almacen, \
+                    patch('agenda.publicacion.subir', lambda datos: hechos.append('agenda')), \
+                    patch('agenda.estadisticas.publicar', lambda preparada: hechos.append('estadisticas')):
+                remoto = almacen.return_value
+                remoto.cargar.return_value = {'nucleo': self.n}
+                remoto.revision = 12
+                remoto.cliente.transaccion.side_effect = lambda p, escritura=True: None if escritura else [{'rows': []}]
+                main(['--turso', '--fuentes', 'cultura-galicia', '--publicar', *sql])
+            self.assertEqual(hechos, pasos)
+
     def tablas(self, db=None):
         db = db or self.db
         return {t: sorted(db.execute(f'SELECT * FROM agenda_lectura_{t}').fetchall())
