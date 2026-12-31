@@ -73,6 +73,20 @@ def renumerar(n, fuente, *ids):
     return n
 
 
+def con_sede_retirada(*otras):
+    """FCA y RFEA ya unidas; la sede guardada es la de una ficha de FCA que se renumeró."""
+    n = atletismo.importar(guardar(cita('fca', '1', sede='Antequera (Màlaga)')), cita('rfea'), AHORA)
+    nueva = cita('fca', '2', sede='Antequera (Màlaga)')
+    nueva['eventos'][0]['renumerada_de'] = '1'
+    n = atletismo.registrar_ausencias(atletismo.importar(n, nueva, LUEGO), 'fca', [
+        {'id': '1', 'motivo': 'renumerada', 'url': 'https://example.org', 'comprobado': LUEGO,
+         'detalle': {'renumerada_como': '2'}}])
+    for e in otras:
+        with patch.object(c, 'decidir', return_value={'estado': 'nueva', 'candidatos': []}):
+            n = atletismo.importar(n, e, LUEGO)
+    return n
+
+
 def cortas(p, entradas):
     nombres = {e['eventos'][0]['url']: e['eventos'][0]['id'] for e in entradas}
     return {frozenset(nombres[u] for u in g) for g in fichas(p)}
@@ -220,6 +234,29 @@ class Grupos(unittest.TestCase):
                 with patch.object(c, 'uniones', return_value=[]):
                     self.igual_que_la_base(n, [decision('d', 'fca', rfea='rfea', fca=i)], [2])
 
+    def test_basta_separar_los_extremos_de_tres_por_un_id_intermedio(self):
+        n = guardar(cita('rfea'), cita('fga'), cita('fca', '1'), separadas=True)
+        n = renumerar(n, 'fca', '1', '2', '3')
+        las_tres = decision('d', 'rfea', rfea='rfea', fga='fga', fca='3')
+        self.igual_que_la_base(n, [], [3])
+        separacion = {'id': 's', 'referencia': {'fuente': 'rfea', 'id': 'rfea'},
+                      'contiene': [['fca', '2']], 'revision': {}}
+        with patch.object(c, 'separaciones', return_value=[separacion]):
+            self.igual_que_la_base(n, [], [1, 1, 1])
+            self.igual_que_la_base(n, [las_tres], [1, 1, 1])
+
+    def test_una_decision_contradicha_no_elige_el_id_aunque_falte_una_ficha(self):
+        n = guardar(cita('rfea'), cita('fca'), separadas=True)
+        manda = decision('d', 'fca', fca='fca', fga='fga')
+        separacion = {'id': 's', 'referencia': {'fuente': 'fga', 'id': 'fga'},
+                      'contiene': [['fca', 'fca']], 'revision': {}}
+        for separaciones, fuente, avisos in (
+                ([], 'fca', []),
+                ([separacion], 'rfea', [{'decision': 'd', 'motivo': 'la contradice una separación'}])):
+            with patch.object(c, 'separaciones', return_value=separaciones):
+                (grupo,), dudas = agrupacion.agrupar(n, c.vigentes(n), [manda])
+            self.assertEqual((grupo[0], dudas), (destinos(n)[(fuente, fuente)], avisos))
+
     def test_el_id_no_depende_de_lo_que_ya_estuviera_unido(self):
         # Dos y dos fuentes: sin nada más mandaría RFEA.
         wa = cita('wa', nombre=cita('rfea')['eventos'][0]['nombre'])
@@ -272,6 +309,27 @@ class Publicacion(unittest.TestCase):
                     self.assertEqual((e['nombres']['und'], e['lugar']['valor']['nombre']),
                                      (cita(ultima)['eventos'][0]['nombre'], escritas[0]))
 
+    def test_apagado_da_lo_mismo_que_antes_de_existir_la_agrupacion(self):
+        # Valores que dio ddf573aa. La sede que se pierde es un fallo de entonces: arreglarlo
+        # cambia lo publicado y va aparte, no con la agrupación.
+        e, = publicar(con_sede_retirada(), agrupar_atletismo=False)['eventos']
+        dia = e['programacion']['valor']['cuando']
+        self.assertEqual(
+            {'id': e['id'], 'nombres': e['nombres'], 'lugar': e['lugar'], 'agenda': e['agenda'],
+             'dias': (dia['inicio']['fecha'], dia['fin']['fecha'], e['programacion']['conflicto']),
+             'fuentes': [f['url'] for f in e['fuentes']]},
+            {'id': 'b90362e7-b92c-5ecf-92ad-f8aa549a59ac', 'nombres': {'und': 'Campionat d’Espanya Sub16 ST'},
+             'lugar': {'valor': None, 'conflicto': True},
+             'agenda': {'rol': 'principal', 'grupo': {'tipo': 'agrupacion', 'id': 'f56a8fd4-2d5d-50ed-be9f-ef91e5616261'}},
+             'dias': ('2027-02-13', '2027-02-14', False),
+             'fuentes': ['https://fcatletisme.cat/events//2', 'https://atletismorfea.es/calendario/rfea']})
+
+    def test_coincidir_solo_con_wa_no_cambia_la_cita(self):
+        sola, = publicar(con_sede_retirada())['eventos']
+        n = con_sede_retirada(cita('wa', nombre=cita('rfea')['eventos'][0]['nombre']))
+        self.assertEqual(len(agrupacion.agrupar(n, c.vigentes(n))[0]), 1)
+        self.assertEqual(publicar(n)['eventos'], [sola])
+
     def test_sale_como_una_identidad_compartida(self):
         e, = publicar(self.n)['eventos']
         self.assertEqual({v['procedencia']['fuente'] for v in e['atletismo']['variantes']}, set(PUBLICAS))
@@ -313,6 +371,25 @@ class Publicacion(unittest.TestCase):
         e, = publicar(n)['eventos']
         propio = next(o for o in n['observaciones'].values() if o['referencia'] == r['id'])
         self.assertEqual((e['id'], e['agenda']), (self.ids['rfea'], propio['bloques']['agenda']))
+
+    def test_una_preferencia_por_una_ficha_que_no_se_publica_no_cuenta(self):
+        def preferir(n, fuente, bloque):
+            r = ref(n, fuente, fuente)
+            constructor = nucleo.Constructor(deepcopy(n))
+            constructor.preferir(r['destino'], bloque, r['id'], 'x')
+            return constructor.terminar()
+
+        wa = cita('wa', nombre=cita('rfea')['eventos'][0]['nombre'])
+        con_wa, _ = conciliacion.conciliar(guardar(cita('rfea'), cita('fga'), wa, separadas=True),
+                                           [decision('d', 'fga', fga='fga', wa='wa')])
+        for bloque in ('agenda', 'lugar'):
+            retirada = preferir(self.n, 'fga', bloque)
+            retirada['fuentes']['fga']['ausencias'] = {'tipo_externo': 'competicion', 'ids': {
+                'fga': {'motivo': 'retirada', 'comprobado': AHORA}}}
+            for nombre, n in (('retirada', retirada), ('WA', preferir(con_wa, 'wa', bloque))):
+                with self.subTest(nombre, bloque=bloque):
+                    e, = publicar(n)['eventos']
+                    self.assertEqual((e['lugar']['valor'], e['agenda']['rol']), ({'nombre': 'Antequera'}, 'principal'))
 
     def test_wa_no_se_publica_ni_responde_por_su_id(self):
         n = guardar(*[cita(f) for f in PUBLICAS], cita('wa', nombre='Spanish U16 Championships'), separadas=True)
