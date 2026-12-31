@@ -50,6 +50,11 @@ const SECCIONES = {
   opinio: 'opinion', politica: 'politica', cultures: 'cultura', societat: 'sociedad',
   successos: 'sucesos', gizartea: 'sociedad', kirolak: 'deportes', iritzia: 'opinion',
 };
+// La dirección no lleva tildes; aquí se enseña solo prensa de España.
+const TILDES = { andalucia: 'andalucía', aragon: 'aragón', cataluna: 'cataluña', economia: 'economía', educacion: 'educación', espana: 'españa',
+  futbol: 'fútbol', gastronomia: 'gastronomía', leon: 'león', loteria: 'lotería', loterias: 'loterías', musica: 'música', opinion: 'opinión',
+  politica: 'política', tecnologia: 'tecnología', television: 'televisión', videos: 'vídeos' };
+export const nombreSeccion = s => s.split('-').map(p => Object.hasOwn(TILDES, p) ? TILDES[p] : p).join(' ');
 const IDIOMA_EN_RUTA = /^(es|ca|gl|eu|en)$/;
 
 // Secciones en % de los titulares de cada medio. `secciones` puede

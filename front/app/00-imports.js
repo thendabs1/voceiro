@@ -37,7 +37,7 @@ import {
 
 // Estadísticas: comparar medios y ver una palabra por comunidad.
 import { porMil } from './estadisticas/numeros.js';
-import { MAX_MEDIOS, palabrasPropias, repartoHoras, repartoSecciones, titularesPorDia } from './estadisticas/comparar.js';
+import { MAX_MEDIOS, nombreSeccion, palabrasPropias, repartoHoras, repartoSecciones, titularesPorDia } from './estadisticas/comparar.js';
 import { comunidadDe, idiomasSinPalabra, palabraPorComunidad, recuentosDe } from './estadisticas/comunidades.js';
 import { variantesDe } from './estadisticas/variantes.js';
 

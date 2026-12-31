@@ -2,14 +2,14 @@
    Se abre desde «Medios» y vuelve a ella. Las cuentas están en
    shared/estadisticas/comparar.js; los datos son los `palabras-medio-*.json`
    (cosecha/README.md) y, para los titulares por día, el índice. */
-const EST_COPIAS = 1 / 3;   // parte de los titulares de una palabra que lleva también otro medio, desde la que se dice
+const EST_COPIAS = 1 / 3;   // parte de los titulares de una palabra que lleva también otro medio, desde la que se marca con *
 
 // Palabras con su barra y su cifra; detrás, en gris, las de los demás, cada una
-// bajo su nombre (`propio` es HTML). `max` es común a las tablas que se comparan. Pulsar una palabra
-// lleva a su ficha.
+// bajo su nombre (`propio` es HTML). `max` es común a las tablas que se comparan; `marca`, un *
+// que explica quien la llama. Pulsar una palabra lleva a su ficha.
 function estBarrasPalabras(filas, propio, otros, max){
   return `<table class="est-tabla est-propias est-frente"><thead><tr><th scope="col"><span class="sr-only">${escapeHtml(t('estPalabra'))}</span></th><td></td><th scope="col">${propio}</th>${otros.map(o => `<th scope="col">${escapeHtml(o)}</th>`).join('')}</tr></thead><tbody>
-    ${filas.map(x => `<tr title="${escapeHtml(x.casos)}"><th scope="row"><button type="button" data-est="ver-palabra" data-valor="${escapeHtml(x.clave)}" data-texto="${escapeHtml(x.texto)}">${escapeHtml(x.texto)}</button>${x.nota ? `<small>${escapeHtml(x.nota)}</small>` : ''}</th><td aria-hidden="true"><i style="width:${x.porMil / max * 100}%"></i></td><td>${estPorMil(x.porMil)}</td>${x.otros.map(o => `<td>${escapeHtml(o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    ${filas.map(x => `<tr title="${escapeHtml(x.casos)}"><th scope="row"><button type="button" data-est="ver-palabra" data-valor="${escapeHtml(x.clave)}" data-texto="${escapeHtml(x.texto)}">${escapeHtml(x.texto)}${x.marca ? '<sup>*</sup>' : ''}</button></th><td aria-hidden="true"><i style="width:${x.porMil / max * 100}%"></i></td><td>${estPorMil(x.porMil)}</td>${x.otros.map(o => `<td>${escapeHtml(o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 const estFicheroDe = d => EST_FICHEROS.get(estFicheroMedio(d));
@@ -31,18 +31,18 @@ const estNotaDe = clave => `<p class="est-nota">${escapeHtml(t(clave))}</p>`;
 function estCompararPalabras(ids, r){
   const max = r ? Math.max(1, ...Object.values(r.medios).flat().map(x => x.porMil)) : 1;
   const casos = (d, n) => `${estNombre(d)}: ${t('estNDe', { n, total: estNumero(estFicheroDe(d).datos.titulares) })}`;
+  const marca = x => x.compartida >= EST_COPIAS, hay = r && Object.values(r.medios).flat().some(marca);
   return estColumnas(estTitulo('estPropias', r?.soloNombres ? t('estSoloNombres') : ''), ids, d => {
     const f = estFicheroDe(d), lista = r?.medios[d];
     if (f?.error) return estReintentar(estFicheroMedio(d), 'estErrorPalabras');
     if (!r) return estNotaDe('estCargando');
     if (!lista) return estNotaDe(!f?.datos || r.estados[d] === 'sin_datos' ? 'estSinDatos' : r.estados[d] === 'pocos' ? 'estPocosDatos' : 'estSinOtro');
     if (!lista.length) return estNotaDe('estSinPropias');
-    return estBarrasPalabras(lista.map(x => ({ ...x,
-      casos: [casos(d, estNumero(x.n)), ...x.otros.map(o => casos(o.dominio, o.menosDe ? `< ${estNumero(estFicheroDe(o.dominio).datos.minimo)}` : estNumero(o.n)))].join(' · '),
-      otros: x.otros.map(o => o.menosDe ? `< ${estPorMil(o.menosDe)}` : estPorMil(o.porMil)),
-      nota: x.compartida >= EST_COPIAS ? t('estCompartida', { n: estParte(x.compartida) }) : '' })),
+    return estBarrasPalabras([...lista].sort((a, b) => b.porMil - a.porMil).map(x => ({ ...x, marca: marca(x),
+      casos: [casos(d, estNumero(x.n)), ...x.otros.map(o => casos(o.dominio, o.menosDe ? `< ${estNumero(estFicheroDe(o.dominio).datos.minimo)}` : estNumero(o.n))), marca(x) ? t('estCompartida', { n: estParte(x.compartida) }) : ''].filter(Boolean).join(' · '),
+      otros: x.otros.map(o => o.menosDe ? `< ${estPorMil(o.menosDe)}` : estPorMil(o.porMil)) })),
     `<span class="sr-only">${escapeHtml(estNombre(d))}</span>`, lista[0].otros.map(o => estNombre(o.dominio)), max);
-  });
+  }) + (hay ? `<p class="est-nota est-llamada">* ${escapeHtml(t('estCompartidas', { n: estParte(EST_COPIAS) }))}</p>` : '');
 }
 const estParte = x => estFormato(Intl.NumberFormat, { style: 'percent', maximumFractionDigits: 0 }).format(x);
 
@@ -76,7 +76,7 @@ function estCompararSecciones(ids){
   const max = Math.max(...r.filas.flatMap(f => f.medios.map(m => m?.pct || 0))) || 1;
   const cifra = m => !m ? '—' : m.pct == null ? `< ${estPorcentajeFino(m.hasta)}` : estPorcentajeFino(m.pct);
   return `${estTitulo('estSecciones', '')}<table class="est-tabla est-comparar-sec"><thead><tr><td></td>${ids.map(d => `<th scope="col">${escapeHtml(estNombre(d))}</th>`).join('')}</tr></thead><tbody>
-    ${r.filas.slice(0, 8).map(f => `<tr><th scope="row">${escapeHtml(f.seccion.replaceAll('-', ' '))}</th>${f.medios.map(m => `<td><i style="width:${(m?.pct || 0) / max * 100}%" aria-hidden="true"></i>${escapeHtml(cifra(m))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    ${r.filas.slice(0, 8).map(f => `<tr><th scope="row">${escapeHtml(nombreSeccion(f.seccion))}</th>${f.medios.map(m => `<td><div><span aria-hidden="true"><i style="width:${(m?.pct || 0) / max * 100}%"></i></span>${escapeHtml(cifra(m))}</div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function estPantallaComparar(){
   const ids = ESTADISTICAS.comparados, ficheros = ids.map(d => estFicheroDe(d)?.datos).filter(Boolean);
@@ -85,8 +85,8 @@ function estPantallaComparar(){
   const periodos = new Set(ficheros.map(f => estEntre(f.periodo))), uno = periodos.size === 1;
   const cabeza = ids.map(d => {
     const f = estFicheroDe(d)?.datos, quitar = escapeHtml(t('estQuitar', { palabra: estNombre(d) }));
-    return `<div><b>${escapeHtml(estNombre(d))}</b><button type="button" class="est-ico" data-est="quitar-medio" data-valor="${escapeHtml(d)}" aria-label="${quitar}" title="${quitar}">${ico('x')}</button>
-      <span class="est-nota">${f ? escapeHtml([estCuentaTitulares(f.titulares), uno ? '' : estEntre(f.periodo)].filter(Boolean).join(' · ')) : ''}</span></div>`;
+    return `<div><span><b>${escapeHtml(estNombre(d))}</b> <span class="est-nota">${f ? escapeHtml([estCuentaTitulares(f.titulares), uno ? '' : estEntre(f.periodo)].filter(Boolean).join(' · ')) : ''}</span></span>
+      <button type="button" class="est-ico" data-est="quitar-medio" data-valor="${escapeHtml(d)}" aria-label="${quitar}" title="${quitar}">${ico('x')}</button></div>`;
   }).join('');
   return { lista: `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml([t('estCompararMedios'), uno ? [...periodos][0] : ''].filter(Boolean).join(' · '))}</h2>
     <div style="--est-n:${Math.max(ids.length, 2)}">${cabeza ? `<div class="est-cols est-cols-cab">${cabeza}</div>` : ''}

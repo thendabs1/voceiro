@@ -178,24 +178,28 @@
 .est-cols{display:grid;grid-template-columns:repeat(var(--est-n),minmax(0,1fr));gap:0 28px;align-items:start}
 .est-cols-cab{position:sticky;top:var(--est-tope);z-index:2;background:var(--bg);border-bottom:1px solid var(--border)}
 .est-cols-cab>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
-.est-cols-cab b{font-size:1.1em;overflow-wrap:anywhere}
-.est-cols-cab .est-nota{grid-column:1/-1}
+.est-cols-cab b{font-size:1.1em;margin-right:6px;overflow-wrap:anywhere}
 .est-col-n{display:none}
 [data-vista="comparar"] .est-tit{margin:18px 0 6px}
 /* Anchos fijos: la misma cifra mide lo mismo en todas las columnas. */
 .est-frente{table-layout:fixed}
 .est-frente :is(th,td){vertical-align:middle;padding-left:6px}
+.est-frente tbody :is(th,td){padding-block:0}
 .est-frente :is(th,td):nth-child(n+3){width:3.9em}
+.est-frente :is(th,td):nth-child(n+4){width:calc(3.9em + (3 - var(--est-n,2))*2em)}
 .est-frente td:nth-child(n+3){white-space:nowrap}
 .est-frente thead th{white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
 .est-frente tbody td:nth-child(n+4){color:var(--muted)}
 .estadisticas-panel .est-frente tbody td:nth-child(3){color:var(--fg)}
-.est-frente small{display:block;color:var(--muted)}
+.est-frente sup{line-height:1}
+.estadisticas-panel .est-llamada{margin-top:6px}
 .estadisticas-panel .est-frente button{width:100%;overflow-wrap:anywhere}
 .est-media{position:relative}
 .est-media::after{content:'';position:absolute;inset:auto 0 var(--est-media);border-top:1px dashed var(--fg)}
 .est-comparar-sec th:first-child::first-letter{text-transform:uppercase}
-.est-comparar-sec i{display:block;height:4px;margin-left:auto;background:var(--est-alta)}
+.est-comparar-sec{table-layout:fixed}
+.est-comparar-sec div{display:grid;grid-template-columns:minmax(0,1fr) 4em;gap:6px;align-items:center}
+.est-comparar-sec i{display:block;height:9px;background:var(--est-alta);border-radius:0 3px 3px 0}
 /* Por comunidad: nombre, barra con la marca del conjunto y cifra. */
 .estadisticas-panel .est-com{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;width:100%;padding:0 8px;font-variant-numeric:tabular-nums}
 .estadisticas-panel .est-com[aria-current],.estadisticas-panel .est-com[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
@@ -240,6 +244,10 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .estadisticas-panel .est-ico{width:32px}
   .estadisticas-panel .est-fila{min-height:25px}.estadisticas-panel .est-mas{min-height:28px}
   .estadisticas-panel .est-cab{min-height:20px}
+  .estadisticas-panel .est-frente button{min-height:24px}
+  /* Con tres, un nombre largo va en dos líneas: las filas de todas empiezan a la vez. */
+  [style*="--est-n:2"] .est-frente :is(th,td):nth-child(4){width:9.5em}
+  [style*="--est-n:3"] .est-frente thead th{height:3.6em}
   .est-caja input{min-height:36px;font-size:1em}.est-chips{gap:4px}.estadisticas-panel .est-chips button{min-height:24px;padding:0 7px;font-size:.9em}
 }
 /* Con el dedo no se acierta un día en el eje ni una semana en la serie: están ‹ › y la
@@ -272,6 +280,7 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .est-sug b{grid-column:1/-1}
   .est-cols{grid-template-columns:minmax(0,1fr)}
   .est-cols-cab{position:static}
+  .est-comparar-sec div{grid-template-columns:minmax(0,1fr);gap:0}.est-comparar-sec i{height:5px}
   .est-col-n{display:block;margin-top:8px}
   .est-ficha{display:block}
   .est-cortos li:nth-child(n+6){display:none}
