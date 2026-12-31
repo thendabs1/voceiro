@@ -62,8 +62,10 @@ function estListaComunidades(r, elegida){
     if (f.porMil == null && ['pocos', 'pocos_casos', 'un_medio'].includes(f.estado)) pocas.push(f);
     else filas.push(estFilaComunidad(f, elegida, max, r.media));
   }
-  const resumen = pocas.length ? `<details class="est-com-pocas"${pocas.some(f => 'c:' + f.comunidad === ESTADISTICAS.sel) ? ' open' : ''}>
-    <summary class="est-nota">${escapeHtml(estCuenta(pocas.length, 'estUnaComunidad', 'estNComunidades'))} · ${escapeHtml(t('estPocosDatos'))}</summary>
+  // Desplegado sigue así al repintar: al cerrar el detalle en móvil, el foco vuelve a su fila.
+  const abierta = document.querySelector('#estadisticas-panel .est-com-pocas')?.open || pocas.some(f => 'c:' + f.comunidad === ESTADISTICAS.sel);
+  const resumen = pocas.length ? `<details class="est-com-pocas"${abierta ? ' open' : ''}>
+    <summary id="est-com-pocas" class="est-nota">${escapeHtml(estCuenta(pocas.length, 'estUnaComunidad', 'estNComunidades'))} · ${escapeHtml(t('estPocosDatos'))}</summary>
     ${pocas.map(f => estFilaComunidad(f, elegida, max, r.media)).join('')}</details>` : '';
   const notas = [r.formas.length > 1 ? `${t('estFormas')}: ${r.formas.join(', ')}` : '', r.sinIdioma.length ? t('estSinPrensaEn', { idioma: estIdiomas(r.sinIdioma) }) : ''].filter(Boolean);
   return `<p class="est-nota est-orden">${escapeHtml([t('estPorMilRegional'), estEntre(r.periodo)].join(' · '))} · <span class="est-com-media">${escapeHtml(`${t('estConjunto')}: ${estPorMil(r.media)}`)}</span></p>

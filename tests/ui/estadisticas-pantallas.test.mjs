@@ -191,6 +191,16 @@ test('por comunidad: si ninguna da cifra, un solo resumen y cada nombre abre su 
   }
 });
 
+test('por comunidad: el grupo de pocos datos sigue desplegado al cerrar el detalle, y no se abre solo', () => {
+  const comunidades = Object.fromEntries(Object.entries(COM.comunidades).map(([k, x]) => [k, { ...x, estado: 'pocos' }]));
+  const c = por('vivienda', {}, { 'palabras-comunidades.json': { generado: INDICE.generado, periodo: INDICE.periodo, comunidades } });
+  const lista = () => c.api.estPantallaComunidades().lista;
+  assert.doesNotMatch(lista(), /<details[^>]* open/);
+  c.document.querySelector('.est-com-pocas').open = true;   // lo despliega quien lo usa
+  assert.match(lista(), /<details[^>]* open/);
+  assert.match(lista(), /<summary id="est-com-pocas"/);     // con `id`, el foco vuelve al repintar
+});
+
 test('por comunidad: con los ficheros de noches distintas no hay cifra, y se reintentan juntos', () => {
   const { lista, detalle } = por('vivienda', {}, { 'palabras-comunidades.json': { generado: 'ayer', periodo: INDICE.periodo, comunidades: COM.comunidades } }).api.estPantallaComunidades();
   assert.match(lista, /reintentar-fichero" data-valor="palabras-b-000.json palabras-comunidades.json"/); assert.doesNotMatch(lista, /est-com"/); assert.equal(detalle, '');
