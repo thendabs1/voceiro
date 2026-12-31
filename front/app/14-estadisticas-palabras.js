@@ -80,7 +80,7 @@ function estListaPalabras(){
   const palabras = movil ? pon(ver.flatMap(f => f.k && f.k === madre?.k ? [f, ...suyas] : [f]))
     : `<div class="est-linea">${pon(ver)}</div>${suyas.length ? `<div class="est-linea est-suyas" role="group" aria-label="${escapeHtml(madre.t)}">${pon(suyas)}</div>` : ''}`;
   return `${movil ? aviso : ''}${titulo(t(escrito ? 'estCoincidencias' : 'estSugerencias'))}
-    <p class="est-nota est-orden">${escapeHtml([`${t('estTitulares')}: ${estEntre(p.periodo)}`, escrito ? `${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}` : ''].filter(Boolean).join('\u00a0· '))}</p>
+    <p class="est-nota est-orden">${escapeHtml([`${t('estTitulares')}: ${estEntre(p.periodo)}`, escrito ? `${t('estTemas')}: ${temas?.datos === null ? t('estSinTemas').toLowerCase() : estDiaCorto()}` : ''].filter(Boolean).map(x => x.replaceAll(' ', '\u00a0')).join('\u00a0· '))}</p>
     ${franja((movil ? '' : aviso) + palabras + estado)}`;
 }
 // Con muchas coincidencias, la línea se desplaza. Al rehacerla sigue donde estaba, con
