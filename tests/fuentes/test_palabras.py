@@ -108,9 +108,18 @@ class Nombres(unittest.TestCase):
             ('Trump niega que el Congreso de EE UU lo frene', {'estados-unidos'}),
             ('Entra en el Congreso de los Diputados', {'congreso-diputados'}),
             ('El Tenerife viaja a Castelló', {'cd-tenerife', 'provincia:12'}),
+            ('Atlético de Madrid C - Salamanca UDS en directo', set()),
+            ('Al Pucela no le gustan las noches tranquilas', {'real-valladolid'}),
+            ('La Pucela SanSil reunirá a más de 7.000', set()),
+            ('El quinto premio sonríe al Pucela Basket', set()),
+            ('El Supremo estadounidense avala la medida', set()),
         ):
             with self.subTest(t):
                 self.assertEqual({i for i, _, _ in P.Titular('a.test', t, nombres=n).n}, ids)
+        x = P.Titular('a.test', 'El Congreso de EE UU y el Real Madrid-Barça en la Real Academia y la Real', nombres=n)
+        self.assertEqual([(i, x.trozo(a, b)) for i, a, b in x.n], [
+            ('estados-unidos', 'EE UU'), ('real-madrid', 'Real Madrid'),
+            ('fc-barcelona', 'Barça'), ('real-sociedad', 'la Real')])
 
 
 class Recuento(unittest.TestCase):
