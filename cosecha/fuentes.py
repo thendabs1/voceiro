@@ -211,8 +211,8 @@ def _rss(medio, url, relay=False):
         elif medio['d'] == 'culturagalega.gal':
             # Fecha todas las noticias en 1970: mejor la de su primera recogida.
             for it in items:
-                if it['fecha_pub'].startswith('1970-'):
-                    it['fecha_pub'] = ''
+                if (it['fecha_pub'] or it['dia_pub']).startswith('1970-'):
+                    it['fecha_pub'] = it['dia_pub'] = ''
     except Exception as e:
         print(f"  [RSS!] {medio['n']}: {type(e).__name__}: {e}")
         return None, type(e).__name__
@@ -416,42 +416,58 @@ def _scrape_tarjetas(soup, base_url, dominio):
     return out
 
 
+def _dia_de_tarjeta(nodo, titulo, hoy):
+    """Día escrito en la tarjeta de una noticia, fuera de su titular. Los textos
+    largos son el resumen, que puede citar otras fechas, y un día futuro es el
+    de un acto: no cuentan."""
+    for t in nodo.find_all('time'):
+        dia = (_dia_en_texto(t.get('datetime'), hoy)
+               or _dia_en_texto(t.get_text(' ', strip=True), hoy))
+        if dia:
+            return dia
+    cortos = [t for t in nodo.stripped_strings if len(t) <= 60]
+    return _dia_en_texto(' '.join(cortos).replace('\u200b', '').replace(titulo, ' '), hoy)
+
+
 def _scrape_fechadas(soup, base_url, dominio):
     """Listados que escriben el día junto a cada noticia. Solo entran los
     enlaces con día propio, lo que deja fuera menús y páginas fijas. El día se
-    busca subiendo desde el enlace, fuera de su titular (que puede citar otra
-    fecha) y sin llegar a un contenedor con más noticias."""
-    enlaces = {}
+    busca subiendo desde el enlace, sin llegar a un contenedor con más noticias:
+    otro titular, o cualquier enlace a una página hermana (un titular corto)."""
+    hoy = datetime.now(config.TZ_MADRID).date().isoformat()
+    carpeta = lambda href: href.split('?')[0].rsplit('/', 1)[0]
+    # La sección de la tarjeta puede ser tan larga como un titular (Extremadura).
+    vale = lambda titulo, href: '/temas/' not in href and _es_valido(titulo, href, dominio)
+    enlaces = []
     for a in soup.find_all('a', href=True):
         cabecera = a.find(['h1', 'h2', 'h3', 'h4', 'h5'])
         titulo = ((cabecera and cabecera.get_text(' ', strip=True))
                   or a.get_text(' ', strip=True)).replace('\u200b', '').strip()
-        href = _normalizar_url(a['href'], base_url)
-        if href not in enlaces and _es_valido(titulo, href, dominio):
-            enlaces[href] = (a, titulo)
+        enlaces.append((a, _normalizar_url(a['href'], base_url), titulo))
+    validos = {h for _, h, t in enlaces if vale(t, h)}
 
-    hoy = datetime.now(config.TZ_MADRID).date().isoformat()
-    out = []
-    for href, (a, titulo) in enlaces.items():
-        # El Parlamento de Galicia abre el propio titular con el día.
-        m = re.match(r'(\d{1,2}/\d{1,2}/\d{4})\s+(.+)', titulo, re.DOTALL)
-        dia, limpio = (_dia_de_fecha(m.group(1)), m.group(2).strip()) if m else ('', titulo)
+    out = {}
+    for a, href, titulo in enlaces:
+        if href in out or not vale(titulo, href):
+            continue
+        dia, limpio = '', titulo
+        if dominio == 'parlamentodegalicia.gal':
+            # Abre el propio titular con el día.
+            m = re.match(r'(\d{1,2}/\d{1,2}/\d{4})\s+(.+)', titulo, re.DOTALL)
+            if m and _dia_en_texto(m.group(1), hoy):
+                dia, limpio = _dia_en_texto(m.group(1)), m.group(2).strip()
         nodo = a
         for _ in range(7):
             if dia or nodo is None or nodo.name in ('body', 'html', '[document]'):
                 break
-            if any(h != href and h in enlaces for h in
-                   (_normalizar_url(x['href'], base_url) for x in nodo.find_all('a', href=True))):
+            otros = {_normalizar_url(x['href'], base_url) for x in nodo.find_all('a', href=True)} - {href}
+            if any(h in validos or carpeta(h) == carpeta(href) for h in otros):
                 break
-            t = nodo.find('time')
-            dia = ((_dia_en_texto(t.get('datetime')) or _dia_en_texto(t.get_text(' ', strip=True)))
-                   if t else '')
-            dia = dia or _dia_en_texto(
-                nodo.get_text(' ', strip=True).replace('\u200b', '').replace(titulo, ' '))
+            dia = _dia_de_tarjeta(nodo, titulo, hoy)
             nodo = nodo.parent
-        if dia and dia <= hoy:  # un día futuro es de un acto, no de una noticia
-            out.append({'titular': limpio, 'enlace': href, 'fecha_pub': '', 'dia_pub': dia})
-    return out
+        if dia:
+            out[href] = {'titular': limpio, 'enlace': href, 'fecha_pub': '', 'dia_pub': dia}
+    return list(out.values())
 
 
 def _scrape_headings(soup, base_url, dominio):

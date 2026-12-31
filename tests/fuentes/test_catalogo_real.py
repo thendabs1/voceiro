@@ -81,6 +81,8 @@ class CatalogoReal(unittest.TestCase):
                             self.assertTrue(url.hostname)
                             self.assertIsNone(url.username)
                             self.assertIsNone(url.password)
+                        self.assertEqual(len(set(args[1:])), len(args[1:]))
+                        self.assertFalse({'relay', 'relay-es'} <= set(args[1:]))
                         self.assertLessEqual(set(args[1:]), {'relay', 'relay-es'} | (
                             {'noverify', 'fechadas'} if tipo == 'scrape' else set()))
 

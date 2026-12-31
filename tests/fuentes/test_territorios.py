@@ -89,7 +89,7 @@ class Territorios(unittest.TestCase):
     def test_sede_y_cobertura_explicitas_son_opcionales_y_no_cambian_el_catalogo(self):
         for medio in todos_los_medios():
             with self.subTest(medio=medio['d']):
-                self.assertFalse({'sede', 'cobertura'} & set(medio))
+                self.assertFalse({'sede', 'cobertura'} & set(medio) if medio['d'] != 'bca.ad' else territorios_medio(medio))
                 self.assertEqual(problemas_forma_emisor(medio), [])
                 self.assertEqual(problemas_territoriales(medio), [])
                 self.assertFalse([r for r in territorios_medio(medio) if r['papel'] == 'sede'])

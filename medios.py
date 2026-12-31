@@ -420,7 +420,7 @@ MEDIA_CATALOG = [
         { 'd':'ultimahora.es','n':'Última Hora','type':'diario','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','baleares'],
           'fuentes':[('rss', 'https://www.ultimahora.es/feed.rss'), ('scrape',)] },
         { 'd':'cronicabalear.es','n':'Crónica Balear','type':'digital','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'baleares'],
-          'fuentes':[('sitemap', 'https://www.cronicabalear.es/sitemap-news.xml'), ('scrape',)] },
+          'fuentes':[('sitemap', 'https://www.cronicabalear.es/sitemap-news.xml', 'relay-es'), ('sitemap', 'https://www.cronicabalear.es/sitemap-news.xml', 'relay')] },
         { 'd':'dbalears.cat','n':'dBalears','type':'digital','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista', 'baleares', 'catalan'],
           'fuentes':[('rss', 'https://www.dbalears.cat/feed.rss'), ('scrape',)] },
         { 'd':'lavozdeibiza.com','n':'La Voz de Ibiza','type':'digital','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'baleares', 'ibiza'],
@@ -530,7 +530,7 @@ MEDIA_CATALOG = [
         { 'd':'salamancartvaldia.es','n':'Salamanca RTV al Día','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'castillaleon', 'salamanca'],
           'fuentes':[('rss', 'https://salamancartvaldia.es/rss.xml')] },
         { 'd':'zamoranews.com','n':'Zamora News','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'castillaleon', 'zamora'],
-          'fuentes':[('rss', 'https://www.zamoranews.com/rss/')] },
+          'fuentes':[('rss', 'https://www.zamoranews.com/rss/', 'relay-es'), ('rss', 'https://www.zamoranews.com/rss/', 'relay')] },
         { 'd':'zamora24horas.com','n':'Zamora 24 Horas','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'castillaleon', 'zamora'],
           'fuentes':[('sitemap', 'https://www.zamora24horas.com/sitemaps/news.xml')] },
         { 'd':'salamanca24horas.com','n':'Salamanca 24 Horas','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'castillaleon', 'salamanca'],
@@ -787,7 +787,7 @@ MEDIA_CATALOG = [
         { 'd':'murciaplaza.com','n':'Murcia Plaza','type':'digital','sector':'generalista','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','murcia'],
           'fuentes':[('rss', 'https://murciaplaza.com/noticias/rss/murciaplaza'), ('sitemap', 'https://murciaplaza.com/sitemaps/sitemap-news.xml'), ('scrape',)] },
         { 'd':'elnoroestedigital.com','n':'El Noroeste Digital','type':'digital','sector':'generalista','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'murcia'],
-          'fuentes':[('rss', 'https://elnoroestedigital.com/feed/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://elnoroestedigital.com/feed/', 'relay-es'), ('rss', 'https://elnoroestedigital.com/feed/', 'relay')] },
         { 'd':'lasnoticiasrm.es','n':'LasNoticiasRM','type':'digital','sector':'generalista','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'murcia'],
           'fuentes':[('rss', 'https://lasnoticiasrm.es/feed/'), ('scrape',)] },
         { 'd':'murciadiario.com','n':'Murciadiario','type':'digital','sector':'generalista','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'murcia'],
@@ -827,7 +827,7 @@ MEDIA_CATALOG = [
         { 'd':'noticiasdegipuzkoa.eus','n':'Noticias de Gipuzkoa','type':'diario','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','euskadi'],
           'fuentes':[('rss', 'https://www.noticiasdegipuzkoa.eus/rss/'), ('scrape',)] },
         { 'd':'gasteizhoy.com','n':'Gasteiz Hoy','type':'digital','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'euskadi', 'alava'],
-          'fuentes':[('rss', 'https://www.gasteizhoy.com/feed/'), ('scrape',)] },
+          'fuentes':[('rss', 'https://www.gasteizhoy.com/feed/', 'relay-es'), ('rss', 'https://www.gasteizhoy.com/feed/', 'relay')] },
         { 'd':'durangon.com','n':'Durangon','type':'digital','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'euskadi', 'bizkaia'],
           'fuentes':[('rss', 'https://www.durangon.com/feed/')] },
         { 'd':'bilbaohiria.com','n':'Bilbao Hiria','type':'digital','sector':'generalista','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista', 'euskadi', 'bizkaia'],
@@ -1432,7 +1432,7 @@ MEDIA_CATALOG = [
           'fuentes':[('wp',)] },
         { 'd':'araski.com','n':'Araski','type':'digital','sector':'deportes','clase':'club','ambito':'regional','region':'pais-vasco','pais':None,'langs':['es'],'lang_principal':'es','tags':['deportes', 'baloncesto femenino'],
           'fuentes':[('rss', 'https://www.araski.com/feed/')] },
-        { 'd':'bca.ad','n':'BC Andorra','type':'digital','sector':'deportes','clase':'club','ambito':'nacional','region':None,'pais':None,'langs':['ca'],'lang_principal':'ca','tags':['deportes', 'baloncesto'],
+        { 'd':'bca.ad','n':'BC Andorra','type':'digital','sector':'deportes','clase':'club','ambito':'nacional','region':None,'pais':None,'langs':['ca'],'lang_principal':'ca','tags':['deportes', 'baloncesto'], 'cobertura':{'estado':'pendiente'},  # Andorra no está en paises.json
           'fuentes':[('rss', 'https://www.bca.ad/feed/')] },
     ]},
 ]
@@ -1675,7 +1675,9 @@ def _fuente_invalida(f):
         if not str(args[0]).startswith('http'):
             return True
         opciones = {'relay', 'relay-es'} | ({'noverify', 'fechadas'} if f[0] == 'scrape' else set())
-        if not set(args[1:]) <= opciones:
+        extra = args[1:]
+        if (not set(extra) <= opciones or len(set(extra)) < len(extra)
+                or {'relay', 'relay-es'} <= set(extra)):
             return True
     return False
 

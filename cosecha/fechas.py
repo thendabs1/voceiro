@@ -81,17 +81,26 @@ def _dia_de_fecha(raw):
         return ''
 
 
+# Meses enteros o abreviados de los listados que se leen (es, gl, ca, en): un
+# prefijo suelto haría fecha de «10 novidades de 2026».
+_MES_EN_TEXTO = (
+    r'(?:ene(?:ro)?|xan(?:eiro)?|gen(?:er)?|jan(?:uary)?|feb(?:rero|reiro|rer|ruary)?'
+    r'|mar(?:zo|ç|ch)?|abr(?:il)?|apr(?:il)?|may(?:o)?|mai(?:o|g)?|jun(?:io|y|e)?|xuñ(?:o)?'
+    r'|jul(?:io|iol|y)?|xul(?:lo)?|ago(?:sto|st)?|aug(?:ust)?|sept?(?:iembre|ember)?'
+    r'|set(?:iembre|embro|embre)?|oct(?:ubre|ober)?|out(?:ubro)?|nov(?:iembre|embro|embre|ember)?'
+    r'|dic(?:iembre)?|dec(?:embro|ember)?|des(?:embre)?)')
 _DIA_EN_TEXTO_RE = re.compile(
-    r'(?<!\d)(?:20\d\d-\d\d-\d\d|\d{1,2}[/-]\d{1,2}[/-]20\d\d'
-    r'|\d{1,2}\s+(?:de\s+)?[^\W\d_]{3,}\.?,?\s+(?:de\s+)?20\d\d)(?!\d)', re.IGNORECASE)
+    r'(?<!\d)(?:20\d\d-\d\d-\d\d|\d{1,2}(?P<sep>[/-])\d{1,2}(?P=sep)20\d\d'
+    r'|\d{1,2}\s+(?:de\s+)?' + _MES_EN_TEXTO + r'\.?,?\s+(?:de\s+)?20\d\d)(?!\d)', re.IGNORECASE)
 
 
-def _dia_en_texto(texto):
-    """'AAAA-MM-DD' de la primera fecha escrita dentro de un texto, o ''."""
+def _dia_en_texto(texto, hasta=''):
+    """'AAAA-MM-DD' de la primera fecha escrita dentro de un texto, o ''. Con
+    `hasta`, la primera que no pase de ese día."""
     texto = re.sub(r"\bd['’]\s*", 'de ', str(texto or ''))
     for m in _DIA_EN_TEXTO_RE.finditer(texto):
         dia = _dia_de_fecha(re.sub(r'\s+', ' ', m.group(0)))
-        if dia:
+        if dia and (not hasta or dia <= hasta):
             return dia
     return ''
 

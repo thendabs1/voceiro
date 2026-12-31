@@ -43,6 +43,11 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   Ideal, Heraldo, Hoy). eldiario.es se queda como nacional; sus ediciones
   regionales serían canales. No usar las coberturas con municipio de los
   sondeos (El Correo, ABC).
+- `grupo:nacional` incluye los medios regionales alojados en un dominio nacional
+  (Cordópolis, iLeón, Crónica Vasca): `pasaMedios` acepta cualquier subdominio.
+- BC Andorra va sin cobertura territorial: Andorra no está en `paises.json`.
+- Una noticia que llega primero sin fecha y después con día conserva la hora
+  estimada al principio, aunque caiga en otro día (`historico.py`).
 - Cadencia y umbral de suficiencia por emisor (hoy cinco titulares para todos;
   el Concello de Lugo suele traer cuatro) y medir el recolector antes de crecer
   mucho más.
