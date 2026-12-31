@@ -84,9 +84,10 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
              or n['documentos'][o['documento']]['clase'] == 'extraccion_agenda')}
     alias, puestos = {}, {}
     if agrupar_atletismo:
-        n, alias, puestos, dudas = atletismo_agrupacion.aplicar(n, permitidas, observaciones)
+        n, alias, puestos, dudas = atletismo_agrupacion.aplicar(n, permitidas, observaciones, activas)
         if avisos is not None:
             avisos.extend(dudas)
+    agrupadas = set(alias.values())
 
     def vigente(dato):
         return nucleo.vigente(n, dato, activas & observaciones.keys())
@@ -181,7 +182,7 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
             s = nucleo.seleccionar(n, nucleo.objetivo(e['tipo'], e['id']), bloque, activas, candidatas)
             if (atletismo and bloque == 'lugar' and con_sede and s['conflicto']
                     and (s['valor'] and sede_sin_publicar({'lugar': s['valor']})
-                         or puestos.keys() & set(con_sede)
+                         or e['id'] in agrupadas
                          and (not s['valor'] or s['observacion'] not in observaciones))):
                 # La elegida era «A Designar» o, en una cita agrupada, su ficha no aporta ninguna
                 # que se publique. Si las publicadas son la misma, escrita de otra forma, vale la
@@ -321,7 +322,7 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
                 pendientes.extend(lugares.get(lugar, ()))
         return sorted(objetivos)
 
-    eventos, tablas, agrupadas = [], [], set(alias.values())
+    eventos, tablas = [], []
     for k, e in entidades.items():
         e['objetivos'] = objetivos_evento(k) if e['tipo'] == 'evento' else ascendientes(k)
         if e['tipo'] != 'evento':

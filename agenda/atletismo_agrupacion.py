@@ -55,14 +55,14 @@ def agrupar(n, citas, decisiones=None):
         citadas = [c for f in fichas.values() for c in f if c['claves'] & refs]
         partes = {grupo_de[c['destino']['id']] for c in citadas}
         conservar = {c['destino']['id'] for c in citadas if c['fuente'] == d.get('conservar')}
-        if len(partes) < 2:
+        contradicha = conciliacion.contradicha(d, n)
+        if len(partes) < 2 and not contradicha:
             # Ya comparten identidad, o aún falta la otra ficha: la que se conserva es la misma.
             conservadas |= conservar
             continue
         juntas = frozenset().union(*partes)
         todas = [c for i in sorted(juntas) for c in fichas[i]]
-        if (conciliacion.contradicha(d, n)
-                or any(coincidencias.relacion_revisada(a, b) for a, b in combinations(todas, 2))):
+        if contradicha or any(coincidencias.relacion_revisada(a, b) for a, b in combinations(todas, 2)):
             motivo = 'la contradice una separación'
         elif any(not c['claves'] & refs for c in todas):
             motivo = 'arrastraría otra ficha que la decisión no cita'
@@ -93,7 +93,7 @@ def agrupar(n, citas, decisiones=None):
     return sorted(sorted(g, key=preferencia) for g in set(grupo_de.values()) if len(g) > 1), avisos
 
 
-def aplicar(n, permitidas, observaciones, decisiones=None):
+def aplicar(n, permitidas, observaciones, activas, decisiones=None):
     """(vista, alias, puestos, avisos) para publicar `n` con las fichas agrupadas.
 
     `vista` comparte con `n` todo lo que no cambia: no se guarda ni se modifica. `alias` lleva
@@ -114,10 +114,10 @@ def aplicar(n, permitidas, observaciones, decisiones=None):
         for puesto, i in enumerate(grupo):
             puestos.update(dict.fromkeys(propias[i], puesto))
         alias.update({i: grupo[0] for i in grupo[1:] if grupo[0] in propias})
-    return _vista(n, alias), alias, puestos, avisos
+    return _vista(n, alias, [o for i, o in observaciones.items() if i in activas]), alias, puestos, avisos
 
 
-def _vista(n, alias):
+def _vista(n, alias, visibles):
     if not alias:
         return n
 
@@ -149,13 +149,20 @@ def _vista(n, alias):
         relaciones[i] = r
     de_evento = {c: {i: {**x, 'evento': d} if (d := destino(x['evento'])) is not x['evento'] else x
                      for i, x in n[c].items()} for c in ('participaciones', 'resultados')}
-    # Una preferencia editorial sobre una ficha vale para la cita, salvo que la preferida tenga la suya.
-    politicas, selecciones = dict(n['politicas']), dict(n['selecciones'])
+    # Una preferencia editorial sobre una ficha vale para la cita, salvo que la preferida tenga la
+    # suya. La de una referencia que ya no se publica no cuenta: las demás fichas siguen ahí.
+    def sirve(p):
+        return p.get('referencia') is None or any(
+            o['referencia'] == p['referencia'] and p['bloque'] in o['bloques'] for o in visibles)
+
+    agrupadas = alias.keys() | alias.values()
+    politicas = {i: p for i, p in n['politicas'].items() if p['objetivo']['id'] not in agrupadas or sirve(p)}
+    selecciones = dict(n['selecciones'])
     for viejo, nuevo in alias.items():
         antes, ahora = nucleo.objetivo('evento', viejo), nucleo.objetivo('evento', nuevo)
         for i, p in n['politicas'].items():
             k = nucleo.identificador('seleccion', ahora, p['bloque'])
-            if p['objetivo'] == antes and k not in politicas:
+            if p['objetivo'] == antes and i in politicas and k not in politicas:
                 politicas[k] = {**p, 'id': k, 'objetivo': ahora}
                 if i in n['selecciones']:  # Solo se guarda la de algunos bloques.
                     selecciones[k] = {**n['selecciones'][i], 'id': k, 'objetivo': ahora}
