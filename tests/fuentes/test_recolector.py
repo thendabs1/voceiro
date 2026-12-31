@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
-from cosecha import config, fechas, fuentes, texto
+from cosecha import catalogo, config, descartes, fechas, fuentes, texto
+from medios import google_news_url, todos_los_medios
 
 MEDIO = {'d': 'ejemplo.test', 'n': 'Ejemplo', 'grupo': 'Pruebas',
          'fuentes': [('rss', 'https://ejemplo.test/feed'), ('scrape',), ('gn',)]}
@@ -22,6 +23,45 @@ def respuesta(contenido=b'', **extras):
 def items(n):
     return [{'titular': f'{TITULO} {i}', 'enlace': f'https://ejemplo.test/{i}',
              'fecha_pub': ''} for i in range(n)]
+
+
+class Descartes(unittest.TestCase):
+    def test_los_medios_de_las_reglas_estan_en_el_catalogo(self):
+        self.assertEqual(set(descartes.DESCARTES) - {m['d'] for m in todos_los_medios()}, set())
+
+    def test_quita_la_seccion_y_deja_la_noticia_parecida(self):
+        # (medio, enlace que se quita, enlace parecido que se queda).
+        for medio, fuera, dentro in (
+            ('lne.es', 'https://recetas.elperiodico.com/flan-de-turron/',
+             'https://www.lne.es/gastronomia/2026/12/30/flan-turron-137.html'),
+            ('lne.es', 'https://www.lne.es/sociedad/2026/12/24/resultados-primitiva-jueves-24-137.html',
+             'https://www.lne.es/sociedad/2026/12/24/primitiva-deja-premio-64-000-euros-137.html'),
+            ('informacion.es', 'https://www.informacion.es/ocio/cine/intocable-4512.html',
+             'https://www.informacion.es/ocio/cine/2026/12/24/critica-intocable-137.html'),
+            ('elcorreo.com', 'https://www.elcorreo.com/loteria/bonoloto/comprobar-bonoloto-hoy-nt.html',
+             'https://www.elcorreo.com/loteria/navidad/gordo-desata-locura-aranda-duero-nt.html'),
+            ('laverdad.es', 'https://www.laverdad.es/sorteos/once/cupon-once-jueves-nt.html',
+             'https://www.laverdad.es/sorteos/loteria-nacional/loteria-nino-2027-nt.html'),
+            ('okdiario.com', 'https://okdiario.com/curiosidades/teoria-mafalda-amistades-1',
+             'https://okdiario.com/economia/cotizacion-extra-seguridad-social-1'),
+            ('rtve.es', 'https://www.rtve.es/rtve/20261229/hitster-despide-ano/17377495.shtml',
+             'https://www.rtve.es/noticias/20261229/audiencia-rtve/17377496.shtml'),
+            ('lasexta.com', 'https://www.lasexta.com/programas/zapeando/vestido-campanadas_1.html',
+             'https://www.lasexta.com/programas/al-rojo-vivo/borrell-carga-trump-cuba_1.html'),
+            ('g1.globo.com', 'https://g1.globo.com/sp/previsao-do-tempo/noticia/mutum.ghtml',
+             'https://g1.globo.com/sp/noticia/2026/12/29/temporal-em-sao-paulo.ghtml'),
+        ):
+            with self.subTest(fuera=fuera):
+                self.assertTrue(descartes.es_descarte(medio, fuera))
+                self.assertFalse(descartes.es_descarte(medio, dentro))
+
+    def test_la_copia_de_un_medio_retirado_conserva_un_nombre(self):
+        noticia = {'dominio': 'larazon.es', 'medio': 'La Razón', 'alt': [{'d': 'retirado.test'}]}
+        self.assertEqual(catalogo._tabla_medios_slice([noticia])['retirado.test']['n'], 'retirado.test')
+
+    def test_cada_regla_es_solo_de_sus_medios(self):
+        self.assertFalse(descartes.es_descarte('ejemplo.test', 'https://ejemplo.test/compras/oferta-1'))
+        self.assertFalse(descartes.es_descarte('larazon.es', 'https://news.google.com/rss/articles/compras'))
 
 
 class Extraccion(unittest.TestCase):
@@ -206,6 +246,10 @@ class Extraccion(unittest.TestCase):
         self.assertEqual(extraidos[0]['titular'], 'Presupuesto & cuentas')
         self.assertEqual(extraidos[0]['fecha_pub'], '2026-01-20T11:00:00+01:00')
 
+    def test_google_news_busca_en_el_dominio_o_en_una_seccion(self):
+        self.assertIn('q=site%3Aejemplo.test+presupuesto&', google_news_url('ejemplo.test', 'es', 'presupuesto'))
+        self.assertIn('q=site%3Aejemplo.test%2Fnews&', google_news_url('ejemplo.test', 'es', 'site:ejemplo.test/news'))
+
     def test_google_news_descarta_ajenos_y_antiguos(self):
         reciente = datetime.now(config.TZ_MADRID).isoformat()
         base = items(1)[0]
@@ -261,6 +305,15 @@ class Extraccion(unittest.TestCase):
             _, noticias, fuente, _ = fuentes.obtener_titulares(MEDIO)
         self.assertEqual(len(noticias), 3)
         self.assertEqual(fuente, 'Scraping')
+
+    def test_las_secciones_descartadas_no_cambian_la_fuente_elegida(self):
+        medio = {**MEDIO, 'd': 'larazon.es'}
+        entradas = [{**i, 'enlace': f'https://www.larazon.es/{s}/pieza-{n}.html?utm=1'}
+                    for n, (i, s) in enumerate(zip(items(5), ['compras'] * 4 + ['economia']))]
+        with patch.object(fuentes, '_probar_fuente', return_value=(entradas, 'ok')) as probar:
+            _, noticias, fuente, intentos = fuentes.obtener_titulares(medio)
+        self.assertEqual([n['enlace'] for n in noticias], [entradas[4]['enlace']])
+        self.assertEqual((fuente, intentos, probar.call_count), ('RSS', 'RSS:ok', 1))
 
     def test_todas_fallidas_no_inventa_noticias(self):
         with patch.object(fuentes, '_probar_fuente', return_value=(None, 'vacío')):
