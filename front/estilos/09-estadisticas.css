@@ -145,6 +145,39 @@
 .estadisticas-panel .est-comparadas :is(th,td){vertical-align:middle}
 .est-comparadas th small{display:block;color:var(--muted)}
 .est-comparadas td:last-child{padding-left:0;width:1px}
+/* Comparar: una columna por medio; en móvil, una debajo de otra con su nombre. */
+.est-cuerpo.est-ancho{grid-template-columns:minmax(0,1fr)}
+.est-cols{display:grid;grid-template-columns:repeat(var(--est-n),minmax(0,1fr));gap:0 28px;align-items:start}
+.est-cols-cab{position:sticky;top:var(--est-tope);z-index:2;background:var(--bg);border-bottom:1px solid var(--border)}
+.est-cols-cab>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.est-cols-cab b{font-size:1.1em;overflow-wrap:anywhere}
+.est-cols-cab .est-nota{grid-column:1/-1}
+.est-col-n{display:none}
+.est-ancho .est-tit{margin:18px 0 6px}
+/* Anchos fijos: la misma cifra mide lo mismo en todas las columnas. */
+.est-frente{table-layout:fixed}
+.est-frente :is(th,td){vertical-align:middle;padding-left:6px}
+.est-frente :is(th,td):nth-child(n+3){width:3.9em}
+.est-frente td:nth-child(n+3){white-space:nowrap}
+.est-frente thead th{white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
+.est-frente tbody td:nth-child(n+4){color:var(--muted)}
+.estadisticas-panel .est-frente tbody td:nth-child(3){color:var(--fg)}
+.est-frente small{display:block;color:var(--muted)}
+.estadisticas-panel .est-frente button{width:100%;overflow-wrap:anywhere}
+.est-media{position:relative}
+.est-media::after{content:'';position:absolute;inset:auto 0 var(--est-media);border-top:1px dashed var(--fg)}
+.est-comparar-sec th:first-child::first-letter{text-transform:uppercase}
+.est-comparar-sec i{display:block;height:4px;margin-left:auto;background:var(--est-alta)}
+/* Por comunidad: nombre, barra con la marca del conjunto y cifra. */
+.estadisticas-panel .est-com{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;width:100%;padding:0 8px;font-variant-numeric:tabular-nums}
+.estadisticas-panel .est-com[aria-current],.estadisticas-panel .est-com[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
+.est-com small{color:var(--muted)}
+.est-com-b{position:relative;height:100%;display:flex;align-items:center}
+.est-com-b i{display:block;height:9px;min-width:2px;background:var(--est-alta);border-radius:0 3px 3px 0}
+.est-com-b u{position:absolute;top:0;bottom:0;border-left:2px dotted var(--fg)}
+.est-com-media::before{content:'';display:inline-block;height:1em;border-left:2px dotted var(--fg);vertical-align:middle;margin-right:5px}
+.estadisticas-panel .est-com-nota{padding:6px 8px 0}
+.estadisticas-panel :is([data-est="por-comunidad"],[data-est="comparar-medios"],[data-est="salir-comparar"],.est-cabecera [data-est="ver-palabra"]){color:var(--accent);text-decoration:underline;padding:0 6px;white-space:nowrap}
 /* Detalle */
 .est-det-cab{display:flex;gap:8px;justify-content:space-between;align-items:start}
 .estadisticas-panel .est-det-cab h2{font-size:1.25em;overflow-wrap:anywhere}
@@ -203,6 +236,9 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .est-tema small{grid-area:2/1/span 2;align-self:start;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
   .estadisticas-panel .est-sug{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:5px 8px;min-height:48px}
   .est-sug b{grid-column:1/-1}
+  .est-cols{grid-template-columns:minmax(0,1fr)}
+  .est-cols-cab{position:static}
+  .est-col-n{display:block;margin-top:8px}
   .est-detalle{position:static;max-height:none;border-left:0;border-top:1px solid var(--border);padding:12px 0 0;margin:0}
   .estadisticas-panel .est-fila{grid-template-columns:minmax(0,1fr) 112px 3.4em;gap:7px}
   .est-cab :is(.est-v,.est-p){font-size:.7em}

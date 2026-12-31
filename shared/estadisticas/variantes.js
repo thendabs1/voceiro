@@ -51,6 +51,10 @@ muerte | mort morts | !morte mortes | heriotza heriotzagatiko
 eleccion | eleccions | eleccions | hauteskunde hauteskundeetan hauteskundeak
 gobierno | govern | goberno | gobernu gobernuak gobernuaren gobernuko gobernuan
 alcalde alcaldesa | alcalde alcaldessa | alcalde alcaldesa | alkatea
+congreso | congres | congreso | kongresua kongresuak
+senado | senat | senado | senatua
+diputacion | diputacio | deputacion | aldundiak
+rusia | russia | rusia | errusia errusiak
 ayuntamiento ayuntamientos | ajuntament ajuntaments | concello concellos | udal udalak
 tren | tren trens | tren trens | tren trenak
 carretera | carretera carreteres | !estrada estradas | errepidean errepidea errepideetan

@@ -100,10 +100,11 @@ function quienDecide(f){
   return peor && { dominio: peor.dominio, sinEl: peor.sinEl };
 }
 
-// ¿En qué idiomas parece escribirse de otra forma? Si en los medios en
-// castellano sale y en los de otro idioma casi no (menos de la quinta parte de lo
-// esperado, o de tres veces), falta la traducción. Para palabras que no están en
-// variantes.js ni son nombres propios.
+// ¿En qué idiomas parece escribirse de otra forma? Si por lo que sale en los
+// medios en castellano se esperan tres casos o más y no llega ni a la quinta
+// parte, falta la traducción. Con menos no se puede saber. Para palabras que no
+// están en variantes.js ni son nombres propios: «Zaragoza» sale poco en
+// catalán porque se habla poco de ella.
 export function idiomasSinPalabra(recuentos, medios, claves){
   const por = new Map();
   for (const [d, { l }] of Object.entries(medios)){
@@ -114,7 +115,7 @@ export function idiomasSinPalabra(recuentos, medios, claves){
     por.set(l, x);
   }
   const es = por.get('es');
-  if (!es?.n) return [];
-  return [...por].filter(([l, x]) => l !== 'es' && x.n < Math.max(3, x.total * es.n / es.total / 5))
-    .map(([l]) => l);
+  if (!es) return [];
+  const esperados = x => x.total * es.n / es.total;
+  return [...por].filter(([l, x]) => l !== 'es' && esperados(x) >= 3 && x.n < esperados(x) / 5).map(([l]) => l);
 }

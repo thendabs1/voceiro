@@ -1,11 +1,13 @@
 /* Panel de estadísticas: estado, carga y barra. Lee los resúmenes públicos ya
    calculados, bajo demanda. Cuenta los titulares guardados en el archivo de cada
    día, no artículos únicos por publicación. Las pantallas están en
-   14-estadisticas-medios.js, 14-estadisticas-temas.js y 14-estadisticas-palabras.js. */
+   14-estadisticas-medios.js, 14-estadisticas-comparar.js, 14-estadisticas-temas.js,
+   14-estadisticas-palabras.js y 14-estadisticas-comunidades.js. */
 const ESTADISTICAS = {
   // sel: '' (el total), 'f:<familia>', 'g:<grupo>' o 'm:<dominio>'; selZona, la lista de la que se abrió.
-  // vista: 'temas', 'medios' o 'palabras'; tema: el id del abierto.
-  vista: 'temas', tema: '', scrollLista: 0, atras: null,
+  // vista: 'temas', 'medios' o 'palabras'; 'comparar' se abre desde Medios y 'comunidades', desde
+  // Palabras, con sel 'c:<comunidad>'. tema: el id del abierto; comparados: los medios elegidos.
+  vista: 'temas', comparados: [], tema: '', scrollLista: 0, atras: null,
   // Lo tecleado (escribe: ya se ha ido a la caja), las palabras abiertas y si la próxima se suma a ellas.
   escrito: '', escribe: false, palabras: [], sumar: false,
   abierto: false, fecha: '', ambito: '', sel: '', selZona: '', salto: null, consulta: '', destino: null,
@@ -105,13 +107,14 @@ function estBarra(){
   const option = (valor, texto) => `<option value="${escapeHtml(valor)}"${ambito === valor ? ' selected' : ''}>${escapeHtml(texto)}</option>`;
   // Las familias con varios grupos («Regional») van delante de los suyos.
   const grupos = [...new Set(Object.values(catalogo).flatMap(m => m.g.includes(' · ') ? [m.g, m.g.split(' · ')[0]] : [m.g]))].sort((a, b) => a.localeCompare(b));
-  const pantalla = (vista, clave) => `<button type="button" data-est="vista" data-valor="${vista}"${s.vista === vista ? ' aria-current="page"' : ''}>${escapeHtml(t(clave))}</button>`;
+  const actual = { comparar: 'medios', comunidades: 'palabras' }[s.vista] || s.vista;
+  const pantalla = (vista, clave) => `<button type="button" data-est="vista" data-valor="${vista}"${actual === vista ? ' aria-current="page"' : ''}>${escapeHtml(t(clave))}</button>`;
   return `<nav class="est-vistas" aria-label="${escapeHtml(t('estTitulo'))}">${pantalla('temas', 'estTemas')}${pantalla('medios', 'estMedios')}${pantalla('palabras', 'estPalabras')}</nav>
-    ${estPasos('est-dia')}
-    ${s.vista !== 'medios' ? `<span class="est-nota">${escapeHtml(t(s.vista === 'temas' ? 'estTemasAmbito' : 'estPrensaEspana'))}</span>` : `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
+    ${s.vista === 'comparar' ? estBarraComparar() : s.vista === 'comunidades' ? estBoton('ver-palabra', `‹ ${t('estPalabras')}`) : estPasos('est-dia')}
+    ${actual !== s.vista ? '' : s.vista !== 'medios' ? `<span class="est-nota">${escapeHtml(t(s.vista === 'temas' ? 'estTemasAmbito' : 'estPrensaEspana'))}</span>` : `<select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
     ${PRESETS.lista.length ? `<optgroup label="${escapeHtml(t('estModos'))}">${PRESETS.lista.map(p => option('modo:' + p.id, p.nombre)).join('')}</optgroup>` : ''}
     ${grupos.length ? `<optgroup label="${escapeHtml(t('estGrupos'))}">${grupos.map(g => option('grupo:' + g, g)).join('')}</optgroup>` : ''}</select>
-    <input type="search" id="est-buscar-medio" placeholder="${escapeHtml(t('estBuscarMedio'))}" aria-label="${escapeHtml(t('estBuscarMedio'))}" autocomplete="off">`}
+    <input type="search" id="est-buscar-medio" placeholder="${escapeHtml(t('estBuscarMedio'))}" aria-label="${escapeHtml(t('estBuscarMedio'))}" autocomplete="off">${estBoton('comparar-medios', t('estComparar'))}`}
     <button type="button" class="est-ico est-cerrar" data-est="cerrar" aria-label="${escapeHtml(t('estCerrar'))}" title="${escapeHtml(t('estCerrar'))}">${ico('x')}</button>`;
 }
 // Solo se repinta lo que cambia: recrear el campo cierra el teclado del móvil, y
@@ -165,23 +168,24 @@ function pintarEstadisticas(){
   }
   const parte = c => panel.querySelector(c), foco = panel.contains(document.activeElement) ? estClaveFoco(document.activeElement) : '';
   panel.setAttribute('aria-label', t('estTitulo'));
-  const medios = s.vista === 'medios', listo = s.indice && s.fecha, pantalla = listo && !medios && estConDatos(s.vista === 'temas' ? estPantallaTemas : estPantallaPalabras);
+  const medios = s.vista === 'medios', listo = s.indice && s.fecha, pantalla = listo && !medios && estConDatos({ temas: estPantallaTemas, palabras: estPantallaPalabras, comparar: estPantallaComparar, comunidades: estPantallaComunidades }[s.vista]);
   estPedirFicheros(estFicherosQueTocan());
   panel.setAttribute('aria-busy', String(s.cargando || estFicherosQueTocan().some(n => EST_FICHEROS.get(n)?.controller)));
   estPoner(parte('.est-cabecera'), estBarra());
   const buscar = document.getElementById('est-buscar-medio');
   if (buscar && buscar.value !== s.consulta) buscar.value = s.consulta;
   if (listo && s.sel && !s.sel.startsWith('m:') && !estDominiosDe(s.sel).length) s.sel = '';
-  const enHoja = !!(listo && medios && s.sel && estMovil()), enPagina = !!(pantalla?.detalle && estMovil());
+  const enHoja = !!(pantalla?.ficha || listo && medios && s.sel && estMovil()), enPagina = !!(pantalla?.detalle && estMovil());
   const detalle = !listo ? '' : pantalla ? pantalla.detalle : estDetalle(enHoja ? '' : s.sel);
   // La hoja tapa el resto y no deja pulsarlo: abierta, el aviso va dentro.
-  const ficha = enHoja ? estDetalle(s.sel, true) : '', estado = estEstado(enHoja ? ficha : detalle);
+  const ficha = !enHoja ? '' : pantalla ? pantalla.ficha : estDetalle(s.sel, true), estado = estEstado(enHoja ? ficha : detalle);
   estPoner(parte('.est-estado'), estado);
   parte('.est-cuerpo').classList.toggle('est-tema-abierto', enPagina);
+  parte('.est-cuerpo').classList.toggle('est-ancho', s.vista === 'comparar');
   parte('.est-detalle').hidden = !detalle;
   estVigilarAtras(enPagina);
   // La caja, aparte de lo que cambia al teclear: rehacerla cierra el teclado del móvil.
-  estPoner(parte('.est-caja'), s.vista === 'palabras' ? `<label for="est-buscar-palabra">${escapeHtml(t('estBuscarPalabra'))}</label><input type="search" id="est-buscar-palabra" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">` : '');
+  estPoner(parte('.est-caja'), ['palabras', 'comunidades'].includes(s.vista) ? `<label for="est-buscar-palabra">${escapeHtml(t('estBuscarPalabra'))}</label><input type="search" id="est-buscar-palabra" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">` : '');
   const caja = document.getElementById('est-buscar-palabra');
   if (caja && caja.value !== s.escrito) caja.value = s.escrito;
   estPoner(parte('.est-contenido'), listo ? pantalla ? pantalla.lista : estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
@@ -226,6 +230,8 @@ function estFicherosQueTocan(){
   const s = ESTADISTICAS;
   if (!s.indice || !s.fecha) return [];
   if (s.vista === 'palabras') return estFicherosPalabras();
+  if (s.vista === 'comparar') return estFicherosComparar();
+  if (s.vista === 'comunidades') return estFicherosComunidades();
   if (s.vista === 'medios') return s.sel.startsWith('m:') ? [estFicheroMedio(s.sel.slice(2))] : [];
   // Sin mirar lo de dentro: puede estar mal. En el móvil, la lista sola no pide los titulares.
   return estMovil() && !s.tema ? [estFicheroTemas()] : [estFicheroTemas(), estFicheroTitulares()];
@@ -234,6 +240,7 @@ function estFicherosQueTocan(){
 function validarFicheroEstadisticas(nombre, p){
   const suyo = nombre.startsWith('palabras-medio-') ? p?.dominio && estFicheroMedio(p.dominio) === nombre
     : nombre.startsWith('palabras-temas-') ? p?.temas && nombre.endsWith(`-${p.fecha}.json`)
+    : nombre === EST_COMUNIDADES ? p?.comunidades && Array.isArray(p.periodo)
     : nombre === 'palabras.json' ? p?.trozos?.indice > 0 && p.trozos.titulares > 0 && p.minimos && [p.gramaticales, p.sugerencias, p.periodo].every(Array.isArray)
     : nombre === 'palabras-lista.json' ? Array.isArray(p?.palabras)
     : nombre.startsWith('palabras-t-') ? p?.p && [p.t, p.medios, p.periodo].every(Array.isArray)
@@ -344,7 +351,7 @@ function abrirEstadisticas(destino = '', origen = null){
   if (!s.abierto){ s.origen = origen || document.activeElement; s.scroll = window.scrollY; }
   s.vista = destino ? 'medios' : 'temas';
   s.abierto = true; s.destino = destino; s.tema = ''; s.sel = ''; s.consulta = '';
-  Object.assign(s, { escrito: '', escribe: false, palabras: [], sumar: false });
+  Object.assign(s, { escrito: '', escribe: false, palabras: [], sumar: false, comparados: [] });
   const carga = cargarEstadisticas(Date.now() - s.cargadoEn > EST_CADUCA), secuencia = s.secuencia;
   carga.then(() => {
     if (!s.abierto || s.secuencia !== secuencia) return;
@@ -435,7 +442,7 @@ function wireEstadisticas(){
     if (accion === 'total') return estVolverTotal();
     if (accion === 'sel') return estSeleccionar(valor, b.dataset.zona);
     if (accion === 'fecha'){ s.fecha = valor; s.abiertos.delete('medios-tema'); if (s.vista !== 'medios') estDetalleArriba(); return void cargarEstadisticas(); }
-    if (accion === 'vista'){ s.vista = valor; s.tema = ''; void cargarEstadisticas(); return estDetalleArriba(); }
+    if (accion === 'vista'){ s.vista = valor; s.tema = ''; if (s.sel.startsWith('c:')) s.sel = ''; void cargarEstadisticas(); return estDetalleArriba(); }
     if (accion === 'tema') return estAbrirTema(valor);
     if (accion === 'cerrar-tema' || accion === 'cerrar-palabra') return estCerrarDetalle();
     if (accion === 'palabra' || accion === 'ver-tema'){
@@ -445,6 +452,11 @@ function wireEstadisticas(){
       return;
     }
     if (accion === 'comparar') return estComparar();
+    if (accion === 'comparar-medios') return estCompararMedios();
+    if (accion === 'salir-comparar') return estSalirDeComparar();
+    if (accion === 'quitar-medio') return estCambiarComparados(s.comparados.filter(d => d !== valor));
+    if (accion === 'por-comunidad') return estVerPorComunidad();
+    if (accion === 'ver-palabra') return estVerPalabra(valor, b.dataset.texto);
     if (accion === 'no-comparar') return estNoComparar();
     if (accion === 'quitar-palabra') return estQuitarPalabra(valor);
     if (accion === 'reintentar-fichero'){ valor.split(' ').forEach(n => EST_FICHEROS.delete(n)); return pintarEstadisticas(); }
@@ -470,6 +482,7 @@ function wireEstadisticas(){
     c.title = estTexto(estDatos(estDominiosDe(c.closest('[data-valor]').dataset.valor))[i], i);
   });
   p.addEventListener('change', e => {
+    if (e.target.id === 'est-anadir-medio' && e.target.value) return estCambiarComparados([...s.comparados, e.target.value]);
     if (e.target.id !== 'est-ambito') return;
     s.destino = null; s.ambito = e.target.value; s.sel = ''; pintarEstadisticas();
   });

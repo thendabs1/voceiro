@@ -113,7 +113,7 @@ function estFichaPalabra({ k, t: texto }){
   }
   const puntos = estPuntos(ficha, trozo), dia = puntos.find(p => p.fecha === ESTADISTICAS.fecha);
   const formas = Object.entries(ficha.v || {}).sort((a, b) => b[1] - a[1]);
-  return `${estCabeceraPalabra(ficha.t, estBoton('comparar', t('estComparar')))}
+  return `${estCabeceraPalabra(ficha.t, estBoton('comparar', t('estComparar')) + estBoton('por-comunidad', t('estPorComunidad')))}
     ${estCifras([[t('estTitulares'), ficha.n], [t('estMedios'), ficha.d.length / 3], [t('estPorMil'), estPorMil(ficha.n / estTotal(trozo) * 1000)]])}
     <p class="est-nota">${escapeHtml(estEntre(trozo.periodo))}</p>
     ${estCurva([{ nombre: ficha.t, puntos }])}
@@ -146,6 +146,7 @@ function estPantallaPalabras(){
 
 // ── Acciones ───────────────────────────────────────────────────────────────
 function estElegirPalabra(k, texto){
+  if (ESTADISTICAS.vista === 'comunidades'){ ESTADISTICAS.palabras = [{ k, t: texto }]; return estVerPorComunidad(); }
   const s = ESTADISTICAS, antes = s.sumar ? estElegidas().filter(x => x.k !== k) : [];
   estAbrirDetalle(() => { s.palabras = [...antes, { k, t: texto }].slice(-EST_COMPARAR_MAX); s.sumar = false; s.abiertos.delete('medios-palabra'); });
 }

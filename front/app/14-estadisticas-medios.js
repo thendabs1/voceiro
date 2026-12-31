@@ -94,7 +94,7 @@ function estPeriodo(rango){
 }
 // Cada gráfico: qué se mide, de cuándo y, a la derecha, su máximo.
 function estTitulo(clave, periodo, maximo = ''){
-  return `<h3 class="est-tit"><span>${escapeHtml(t(clave))} · ${escapeHtml(periodo)}</span>${maximo ? `<span>${escapeHtml(t('estMaximo', { n: maximo }))}</span>` : ''}</h3>`;
+  return `<h3 class="est-tit"><span>${escapeHtml([t(clave), periodo].filter(Boolean).join(' · '))}</span>${maximo ? `<span>${escapeHtml(t('estMaximo', { n: maximo }))}</span>` : ''}</h3>`;
 }
 // Cifras con su referencia al lado; lo que no tiene dato no se pinta.
 function estCifras(pares){
