@@ -1,7 +1,6 @@
-/* El panel conserva los colores, el tamaño de texto y la fuente elegidos. De
-   menos y de más usan colores que la paleta ya da en los cuatro temas. */
-.estadisticas-panel{--est-baja:var(--dep-baloncesto);--est-alta:var(--save);--est-tope:var(--est-barra,0px);--est-norma:color-mix(in srgb,var(--fg) 14%,var(--bg));
-  --est-rayas:repeating-linear-gradient(45deg,var(--est-baja) 0 2px,var(--bg) 2px 4px);font-size:.8em;line-height:1.45;margin:4px 0 26px}
+/* El panel conserva los colores, el tamaño de texto y la fuente elegidos. */
+.estadisticas-panel{--est-fallo:var(--dep-baloncesto);--est-tope:var(--est-barra,0px);--est-norma:color-mix(in srgb,var(--fg) 14%,var(--bg));
+  --est-rayas:repeating-linear-gradient(45deg,var(--est-fallo) 0 2px,var(--bg) 2px 4px);font-size:.8em;line-height:1.45;margin:4px 0 26px}
 .estadisticas-panel button{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:6px;min-height:44px;text-align:left}
 .estadisticas-panel button:not(:disabled):hover{filter:none;background:var(--quote-bg)}
 .estadisticas-panel button:disabled{opacity:.35;cursor:default}
@@ -28,9 +27,15 @@
 .cab-oculta~.estadisticas-panel{--est-tope:calc(var(--est-barra) - var(--est-cab))}
 .est-detalle{position:sticky;top:calc(var(--est-tope) + 8px);max-height:calc(100dvh - var(--est-tope) - 16px);overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;border-left:1px solid var(--border);padding:0 8px 12px 20px;margin-top:12px}
-.estadisticas-panel .est-frase{font-size:1.3em;font-weight:400;line-height:1.35;margin:12px 0 10px;font-variant-numeric:tabular-nums}
-.est-frase .est-baja{color:var(--est-baja)}
-/* Parrilla: nombre, 30 días, titulares y diferencia con lo habitual. */
+#est-vista-titulo{font-size:1.1em;margin:12px 0 6px}
+.est-cifras{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+.est-cifras div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.est-cifras dt{font-size:.82em;color:var(--muted)}
+.est-cifras dd{margin:0;font-size:1.75em;line-height:1.2}
+.est-cifras div:first-child dd{font-weight:600}
+.est-tit{display:flex;justify-content:space-between;gap:10px}
+.est-tit span+span{font-weight:400;white-space:nowrap}
+/* Parrilla: nombre, 30 días, titulares y lo habitual como referencia. */
 .estadisticas-panel .est-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px) 3.6em 4.6em;gap:10px;align-items:center;width:100%;padding:0 6px;border-radius:4px;font-variant-numeric:tabular-nums}
 .estadisticas-panel .est-fila[aria-current],.estadisticas-panel .est-fila[aria-current]:not(:disabled):hover{background:var(--save-bg);box-shadow:inset 3px 0 var(--save)}
 .est-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -41,18 +46,14 @@
 .est-fila[aria-expanded="true"] .est-n::before{content:'▾ '}
 .est-tira,.est-ejes{display:grid;grid-template-columns:repeat(var(--est-dias,30),minmax(0,1fr));gap:1px}
 .est-tira{height:15px}
-/* Nunca solo color: de menos se queda abajo, de más arriba, sin leer va a rayas
-   y un hueco es una raya fina. */
-.est-c{display:block;background:var(--est-norma);border-radius:1px}
-.est-c.muy-baja{background:linear-gradient(to top,var(--est-baja) 70%,var(--bg) 0)}
-.est-c.baja{background:linear-gradient(to top,color-mix(in srgb,var(--est-baja) 50%,var(--est-norma)) 70%,var(--est-norma) 0)}
-.est-c.muy-alta{background:linear-gradient(to bottom,var(--est-alta) 70%,var(--bg) 0)}
-.est-c.alta{background:linear-gradient(to bottom,color-mix(in srgb,var(--est-alta) 50%,var(--est-norma)) 70%,var(--est-norma) 0)}
+/* Cada casilla se llena según lo publicado; sin leer va a rayas y un hueco es
+   una raya fina: nunca solo color. */
+.est-c{display:block;border-radius:1px;background:linear-gradient(to top,color-mix(in srgb,var(--save) 65%,var(--bg)) var(--est-valor,0%),var(--est-norma) 0)}
 .est-c.sin-leer{background:var(--est-rayas)}
 .est-c.hueco{background:none;border-bottom:1px solid var(--muted);border-radius:0}
 .est-c.est-hoy{outline:1.5px solid var(--fg);outline-offset:.5px;z-index:1}
 .est-cab{color:var(--muted);min-height:20px}
-.est-cab :is(.est-v,.est-p){font-size:.8em}
+.est-cab :is(.est-n,.est-v,.est-p){font-size:.8em}
 .est-ejes>span{display:flex;justify-content:center;white-space:nowrap;font-size:.7em;line-height:18px;border-radius:3px;cursor:pointer}
 .est-ejes>span:not(.est-hoy):hover{background:var(--save-bg)}
 .est-ejes .est-hoy{background:var(--fg);color:var(--bg);margin-inline:-3px}
@@ -66,21 +67,16 @@
 .est-det-cab{display:flex;gap:8px;justify-content:space-between;align-items:start}
 .estadisticas-panel .est-det-cab h2{font-size:1.25em;overflow-wrap:anywhere}
 .est-det-cab .est-nota{overflow-wrap:anywhere;margin-bottom:8px}
-.est-cifra b{font-size:2em;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
-.estadisticas-panel .est-aviso{border-left:3px solid var(--est-baja);padding-left:8px;margin:8px 0}
+.estadisticas-panel .est-aviso{border-left:3px solid var(--est-fallo);padding-left:8px;margin:8px 0}
 :is(.est-detalle,.est-hoja) h3{margin:14px 0 6px}
 .est-barras{display:flex;align-items:end;gap:2px;height:64px;border-bottom:1px solid var(--btn-border)}
-.estadisticas-panel .est-barras>*{position:relative;display:flex;align-items:end;flex:1;min-width:0;height:100%;min-height:0;border-radius:2px}
-.est-barras i{display:block;width:100%;height:var(--est-valor);background:var(--est-alta);opacity:.55;border-radius:2px 2px 0 0}
-.est-barras u{position:absolute;left:-1px;right:-1px;border-top:2px solid var(--fg)}
-.est-barras .muy-baja i{background:var(--est-baja);opacity:1}
+.estadisticas-panel .est-barras>*{display:flex;align-items:end;flex:1;min-width:0;height:100%;min-height:0;border-radius:2px}
+.est-barras i{display:block;width:100%;height:var(--est-valor);background:var(--save);opacity:.55;border-radius:2px 2px 0 0}
 .est-barras .sin-leer i{background:var(--est-rayas);opacity:1;min-height:8px}
 .est-barras [aria-current] i{opacity:1}
 .est-barras [aria-current]{box-shadow:0 3px var(--fg)}
 .est-horas{height:44px}
 .est-eje{display:flex;justify-content:space-between;gap:8px;font-size:.78em;color:var(--muted);margin-top:4px}
-.est-eje-hab::before{content:'';display:inline-block;width:12px;border-top:2px solid var(--fg);vertical-align:middle;margin-right:4px}
-.est-horas~.est-nota{margin-top:4px}
 .est-dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0;font-size:.93em}
 .est-dl dt{color:var(--muted);overflow-wrap:anywhere}
 .est-dl dt::first-letter{text-transform:uppercase}

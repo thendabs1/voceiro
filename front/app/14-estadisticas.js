@@ -18,7 +18,6 @@ function estFormato(Tipo, opciones){
   return EST_FORMATOS.get(clave);
 }
 const estNumero = n => Number.isFinite(n) ? estFormato(Intl.NumberFormat, { useGrouping: 'always' }).format(n) : '—';
-const estPorcentaje = (p, signo = false) => estFormato(Intl.NumberFormat, { style: 'percent', maximumFractionDigits: 0, signDisplay: signo ? 'exceptZero' : 'auto' }).format(p);
 const estHoy = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
 const estFechaValida = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
 const estFecha = (s, semana = false) => estFormato(Intl.DateTimeFormat, { ...(semana ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(s));
@@ -92,7 +91,7 @@ function estBarra(){
   const cerrado = s.indice?.dias.find(d => d.fecha === s.fecha)?.cerrado;
   return `<div class="est-dia">${paso('est-dia-anterior', dias.filter(f => f < s.fecha).at(-1), 'estDiaAnterior', 'chevron-left')}
     <b aria-live="polite">${s.fecha ? escapeHtml(estFecha(s.fecha, true)) : '—'}</b>
-    ${paso('est-dia-siguiente', dias.find(f => f > s.fecha), 'estDiaSiguiente', 'chevron-right')}${cerrado === false ? `<span class="est-revisable" title="${escapeHtml(t('estRevisableAyuda'))}">${escapeHtml(t('estRevisable'))}</span>` : ''}</div>
+    ${paso('est-dia-siguiente', dias.find(f => f > s.fecha), 'estDiaSiguiente', 'chevron-right')}${cerrado === false ? `<span class="est-revisable">${escapeHtml(t('estRevisable'))}</span>` : ''}</div>
     <select id="est-ambito" aria-label="${escapeHtml(t('estAmbito'))}">${option('todos', t('estTodos'))}
     ${PRESETS.lista.length ? `<optgroup label="${escapeHtml(t('estModos'))}">${PRESETS.lista.map(p => option('modo:' + p.id, p.nombre)).join('')}</optgroup>` : ''}
     ${grupos.length ? `<optgroup label="${escapeHtml(t('estGrupos'))}">${grupos.map(g => option('grupo:' + g, g)).join('')}</optgroup>` : ''}</select>
@@ -124,7 +123,7 @@ function pintarEstadisticas(){
     panel.innerHTML = `<div class="est-cabecera"></div><p class="est-estado" role="status"></p>
       <div class="est-cuerpo"><div class="est-lista"></div><aside class="est-detalle" aria-labelledby="est-detalle-titulo"></aside></div>
       <dialog class="est-hoja" aria-labelledby="est-hoja-titulo"></dialog>
-      <p class="est-nota est-pie"><span id="total-r2" hidden></span> <span class="est-metodo"></span></p>`;
+      <p class="est-nota est-pie"><span id="total-r2" hidden></span> <span class="est-generado"></span></p>`;
     return pintarEstadisticas();
   }
   const parte = c => panel.querySelector(c), foco = panel.contains(document.activeElement) ? estClaveFoco(document.activeElement) : '';
@@ -138,11 +137,11 @@ function pintarEstadisticas(){
     : s.cargando && !s.indice ? escapeHtml(t('estCargando')) : '');
   const listo = s.indice && s.fecha, enHoja = !!(listo && s.sel && estMovil());
   estPoner(parte('.est-lista'), listo ? estParrilla() : s.indice ? `<p>${escapeHtml(t('estSinDatos'))}</p>` : '');
-  estPonerDetalle(parte('.est-detalle'), listo ? estDetalle(enHoja ? '' : s.sel, 'est-detalle-titulo') : '');
-  estPonerDetalle(hoja, enHoja ? estDetalle(s.sel, 'est-hoja-titulo') : '');
+  estPonerDetalle(parte('.est-detalle'), listo ? estDetalle(enHoja ? '' : s.sel) : '');
+  estPonerDetalle(hoja, enHoja ? estDetalle(s.sel, true) : '');
   if (enHoja && !hoja.open) hoja.showModal();
   else if (!enHoja && hoja.open) hoja.close();
-  estPoner(parte('.est-metodo'), escapeHtml(t('estMetodo') + (s.indice ? ' ' + t('estGenerado', { fecha: estGenerado(s.indice.generado) }) : '')));
+  estPoner(parte('.est-generado'), s.indice ? escapeHtml(t('estGenerado', { fecha: estGenerado(s.indice.generado) })) : '');
   renderTotalR2();
   // Repintar no debe expulsar el teclado al body.
   if (foco && (!panel.contains(document.activeElement) || document.activeElement.disabled)) estEnfocar(foco);
@@ -322,7 +321,7 @@ function wireEstadisticas(){
     const c = e.target.closest('.est-tira .est-c');
     if (!c || c.title) return;
     const i = estVentana()[0] + [...c.parentElement.children].indexOf(c);
-    c.title = estTextoDia(i, estDatosDe(c.closest('[data-valor]').dataset.valor));
+    c.title = estTexto(estDominiosDe(c.closest('[data-valor]').dataset.valor), i);
   });
   p.addEventListener('change', e => {
     if (e.target.id !== 'est-ambito') return;
