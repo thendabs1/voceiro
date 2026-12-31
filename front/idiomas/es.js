@@ -246,6 +246,8 @@ export default {
   "estColSemana": "semana",
   "estPorVenir": "por venir",
   "estDeHoyEnAdelante": "De hoy en adelante",
+  "estDesdeDia": "desde el {fecha}",
+  "estCompeticionesSinFechas": "Competiciones sin fechas: {n} de {total}",
   "estDeCeroAMaximo": "de cero al máximo de su fila",
   "estPorSemana": "Por semana",
   "estPorDiaSemana": "Por día",

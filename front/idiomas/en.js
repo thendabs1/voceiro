@@ -168,6 +168,8 @@ export default {
   "estColSemana": "week",
   "estPorVenir": "upcoming",
   "estDeHoyEnAdelante": "From today on",
+  "estDesdeDia": "from {fecha}",
+  "estCompeticionesSinFechas": "Competitions with no dates: {n} of {total}",
   "estDeCeroAMaximo": "from zero to the row’s maximum",
   "estPorSemana": "Per week",
   "estPorDiaSemana": "Per day",

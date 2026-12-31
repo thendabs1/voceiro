@@ -168,6 +168,8 @@ export default {
   "estColSemana": "astea",
   "estPorVenir": "etortzeko",
   "estDeHoyEnAdelante": "Gaurtik aurrera",
+  "estDesdeDia": "hasiera: {fecha}",
+  "estCompeticionesSinFechas": "Datarik gabeko lehiaketak: {n} / {total}",
   "estDeCeroAMaximo": "zerotik bere errenkadako gehienera",
   "estPorSemana": "Asteka",
   "estPorDiaSemana": "Egunez egun",

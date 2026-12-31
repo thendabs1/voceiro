@@ -168,6 +168,8 @@ export default {
   "estColSemana": "setmana",
   "estPorVenir": "per venir",
   "estDeHoyEnAdelante": "D’avui endavant",
+  "estDesdeDia": "des del {fecha}",
+  "estCompeticionesSinFechas": "Competicions sense dates: {n} de {total}",
   "estDeCeroAMaximo": "de zero al màxim de la seva fila",
   "estPorSemana": "Per setmana",
   "estPorDiaSemana": "Per dia",

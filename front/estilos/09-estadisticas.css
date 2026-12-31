@@ -93,6 +93,7 @@
    color: el cero lleva su 0 y la semana sin fechas es un hueco con puntos. */
 .estadisticas-panel .est-citas>.est-fila{grid-template-columns:minmax(0,1fr) minmax(0,330px) 3.2em 4.6em}
 .est-citas small{font-size:.86em;font-weight:400;color:var(--muted)}
+.est-citas .est-p small{display:block;font-size:1em;white-space:normal;text-wrap:balance}
 .est-citas .est-tira{height:17px}
 .est-citas .est-c{background:color-mix(in srgb,var(--save) var(--est-p),var(--est-norma));font-size:9px;line-height:17px;text-align:center;font-style:normal;color:var(--fg)}
 .est-citas .est-c.hueco{background:none;border-bottom:1px dotted var(--muted)}
@@ -163,8 +164,9 @@ body.estadisticas-abiertas{max-width:max(var(--w),1100px)}
   .estadisticas-panel .est-fila{min-height:25px}.estadisticas-panel .est-mas{min-height:28px}
   .estadisticas-panel .est-cab{min-height:20px}
 }
-/* Con el dedo no se acierta un día en el eje: están ‹ › y la hoja. */
-@media(pointer:coarse){.est-ejes,.est-citas .est-tira{pointer-events:none}}
+/* Con el dedo no se acierta un día en el eje ni una semana en la serie: están ‹ › y la
+   hoja. En la serie, solo sus barras: el toque caería en la hoja, que se cierra. */
+@media(pointer:coarse){.est-ejes,.est-citas .est-tira,.est-serie>*{pointer-events:none}}
 @media(max-width:760px){
   .estadisticas-panel{font-size:.82em}
   .est-cabecera{gap:6px 8px}

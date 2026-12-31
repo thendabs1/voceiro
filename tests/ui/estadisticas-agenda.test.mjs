@@ -26,13 +26,15 @@ const datos = () => ({ version: 1, generado: '2026-12-31T03:01:29+00:00', hoy: '
     f2: comp('F2', 'motor', [1], { hasta: '2026-12-20', por_venir: 0 }), dakar: comp('Dakar', 'motor', [null, null, null, 2], { hasta: '2027-01-23', por_venir: 13 }),
     'atletismo-rfea': comp('RFEA', 'atletismo', [2, 2, 2, 2]), 'atletismo-fga': comp('Galicia · FGA', 'atletismo', [2, 2, 2, 2]) } });
 const copia = v => JSON.parse(JSON.stringify(v));
-function pantalla(p = datos()){
-  const c = { normalize, tokenizeQuery, COMPETICIONES, ACCES: { lang: 'es' }, Intl, Date, AbortController, AbortSignal, URL,
+// La hora del aparato, parada: la semana de hoy sale de ella y no del fichero.
+const reloj = iso => class extends Date { constructor(...a){ super(...(a.length ? a : [iso])); } static now(){ return Date.parse(iso); } };
+function pantalla(p = datos(), ahora = '2026-12-31T12:00:00+01:00'){
+  const c = { normalize, tokenizeQuery, COMPETICIONES, ACCES: { lang: 'es' }, Intl, Date: reloj(ahora), AbortController, AbortSignal, URL,
     DATA_BASE: 'https://datos.example', BACKENDS: {}, PRESETS: { lista: [], activo: '' }, PRESET_ACTIVO: false, CALENDARIO: { diaPedido: '' },
     CAL_NOMBRES_DEPORTE: { futbol: 'calFutbol', motor: 'calMotor', atletismo: 'calAtletismo' },
     escapeHtml: s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'), t: (k, v) => traducir('es', k, v), ico: () => '', movil: false };
   c.matchMedia = () => ({ matches: c.movil });
-  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estCitas, estDetalleCita, estBarra, estPasos, estLunes, estVentanaSemanas, estElegirCita, estVerEnAgenda, estVolverTotal, estFicherosQueTocan, estPedirFicheros, cargarEstadisticas, estDetalleArriba }; pintarEstadisticas = () => {}; estDetalleArriba = () => {};', c);
+  runInNewContext(codigo + '\nthis.api = { s: ESTADISTICAS, ficheros: EST_FICHEROS, estCitas, estDetalleCita, estBarra, estPasos, estLunes, estVentanaSemanas, estElegirCita, estVerEnAgenda, estVolverTotal, estFicherosQueTocan, estPedirFicheros, estRenovar, estConDatos, estPantallaAgenda, cargarEstadisticas, wireEstadisticas, estDetalleArriba }; pintarEstadisticas = () => {}; estDetalleArriba = () => {};', c);
   Object.assign(c.api.s, { vista: 'agenda', abierto: true });
   if (p !== undefined) c.api.ficheros.set(FICHERO, { datos: p });
   return c;
@@ -42,6 +44,18 @@ const fila = (c, clave) => filas(c.api.estCitas()).find(f => f.includes(`data-es
 const casillas = f => f.match(/<i class="est-c.*?<\/i>/g);
 const texto = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const espera = () => new Promise(r => setImmediate(r));
+// Conecta el panel y devuelve cómo pulsar en él: `dentro`, de lo pulsado hacia fuera, los [accion, valor] que lo contienen.
+function pulsador(c){
+  const oyentes = {}, nodo = { addEventListener: (tipo, f) => { oyentes[tipo] ||= f; } }, otro = { addEventListener(){} };
+  c.document = { getElementById: id => id === 'estadisticas-panel' ? nodo : otro, querySelectorAll: () => [] };
+  c.matchMedia = () => ({ matches: c.movil, addEventListener(){} }); c.ResizeObserver = class { observe(){} };
+  c.api.wireEstadisticas();
+  return (...dentro) => {
+    const b = dentro.reduceRight((fuera, [est, valor]) => ({ dataset: { est, valor }, fuera }), null);
+    const closest = desde => q => { for (let x = desde; x; x = x.fuera) if (q === '[data-est]' || q === `[data-est="${x.dataset.est}"]`) return Object.assign(x, { closest: closest(x) }); return null; };
+    oyentes.click({ target: { matches: () => false, closest: closest(b) } });
+  };
+}
 
 test('una fila por deporte, con más citas por venir antes, y ninguna que los sume; se abre en la primera y en la semana de hoy', () => {
   const c = pantalla(), h = c.api.estCitas();
@@ -206,4 +220,92 @@ test('una competición que esta versión no conoce se cuenta, pero no va en la o
   p.deportes = { petanca: { unidad: 'partidas', competiciones: ['nueva'], hasta: null, por_venir: 3, ...serie([1, 1, 1]) } };
   const d = pantalla(p).api.estDetalleCita();
   assert.match(texto(d), /^Petanca .*Partidas/); assert.doesNotMatch(d, /ver-agenda/);
+});
+
+test('pulsar una casilla elige la semana y su fila, sin plegar ni desplegar; el eje y las barras cambian solo la semana', () => {
+  const c = pantalla(), pulsar = pulsador(c), { s } = c.api, esta = () => [s.semana, s.cita, s.abiertos.has('d:motor')];
+  pulsar(['semana', LUNES[3]], ['cita', 'd:motor']); assert.deepEqual(esta(), [LUNES[3], 'd:motor', false]);
+  pulsar(['cita', 'd:motor']); assert.deepEqual(esta(), [LUNES[3], 'd:motor', true]);
+  pulsar(['semana', LUNES[1]], ['cita', 'd:motor']); assert.deepEqual(esta(), [LUNES[1], 'd:motor', true]);
+  pulsar(['semana', LUNES[2]], ['cita', 'c:primera']); assert.deepEqual(esta(), [LUNES[2], 'c:primera', true]);
+  pulsar(['semana', LUNES[0]]); assert.deepEqual(esta(), [LUNES[0], 'c:primera', true]);
+});
+
+test('lo que se ve no caduca solo; al cambiar de semana o de fila se renueva lo de hace más de una hora y, si falla, queda lo que había', async () => {
+  for (const cambio of [['semana', LUNES[3]], ['cita', 'd:motor']]){
+    const c = pantalla(), pulsar = pulsador(c), viejo = datos(); let pedidos = 0;
+    const guardar = minutos => c.api.ficheros.set(FICHERO, { datos: viejo, en: c.Date.now() - minutos * 6e4 });
+    c.fetch = async () => { pedidos++; return { ok: false, status: 503 }; };
+    guardar(61); c.api.estPedirFicheros(c.api.estFicherosQueTocan()); assert.equal(pedidos, 0);
+    guardar(59); pulsar(cambio); assert.equal(pedidos, 0);
+    guardar(61); pulsar(cambio); assert.equal(pedidos, 1); await espera(); await espera();
+    assert.equal(c.api.ficheros.get(FICHERO).datos, viejo); assert.match(c.api.estCitas(), /Fútbol/);
+  }
+});
+
+test('un fichero estropeado por dentro ofrece reintentar', () => {
+  const p = datos(); p.deportes.futbol.competiciones = ['no-esta'];
+  for (const movil of [false, true]){
+    const c = pantalla(p); c.console = { warn(){} }; c.movil = movil; c.api.s.cita = 'd:futbol';
+    c.api.ficheros.set(FICHERO, { datos: p });
+    assert.match(c.api.estConDatos(c.api.estPantallaAgenda).lista, /reintentar-fichero/);
+  }
+});
+
+test('con un fichero de otro día se abre en la semana de hoy en Madrid, y «por venir» dice desde qué día cuenta', () => {
+  // En Madrid ya es lunes 4; en UTC, aún domingo.
+  const c = pantalla(datos(), '2027-01-04T00:30:00+01:00'), h = c.api.estCitas();
+  assert.equal(c.api.estLunes(), LUNES[3]);
+  assert.match(texto(h.match(/<div class="est-fila est-cab.*?<\/div>/s)[0]), /por venir desde el 31 dic$/);
+  assert.match(texto(filas(h)[0]), /por venir desde el 31 dic: 1\.486$/);
+  assert.match(texto(c.api.estDetalleCita()), /Desde el 31 dic 1\.486/); assert.doesNotMatch(c.api.estDetalleCita(), /De hoy en adelante/);
+  const hoy = pantalla(); assert.doesNotMatch(hoy.api.estCitas() + hoy.api.estDetalleCita(), /desde el/i);
+  // Tan atrasado que hoy ya no está: la semana de su último día.
+  assert.equal(pantalla(datos(), '2028-05-01T12:00:00+02:00').api.estLunes(), LUNES[2]);
+});
+
+test('el detalle de un deporte dice cuántas competiciones no tienen fechas esa semana, aunque la tabla se recorte', () => {
+  const p = datos(), nota = c => c.api.estDetalleCita().match(/Competiciones sin fechas: ([^<]*)/)?.[1];
+  const c = pantalla(p);
+  assert.equal(nota(c), '1 de 3');
+  c.api.s.semana = LUNES[1]; c.api.s.cita = 'd:atletismo'; assert.equal(nota(c), undefined);
+  c.api.s.cita = 'c:primera'; assert.equal(nota(c), undefined);
+  // Con todas sin fechas, la semana entera ya dice que no las hay.
+  c.api.s.cita = 'd:futbol'; c.api.s.semana = LUNES[5]; assert.equal(nota(c), undefined); assert.match(c.api.estDetalleCita(), /ene: sin fechas publicadas/);
+  for (let i = 0; i < 12; i++){ p.competiciones['x' + i] = comp('X' + i, 'futbol', i < 6 ? [1, 1, 1] : [], { hasta: '2027-06-01' }); p.deportes.futbol.competiciones.push('x' + i); }
+  const larga = pantalla(p), d = larga.api.estDetalleCita();
+  assert.equal(d.match(/<th scope="row">/g).length, 8); assert.doesNotMatch(d.match(/<tbody>.*<\/tbody>/s)[0], /sin fechas/); assert.equal(nota(larga), '7 de 15');
+});
+
+test('una serie sin ninguna fecha no tiene máximo; una de ceros, sí', () => {
+  const c = pantalla(); c.api.s.cita = 'c:supercopa';
+  assert.doesNotMatch(c.api.estDetalleCita(), /máx\./);
+  c.api.s.cita = 'c:dakar'; assert.match(c.api.estDetalleCita(), /máx\. 2</);
+  const p = datos(); p.competiciones.supercopa.semanas[2] = 0; const cero = pantalla(p); cero.api.s.cita = 'c:supercopa';
+  assert.match(cero.api.estDetalleCita(), /máx\. 0</);
+});
+
+test('con el dedo, ni la parrilla ni la serie de semanas se pulsan: son más estrechas que un dedo', () => {
+  // De la serie, solo las barras: sin ella, el toque caería en la hoja y la cerraría.
+  const css = readFileSync(new URL('../../front/estilos/09-estadisticas.css', import.meta.url), 'utf8');
+  const [, regla] = css.match(/@media\(pointer:coarse\)\{([^{]*)\{pointer-events:none\}\}/);
+  assert.deepEqual(regla.split(','), ['.est-ejes', '.est-citas .est-tira', '.est-serie>*']);
+});
+
+test('al volver a la pantalla en móvil no se abre la hoja sola; en escritorio sigue lo elegido', () => {
+  for (const [movil, cita] of [[true, ''], [false, 'c:primera']]){
+    const c = pantalla(), pulsar = pulsador(c); c.fetch = async () => ({ ok: false, status: 503 });
+    c.document.querySelector = () => ({});
+    pulsar(['cita', 'c:primera']); pulsar(['vista', 'temas']);
+    c.movil = movil; pulsar(['vista', 'agenda']);
+    assert.equal(c.api.s.cita, cita); assert.equal(!!c.api.estPantallaAgenda().ficha, false);
+  }
+});
+
+test('una competición que ya no está en el fichero deja de estar elegida, y no vuelve sola con otro', () => {
+  const c = pantalla(), sin = datos(); c.api.s.cita = 'c:f2';
+  delete sin.competiciones.f2; sin.deportes.motor.competiciones = ['dakar'];
+  c.api.ficheros.set(FICHERO, { datos: sin }); c.api.estPantallaAgenda(); assert.equal(c.api.s.cita, '');
+  // Mientras llega el fichero no se sabe: lo elegido se conserva.
+  c.api.s.cita = 'c:f2'; c.api.ficheros.set(FICHERO, {}); c.api.estPantallaAgenda(); assert.equal(c.api.s.cita, 'c:f2');
 });

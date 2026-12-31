@@ -8,7 +8,8 @@ const EST_CITAS_MOVIL = 12;   // semanas que caben en móvil
 const EST_UNIDADES = { partidos: 'estUPartidos', pruebas: 'estUPruebas', torneos: 'estUTorneos', carreras: 'estUCarreras' };
 const estCitasDatos = () => EST_FICHEROS.get(EST_CITAS)?.datos;
 const estSemanas = () => estCitasDatos()?.semanas || [];
-const estSemanaActual = () => estSemanas().findLast(l => l <= estCitasDatos().hoy) || estSemanas()[0] || '';
+// La de hoy en Madrid; si no está publicada, la del día del fichero.
+const estSemanaActual = () => [estHoy(), estCitasDatos()?.hoy].map(dia => estSemanas().find(l => l <= dia && dia <= estMasDias(l, 6))).find(Boolean) || estSemanas()[0] || '';
 // Sin elegir ninguna, o si ya salió de las publicadas, la de hoy.
 const estLunes = () => estSemanas().includes(ESTADISTICAS.semana) ? ESTADISTICAS.semana : estSemanaActual();
 const estMasDias = (dia, n) => new Date(Date.parse(dia) + n * 864e5).toISOString().slice(0, 10);
@@ -18,6 +19,9 @@ const estLapso = lunes => {
   return lunes.slice(0, 4) !== domingo.slice(0, 4) ? `${estFecha(lunes)} – ${estFecha(domingo)}`
     : estFormato(Intl.DateTimeFormat, { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(new Date(lunes), new Date(domingo));
 };
+// «Por venir» cuenta desde el día del fichero: si no es el de hoy, se dice cuál ('' si lo es).
+const estDesde = () => estCitasDatos().hoy === estHoy() ? '' : t('estDesdeDia', { fecha: estFecha(estCitasDatos().hoy) });
+const estTextoPorVenir = () => [t('estPorVenir'), estDesde()].filter(Boolean).join(' ');
 const estUnidad = (unidad, n) => EST_UNIDADES[unidad] ? t(EST_UNIDADES[unidad] + (n === 1 ? '1' : '')) : unidad;
 const estMayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
 const estNombreDeporte = id => id === 'balonmano' ? t('estBalonmano') : CAL_NOMBRES_DEPORTE[id] ? t(CAL_NOMBRES_DEPORTE[id]) : estMayuscula(id);
@@ -71,15 +75,15 @@ function estFilaCita(x, abierta){
     <span class="est-n">${escapeHtml(x.nombre)} <small>${escapeHtml(nota)}</small></span>
     <span class="est-tira" aria-hidden="true">${estVentanaSemanas().map(j => estCasilla(x.semanas[j], max, j === i ? ' est-hoy' : '', ` data-est="semana" data-valor="${escapeHtml(lunes[j])}"`)).join('')}</span>
     <span class="est-v"><span class="sr-only">${escapeHtml(estTextoCita(x, i))}</span><span aria-hidden="true">${estNumero(n)}${estParcial(x, i) ? '<sup>*</sup>' : ''}</span></span>
-    <span class="est-p"><span class="sr-only">${escapeHtml(t('estPorVenir'))}: </span>${estNumero(x.por_venir)}</span></button>`;
+    <span class="est-p"><span class="sr-only">${escapeHtml(estTextoPorVenir())}: </span>${estNumero(x.por_venir)}</span></button>`;
 }
-// Atajo de ratón, como en «Medios»: con teclado o al tacto se cambia con ‹ › o en las barras.
+// Atajo de ratón, como en «Medios»: al tacto se cambia con ‹ ›, y con teclado también en las barras.
 function estEjeSemanas(){
   const lunes = estSemanas();
   return `<div class="est-fila est-cab" aria-hidden="true"><span class="est-n"></span><span class="est-ejes">${estVentanaSemanas().map(j => {
     const estrena = Number(lunes[j].slice(8)) < 8;
     return `<span data-est="semana" data-valor="${escapeHtml(lunes[j])}">${estrena ? escapeHtml(estFormato(Intl.DateTimeFormat, { month: 'short', timeZone: 'UTC' }).format(new Date(lunes[j]))) : ''}</span>`;
-  }).join('')}</span><span class="est-v">${escapeHtml(t('estColSemana'))}</span><span class="est-p">${escapeHtml(t('estPorVenir'))}</span></div>`;
+  }).join('')}</span><span class="est-v">${escapeHtml(t('estColSemana'))}</span><span class="est-p">${escapeHtml(t('estPorVenir'))}${estDesde() ? ` <small>${escapeHtml(estDesde())}</small>` : ''}</span></div>`;
 }
 function estCitas(){
   const titulo = `<h2 id="est-vista-titulo" tabindex="-1">${escapeHtml(t('estCitasSemana'))}</h2>`, p = estCitasDatos(), lunes = estSemanas();
@@ -97,10 +101,11 @@ function estCitas(){
 }
 
 // ── Detalle ────────────────────────────────────────────────────────────────
-// Un solo alto en el tabulador; dentro se va con las flechas (14-estadisticas.js).
+// Un solo alto en el tabulador; dentro se va con las flechas (14-estadisticas.js). Sin
+// ninguna semana con fechas no hay máximo.
 function estBarrasSemanas(x, i){
-  const lunes = estSemanas(), mayor = Math.max(0, ...x.semanas), periodo = `${estFecha(lunes[0])} – ${estFecha(estMasDias(lunes.at(-1), 6))}`;
-  return `${estTitulo('estPorSemana', periodo, estNumero(mayor))}<div class="est-barras est-serie" role="group" aria-label="${escapeHtml(`${t('estPorSemana')}, ${periodo}`)}">${lunes.map((l, j) => {
+  const lunes = estSemanas(), sabidas = x.semanas.filter(n => n != null), mayor = Math.max(0, ...sabidas), periodo = `${estFecha(lunes[0])} – ${estFecha(estMasDias(lunes.at(-1), 6))}`;
+  return `${estTitulo('estPorSemana', periodo, sabidas.length ? estNumero(mayor) : '')}<div class="est-barras est-serie" role="group" aria-label="${escapeHtml(`${t('estPorSemana')}, ${periodo}`)}">${lunes.map((l, j) => {
     const texto = escapeHtml(estTextoCita(x, j));
     return `<button type="button" data-est="semana" data-valor="${escapeHtml(l)}" data-zona="barras"${x.semanas[j] == null ? ' class="est-vacia"' : ''} tabindex="${j === i ? 0 : -1}"${j === i ? ' aria-current="date"' : ''} aria-label="${texto}" title="${texto}" style="--est-valor:${estAlto(x.semanas[j], Math.max(1, mayor))}"><i></i></button>`;
   }).join('')}</div>`;
@@ -132,6 +137,12 @@ function estFuentesNuevas(x){
     if (f > desde) porFecha.set(f, [...porFecha.get(f) || [], c.nombre]);
   return [...porFecha].sort(([a], [b]) => a.localeCompare(b)).map(([f, nombres]) => `<p class="est-nota">${escapeHtml(`${t('estFuenteNueva', { fecha: estFecha(f) })}${deporte ? `: ${nombres.join(', ')}` : ''}`)}</p>`).join('');
 }
+// La cifra de un deporte es de las competiciones con fechas esa semana. Va junto a
+// ella y no en la tabla, que se recorta y las deja al final.
+function estCompeticionesSinFechas(x, i){
+  const todas = estCompeticionesDe(x), n = todas.filter(c => c.semanas[i] == null).length;
+  return n && x.semanas[i] != null ? `<p class="est-nota">${escapeHtml(t('estCompeticionesSinFechas', { n: estNumero(n), total: estNumero(todas.length) }))}</p>` : '';
+}
 function estDetalleCita(hoja = false){
   const x = estCitaAbierta();
   if (!x) return '';
@@ -139,15 +150,17 @@ function estDetalleCita(hoja = false){
   return `${hoja ? estPasos('est-hoja') : ''}<div class="est-det-cab"><div><h2 id="${hoja ? 'est-hoja' : 'est-detalle'}-titulo" tabindex="-1">${escapeHtml(x.nombre)}</h2>
     ${deporte ? '' : `<p class="est-nota">${escapeHtml(estNombreDeporte(x.deporte))}</p>`}</div>
     ${hoja ? `<button type="button" class="est-ico" data-est="total" aria-label="${escapeHtml(t('estVolverTotal'))}" title="${escapeHtml(t('estVolverTotal'))}">${ico('x')}</button>` : ''}</div>
-    ${estCifras([[`${estMayuscula(estUnidad(x.unidad, n))}, ${lapso}`, n ?? '—'], [t('estDeHoyEnAdelante'), x.por_venir]])}
+    ${estCifras([[`${estMayuscula(estUnidad(x.unidad, n))}, ${lapso}`, n ?? '—'], [estMayuscula(estDesde()) || t('estDeHoyEnAdelante'), x.por_venir]])}
     ${n == null ? `<p class="est-nota">${escapeHtml(`${lapso}: ${t('estSinFechas')}`)}</p>` : estParcial(x, i) ? `<p class="est-nota">${escapeHtml(t('estDiasConFechas', { n: estDiasSabidos(x, i) }))}</p>` : ''}
-    ${estBarrasSemanas(x, i)}${estDiasCita(x, i)}
+    ${deporte ? estCompeticionesSinFechas(x, i) : ''}${estBarrasSemanas(x, i)}${estDiasCita(x, i)}
     ${deporte ? estTablaCompeticiones(x, i) : estLista([[t('estCalendarioPublicado'), estHasta(x)]])}${estFuentesNuevas(x)}
     ${estCodigosAgenda(x).length ? `<button type="button" class="est-ver" data-est="ver-agenda">${escapeHtml(t('estVerAgenda'))}</button>` : ''}`;
 }
 // En móvil, el detalle va en la hoja (`ficha`).
 function estPantallaAgenda(){
-  const hoja = estMovil();
+  const s = ESTADISTICAS, hoja = estMovil();
+  // La que ya no está en el fichero no queda elegida.
+  if (estCitasDatos() && !estCita(s.cita)) s.cita = '';
   return { lista: estCitas(), detalle: hoja ? '' : estDetalleCita(), ficha: hoja ? estDetalleCita(true) : '' };
 }
 // Un deporte se despliega y se enseña a la vez; ya desplegado, el segundo toque
@@ -158,8 +171,14 @@ function estElegirCita(clave){
     abierto ? s.abiertos.delete(clave) : s.abiertos.add(clave);
     if (abierto && estMovil()) return pintarEstadisticas();
   }
-  s.cita = clave; pintarEstadisticas();
+  s.cita = clave; estRenovar(); pintarEstadisticas();
   if (!era) estDetalleArriba();
+}
+// Una casilla de la parrilla lleva también su fila (`cita`), que ni se pliega ni se despliega.
+function estElegirSemana(lunes, cita = ESTADISTICAS.cita){
+  const s = ESTADISTICAS, cambia = cita && cita !== estCitaAbierta()?.clave;
+  s.semana = lunes; s.cita = cita; estRenovar(); pintarEstadisticas();
+  if (cambia) estDetalleArriba();
 }
 // La Agenda se abre con su orden de la barra y el día pedido, como desde la
 // cabecera de una competición. Lo que hubiera escrito se quita (vuelve con atrás):

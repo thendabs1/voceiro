@@ -141,13 +141,22 @@ de lo elegido (de entrada, el primer deporte); en móvil, en la hoja.
   días o las competiciones suman más, una nota dice por qué.
 - `null` es un hueco con puntos («sin fechas publicadas»); `0`, una casilla con
   su 0. Una semana con días en `null` da la cifra de los conocidos, con un
-  asterisco y cuántos son; el detalle nombra a las que les falta calendario.
+  asterisco y cuántos son. El detalle dice cuántas competiciones no tienen fechas
+  esa semana y nombra a las que les falta calendario.
+- Se abre en la semana de hoy en Madrid. Si el fichero es de otro día, «por
+  venir» dice desde cuál cuenta.
+- Pulsar una casilla elige la semana y su fila. Con el dedo, parrilla y serie
+  solo se leen: la semana se cambia con ‹ ›.
+- Se renueva como «Temas»: al cambiar de semana o de fila, no solo.
 - El color va de cero al máximo de su propia fila: no compara deportes, que
   cuentan cosas distintas. Por eso tampoco hay una fila con el total.
 - Una fuente posterior a `historia_desde` sale con su fecha, sin interpretarla.
 - «Ver en la Agenda» escribe `calendario:` con las competiciones y pide el lunes
   (`CALENDARIO.diaPedido`), como la cabecera de una competición. Sustituye lo que
-  hubiera en la barra; se recupera con atrás.
+  hubiera en la barra; se recupera con atrás. Dos límites: las semanas son de
+  Madrid y la Agenda reparte los días en la zona del sitio o del aparato, así que
+  una cita de madrugada puede caer en el día de al lado; y con la misma orden ya
+  escrita, cambiar de semana no crea un paso de atrás.
 - Un 404 es «Aún no hay datos de la Agenda»; las otras pantallas no cambian.
 
 Se abre desde cabecera, el menú ⋯ de un titular o las órdenes `estadisticas:` /

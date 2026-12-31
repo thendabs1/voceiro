@@ -428,10 +428,11 @@ function wireEstadisticas(){
     if (accion === 'total') return estVolverTotal();
     if (accion === 'sel') return estSeleccionar(valor, b.dataset.zona);
     if (accion === 'fecha'){ s.fecha = valor; s.abiertos.delete('medios-tema'); if (s.vista === 'temas') estDetalleArriba(); return void cargarEstadisticas(); }
-    if (accion === 'semana'){ s.semana = valor; return pintarEstadisticas(); }
+    if (accion === 'semana') return estElegirSemana(valor, b.closest('[data-est="cita"]')?.dataset.valor);
     if (accion === 'cita') return estElegirCita(valor);
     if (accion === 'ver-agenda') return estVerEnAgenda();
-    if (accion === 'vista'){ s.vista = valor; s.tema = ''; void cargarEstadisticas(); return estDetalleArriba(); }
+    // En móvil, lo elegido antes en «Agenda» abriría su hoja al entrar.
+    if (accion === 'vista'){ s.vista = valor; s.tema = ''; if (estMovil()) s.cita = ''; void cargarEstadisticas(); return estDetalleArriba(); }
     if (accion === 'tema') return estAbrirTema(valor);
     if (accion === 'cerrar-tema') return estCerrarTema();
     if (accion === 'reintentar-fichero'){ valor.split(' ').forEach(n => EST_FICHEROS.delete(n)); return pintarEstadisticas(); }
