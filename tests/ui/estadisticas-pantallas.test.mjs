@@ -129,6 +129,16 @@ test('comparar: un día sin leer lleva sus titulares rescatados y no entra en la
   const cero = dias({ titulares: DIAS.map(() => 0), ok: pasadas, pasadas }); assert.equal(cero[3][0], ''); assert.match(cero[3][2], /0 titulares$/);
 });
 
+test('comparar: sin días leídos en común no se pierden los titulares de ninguno', () => {
+  const pasadas = DIAS.map(() => 1), serie = (n, lee) => ({ titulares: DIAS.map(() => n), ok: DIAS.map((_, i) => lee(i) ? 1 : 0), pasadas });
+  const dias = (a, b) => { const c = comparados(['elpais.com', 'abc.es']); Object.assign(c.api.s.indice.serie, { 'elpais.com': a, 'abc.es': b }); const { lista } = c.api.estPantallaComparar(); return columnas(lista.slice(lista.lastIndexOf('est-tit'))); };
+  const alternos = dias(serie(100, i => i % 2), serie(50, i => i % 2 === 0));
+  assert.match(alternos[0], /title="[^"]*100 titulares · 100\s%"/); assert.match(alternos[0], /title="[^"]*100 titulares · sin leer"/); assert.match(alternos[1], /50 titulares · 100\s%/);
+  // Todo rescatado: sus titulares, sin % ni línea de la media.
+  const [nada] = dias(serie(900, () => false), serie(50, () => true));
+  assert.match(nada, /900 titulares · sin leer/); assert.doesNotMatch(nada, /est-media"|\d\s%/);
+});
+
 test('comparar: secciones con su tilde; las que no se sabe si faltan son «< X»', () => {
   const { lista } = comparados(['elpais.com', 'farodevigo.es']).api.estPantallaComparar(), fila = s => texto(lista.match(new RegExp(`<tr><th scope="row">${s}<.*?</tr>`, 's'))[0]);
   assert.equal(fila('españa'), 'españa 26,8 % 7,9 %'); assert.equal(fila('gran vigo'), 'gran vigo &lt; 0,1 % 6,8 %');

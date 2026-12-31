@@ -60,9 +60,9 @@ function estCompararDias(ids){
   const r = titularesPorDia(leidos), max = Math.max(100, ...r.medios.flatMap(m => (m.ritmo || []).map(v => v || 0)));
   return estColumnas(estTitulo('estPorDiaMedia', estPeriodo([0, dias.length - 1]), estParte(max / 100)), ids, (d, k) => {
     const { ritmo, media } = r.medios[k], { valores, sinLeer } = estMedio(d), hueco = i => leidos[k][i] == null;
-    if (media == null) return estNotaDe('estSinDatos');
+    if (valores.every(n => n == null)) return estNotaDe('estSinDatos');
     const textos = valores.map((n, i) => `${estFecha(dias[i], true)}: ${[n == null ? '' : estCuentaTitulares(n), sinLeer[i] ? t('estSinLeer').toLowerCase() : n == null ? t('estSinDatos').toLowerCase() : ritmo ? estParte(ritmo[i] / 100) : ''].filter(Boolean).join(' · ')}`);
-    return `<div class="est-barras est-serie est-media" style="--est-media:${100 / max * 100}%" role="img" aria-label="${escapeHtml(textos.join('; '))}">${valores.map((_, i) => `<span class="${hueco(i) ? 'sin-leer' : ''}" style="--est-valor:${estAlto(ritmo?.[i], max)}" title="${escapeHtml(textos[i])}"><i></i></span>`).join('')}</div>`;
+    return `<div class="est-barras est-serie${media == null ? '' : ' est-media'}" style="--est-media:${100 / max * 100}%" role="img" aria-label="${escapeHtml(textos.join('; '))}">${valores.map((_, i) => `<span class="${hueco(i) ? 'sin-leer' : ''}" style="--est-valor:${estAlto(ritmo?.[i], max)}" title="${escapeHtml(textos[i])}"><i></i></span>`).join('')}</div>`;
   });
 }
 function estCompararHoras(ids){
