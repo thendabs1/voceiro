@@ -1,6 +1,6 @@
 """Agrupación de fichas de atletismo al publicar: qué sale junto, qué no, y sin tocar datos."""
 from copy import deepcopy
-from itertools import permutations
+from itertools import permutations, product
 import json
 import sqlite3
 import unittest
@@ -42,6 +42,7 @@ APARTE = {
     'Castro': [una('rfea', '64834', 'Campeonato de España de Marcha de Invierno de Promoción y 10 km Master', 'Castro Urdiales', '2026-12-13'),
                una('fca', '80237', 'Campionat d’Espanya de Marxa d’Hivern de Promoció', 'Castro Urdiales', '2026-12-13', metadatos=REFLEJO),
                una('fca', '80239', 'Campionat d’Espanya de 10 Km Marxa en ruta Màster', 'Castro Urdiales', '2026-12-13', metadatos=REFLEJO),
+               una('fga', '112766', 'Campionato de España de Marcha de Inverno de Promoción 2026', 'Castro Urdiales', '2026-12-13', metadatos=REFLEJO),
                una('fga', '112768', 'Campionato de España 10 Km Marcha Ruta Máster', 'Castro Urdiales', '2026-12-13', metadatos=REFLEJO)],
     'Nassos': [una('rfea', '67588', 'B100 Cursa dels Nassos', 'Barcelona', '2026-12-31'),
                una('fca', '83074', 'B100 Cursa dels Nassos (5 i 10 Km)', 'Barcelona', '2026-12-31')],
@@ -94,13 +95,46 @@ class Grupos(unittest.TestCase):
                     self.assertEqual(otra, salidas[0])
                 self.assertEqual(salidas[0]['eventos'][0]['id'], destinos(n)[('rfea', entradas[0]['eventos'][0]['id'])])
 
+    def test_llegadas_en_dias_distintos_y_uniones_al_importar(self):
+        marcha = APARTE['marcha de Valencia'][:3]
+        for nombre, entradas in (('uniones', [cita(f) for f in PUBLICAS]), ('registro', marcha)):
+            salidas = []
+            for orden in permutations(entradas):
+                # `unidas` llegan primero con la importación normal, que ya las une; las demás, aparte.
+                for unidas in (0, 2, 3):
+                    n = None
+                    for dia, e in enumerate(orden, 1):
+                        cuando = f'2026-11-{dia:02}T20:00:00+01:00'
+                        if dia > unidas:
+                            with patch.object(c, 'decidir', return_value={'estado': 'nueva', 'candidatos': []}):
+                                n = atletismo.importar(n, e, cuando)
+                        else:
+                            n = atletismo.importar(n, e, cuando)
+                    ids = destinos(n)
+                    p = publicar(n)
+                    with self.subTest(nombre, orden=[e['fuente'] for e in orden], unidas=unidas):
+                        self.assertEqual(len(set(ids.values())), {0: 3, 2: 2, 3: 1}[unidas])
+                        self.assertEqual({len(g) for g in fichas(p)}, {3})
+                        e, = p['eventos']
+                        self.assertEqual(p['alias'], {i: e['id'] for i in set(ids.values()) - {e['id']}})
+                        if unidas == 3:  # Lo ya unido sale igual que sin agrupar.
+                            del p['alias']
+                            self.assertEqual(p, publicar(n, agrupar_atletismo=False))
+                        elif not unidas:
+                            salidas.append([e['id'], e['nombres'], e['programacion']['valor'],
+                                            e['programacion']['conflicto'], e['lugar']['valor'], e['lugar']['conflicto']])
+            for otra in salidas[1:]:
+                self.assertEqual(otra, salidas[0])
+
     def test_conjuntos_y_partes_siguen_aparte_en_cualquier_llegada(self):
-        esperado = {'Castro': [{'64834'}, {'80237'}, {'80239', '112768'}], 'Nassos': [{'67588'}, {'83074'}],
+        esperado = {'Castro': [{'64834'}, {'80237', '112766'}, {'80239', '112768'}], 'Nassos': [{'67588'}, {'83074'}],
                     'Ourense': [{'69226'}, {'69227'}, {'87404', '128915'}],
                     'marcha de Valencia': [{'69244', '128930', '87420'}, {'87421'}]}
         for nombre, entradas in APARTE.items():
-            for orden in permutations(entradas):
-                with self.subTest(nombre, orden=[e['fuente'] for e in orden]):
+            # Cada fuente llega entera, y sus fichas, en un orden y en el contrario.
+            for fuentes, sentido in product(permutations(dict.fromkeys(e['fuente'] for e in entradas)), (1, -1)):
+                orden = [e for f in fuentes for e in entradas[::sentido] if e['fuente'] == f]
+                with self.subTest(nombre, orden=fuentes, sentido=sentido):
                     p = publicar(guardar(*orden, separadas=True))
                     self.assertEqual(cortas(p, entradas), {frozenset(g) for g in esperado[nombre]})
 
@@ -224,6 +258,19 @@ class Publicacion(unittest.TestCase):
         self.assertEqual(p, publicar(self.n, agrupar_atletismo=False))
         self.assertNotIn('alias', p)
         self.assertEqual({e['id'] for e in p['eventos']}, set(self.ids.values()))
+        # Donde la agrupación pone su preferencia, sin ella sigue como en una identidad compartida:
+        # el nombre es el de la última comprobada y la sede, la de la primera que la publica.
+        for otras, escritas in product((('fga', 'fca'), ('fca', 'fga')),
+                                       (('Antequera', 'Antequera (Màlaga)'), ('Antequera (Màlaga)', 'Antequera'))):
+            sedes = {'rfea': 'A Designar', **dict(zip(otras, escritas))}
+            for ultima in PUBLICAS:
+                n = None
+                for dia, f in enumerate(('rfea', *otras, ultima), 1):
+                    n = atletismo.importar(n, cita(f, sede=sedes[f]), f'2026-11-{dia:02}T20:00:00+01:00')
+                e, = publicar(n, agrupar_atletismo=False)['eventos']
+                with self.subTest(sedes=sedes, ultima=ultima):
+                    self.assertEqual((e['nombres']['und'], e['lugar']['valor']['nombre']),
+                                     (cita(ultima)['eventos'][0]['nombre'], escritas[0]))
 
     def test_sale_como_una_identidad_compartida(self):
         e, = publicar(self.n)['eventos']
@@ -327,7 +374,8 @@ class Publicacion(unittest.TestCase):
 
 class Lectura(unittest.TestCase):
     def test_el_detalle_responde_por_cualquier_id_y_ninguna_lista_ve_la_fila(self):
-        n = guardar(*[cita(f) for f in PUBLICAS], separadas=True)
+        # De un solo día: así tiene también chip en el mes.
+        n = guardar(*[cita(f, fin='2027-02-13') for f in PUBLICAS], separadas=True)
         db = sqlite3.connect(':memory:', isolation_level=None)
         self.addCleanup(db.close)
         db.execute('PRAGMA foreign_keys=ON')
@@ -337,7 +385,7 @@ class Lectura(unittest.TestCase):
         def filas(sql):
             return {f[0] for f in db.execute(sql)}
 
-        previo = None
+        previo, copias = None, []
         for agrupar in (False, True, False):
             preparada = preparar(publicar(n, agrupar_atletismo=agrupar))
             db.execute('BEGIN')
@@ -353,9 +401,15 @@ class Lectura(unittest.TestCase):
             elegido = destinos(n)[('rfea', 'rfea')]
             self.assertEqual(detalles, {i: elegido if agrupar else i for i in publicados})
             for tabla in ('tramos', 'activos', 'facetas', 'chips'):
-                vistos = filas(f'SELECT evento FROM agenda_lectura_{tabla}')
-                self.assertLessEqual(vistos, {elegido} if agrupar else publicados)
+                with self.subTest(tabla, agrupar=agrupar):
+                    self.assertEqual(filas(f'SELECT evento FROM agenda_lectura_{tabla}'),
+                                     {elegido} if agrupar else publicados)
+            copias.append({t: sorted(db.execute(f'SELECT * FROM agenda_lectura_{t}'), key=repr)
+                           for t in ('eventos', 'entidades', 'tramos', 'activos', 'facetas', 'chips', 'huellas')})
             self.assertEqual(filas("SELECT valor FROM agenda_lectura_facetas WHERE tipo='fuente'"), set(PUBLICAS))
+        # Al apagarla vuelve todo como estaba.
+        self.assertEqual(copias[2], copias[0])
+        self.assertNotEqual(copias[1], copias[0])
 
 
 if __name__ == '__main__':
