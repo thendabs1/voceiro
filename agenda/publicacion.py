@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 import re
 
-from . import atletismo_bloque, atletismo_modalidades, clasificador, nucleo, presencia
+from . import atletismo_agrupacion, atletismo_bloque, atletismo_modalidades, clasificador, nucleo, presencia
 from .atletismo_coincidencias import misma_sede, sede_sin_publicar
 from .clasificacion import cargar_catalogo
 from .tiempos import instante
@@ -61,8 +61,14 @@ def puntos_revisados():
     return salida
 
 
-def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=None, informe=None):
-    """`informe`, si se pasa un dict, recibe la clasificación de cada evento por fuente."""
+def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=None, informe=None,
+             agrupar_atletismo=False, avisos=None):
+    """`informe`, si se pasa un dict, recibe la clasificación de cada evento por fuente.
+
+    Con `agrupar_atletismo`, las fichas de una misma cita salen juntas (atletismo_agrupacion) y
+    `alias` lleva de los demás IDs al publicado; `avisos`, si se pasa una lista, recibe las
+    decisiones que no se pudieron aplicar.
+    """
     nucleo.validar(n)
     permitidas = set(n['fuentes']) if fuentes is None else set(fuentes)
     if permitidas - n['fuentes'].keys():
@@ -76,6 +82,11 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
              or set(idiomas) & o['bloques']['nombres'].keys())
         and (n['fuentes'][n['referencias'][o['referencia']]['proveedor']].get('alcance') != 'agenda_deportiva'
              or n['documentos'][o['documento']]['clase'] == 'extraccion_agenda')}
+    alias, puestos = {}, {}
+    if agrupar_atletismo:
+        n, alias, puestos, dudas = atletismo_agrupacion.aplicar(n, permitidas, observaciones)
+        if avisos is not None:
+            avisos.extend(dudas)
 
     def vigente(dato):
         return nucleo.vigente(n, dato, activas & observaciones.keys())
@@ -94,7 +105,7 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
         if not evidencias or e.get('conciliada_en'):
             continue
         nombres, codigos = {}, set()
-        for o in sorted(evidencias, key=lambda o: (instante(o['ultima_observacion']), o['id'])):
+        for o in sorted(evidencias, key=lambda o: (-puestos.get(o['id'], 0), instante(o['ultima_observacion']), o['id'])):
             nombres.update(o['bloques']['nombres'])
             if o['id'] in activas and o['bloques'].get('codigo_consulta'):
                 codigos.add(o['bloques']['codigo_consulta'])
@@ -175,7 +186,7 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
                 if not all(misma_sede(observaciones[a]['bloques'], observaciones[b]['bloques'])
                            for a, b in combinations(con_sede, 2)):
                     return {'valor': None, 'conflicto': True}
-                primera = min(con_sede, key=lambda i: (instante(observaciones[i]['observado']), i))
+                primera = min(con_sede, key=lambda i: (puestos.get(i, 0), instante(observaciones[i]['observado']), i))
                 s = {**s, 'valor': observaciones[primera]['bloques']['lugar'],
                      'referencia': observaciones[primera]['referencia'], 'observacion': primera}
         if s is None:
@@ -307,7 +318,7 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
                 pendientes.extend(lugares.get(lugar, ()))
         return sorted(objetivos)
 
-    eventos, tablas = [], []
+    eventos, tablas, agrupadas = [], [], set(alias.values())
     for k, e in entidades.items():
         e['objetivos'] = objetivos_evento(k) if e['tipo'] == 'evento' else ascendientes(k)
         if e['tipo'] != 'evento':
@@ -350,6 +361,9 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
         agenda = seleccion(k, 'agenda')
         if agenda and agenda.get('valor'):
             eventos[-1]['agenda'] = agenda['valor']
+        elif e['id'] in agrupadas:
+            # Cada ficha pertenece al programa de su federación: vale el de la preferida.
+            eventos[-1]['agenda'] = deepcopy(observaciones[min(propias, key=lambda i: (puestos[i], i))]['bloques']['agenda'])
         ronda = seleccion(k, 'ronda_torneo')
         if ronda and ronda.get('valor'):
             eventos[-1]['ronda_torneo'] = ronda['valor']
@@ -389,10 +403,16 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
         agenda = e.get('agenda') or {}
         if agenda.get('rol') != 'sesion':
             continue
+        agenda['principal']['id'] = alias.get(agenda['principal']['id'], agenda['principal']['id'])
         principal = por_id.get(agenda['principal']['id'])
         if not principal or (principal.get('agenda') or {}).get('rol') != 'principal':
             raise ValueError('Sesión publicada sin su cita principal')
-        if nucleo.clave(principal['agenda']['grupo']) not in e['objetivos']:
+        # En una cita agrupada, la sesión está en el programa de una de sus fichas.
+        grupos = ({nucleo.clave(observaciones[i]['bloques']['agenda']['grupo'])
+                   for i in n['entidades'][nucleo.clave(agenda['principal'])]['evidencias']
+                   if i in observaciones and i in activas}
+                  if principal['id'] in agrupadas else {nucleo.clave(principal['agenda']['grupo'])})
+        if not grupos & set(e['objetivos']):
             raise ValueError('Sesión publicada fuera de la agrupación de su principal')
         principal.setdefault('programa', []).append(deepcopy(e))
         principal['objetivos'] = sorted(set(principal['objetivos']) | set(e['objetivos']))
@@ -428,6 +448,8 @@ def proyectar(n, fuentes=None, generado=None, control=None, limites_municipales=
                     for f in sorted(permitidas)},
         'entidades': entidades, 'relaciones': relaciones,
         'eventos': sorted(eventos, key=lambda e: e['id']), 'clasificaciones': tablas}
+    if agrupar_atletismo:
+        salida['alias'] = dict(sorted(alias.items()))
     # Condiciones de Zaragoza: citar la última actualización del origen; una fecha por fuente, no por cita.
     for o in observaciones.values():
         if fecha := o['bloques'].get('actualizado_origen'):
@@ -484,6 +506,8 @@ def main(argv=None):
                     help='Imprimir antes el informe de agenda.revision de todas las fuentes, con la misma carga')
     ap.add_argument('--lectura-sql', action='store_true',
                     help='Preparar y publicar la proyección indexada en el mismo Turso (requiere --fuentes)')
+    ap.add_argument('--agrupar-atletismo', action='store_true',
+                    help='Publicar juntas las fichas de atletismo que son la misma cita, sin tocar el núcleo')
     args = ap.parse_args(argv)
     if args.fuentes_control and (not args.turso or args.fuentes is None):
         ap.error('--fuentes-control requiere --turso y una selección --fuentes explícita')
@@ -515,8 +539,14 @@ def main(argv=None):
         repo.inicializar()
         control = repo.publico()
         fuentes = sorted(set(fuentes) | (control['eventos'].keys() & n['fuentes'].keys()))
-    cobertura = {}
-    datos = proyectar(n, fuentes, control=control, limites_municipales=limites, informe=cobertura)
+    cobertura, avisos = {}, []
+    datos = proyectar(n, fuentes, control=control, limites_municipales=limites, informe=cobertura,
+                      agrupar_atletismo=args.agrupar_atletismo, avisos=avisos)
+    if args.agrupar_atletismo:
+        print(f'[agenda] Atletismo agrupado: {len(set(datos["alias"].values()))} citas reúnen '
+              f'{len(datos["alias"])} fichas más')
+        for a in avisos:
+            print(f'[agenda] Decisión sin aplicar, {a["decision"]}: {a["motivo"]}')
     for linea in clasificador.informe(cobertura):
         print(linea)
     sin_limites = sorted({p for e in datos['entidades'].values() for r in e.get('ubicacion_resoluciones', ())

@@ -1,0 +1,261 @@
+"""Agrupación de fichas de atletismo al publicar: qué sale junto, qué no, y sin tocar datos."""
+from copy import deepcopy
+from itertools import permutations
+import json
+import sqlite3
+import unittest
+from unittest.mock import patch
+
+from agenda import atletismo, atletismo_agrupacion as agrupacion, atletismo_coincidencias as c
+from agenda import atletismo_conciliacion as conciliacion, nucleo, publicacion
+from agenda.lectura import planificar, preparar
+from test_agenda import construir, ficha
+from agenda.transicion import ampliar
+from test_atletismo_coincidencias import AHORA, entrada
+from test_atletismo_uniones import LUEGO, REFLEJO, cita, destinos, guardar
+
+PUBLICAS = ['rfea', 'fga', 'fca']
+
+
+def publicar(n, fuentes=PUBLICAS, **opciones):
+    opciones = {'agrupar_atletismo': True, **opciones}
+    return publicacion.proyectar(n, [f for f in fuentes if f in n['fuentes']], AHORA, **opciones)
+
+
+def fichas(p):
+    """Qué fichas salen juntas, sin mirar los ID."""
+    return {frozenset(f['url'] for f in e['fuentes']) for e in p['eventos']}
+
+
+def ref(n, fuente, i):
+    return next(r for r in n['referencias'].values()
+                if (r['proveedor'], r['tipo_externo'], r['id_externo']) == (fuente, 'competicion', i))
+
+
+def una(fuente, i, nombre, sede, dia, **cambios):
+    return entrada(fuente, i, nombre=nombre, lugar={'nombre': sede}, inicio=dia, fin=dia,
+                   url=f'{atletismo.FUENTES[fuente][1]}/{i}', **cambios)
+
+
+# Fichas reales del registro: las que tienen que seguir aparte aunque se parezcan.
+APARTE = {
+    'Castro': [una('rfea', '64834', 'Campeonato de España de Marcha de Invierno de Promoción y 10 km Master', 'Castro Urdiales', '2026-12-13'),
+               una('fca', '80237', 'Campionat d’Espanya de Marxa d’Hivern de Promoció', 'Castro Urdiales', '2026-12-13', metadatos=REFLEJO),
+               una('fca', '80239', 'Campionat d’Espanya de 10 Km Marxa en ruta Màster', 'Castro Urdiales', '2026-12-13', metadatos=REFLEJO),
+               una('fga', '112768', 'Campionato de España 10 Km Marcha Ruta Máster', 'Castro Urdiales', '2026-12-13', metadatos=REFLEJO)],
+    'Nassos': [una('rfea', '67588', 'B100 Cursa dels Nassos', 'Barcelona', '2026-12-31'),
+               una('fca', '83074', 'B100 Cursa dels Nassos (5 i 10 Km)', 'Barcelona', '2026-12-31')],
+    'Ourense': [una('rfea', '69226', 'Campeonato de España de Short Track por Clubes - Copa Joma', 'Ourense (i)', '2027-01-30'),
+                una('rfea', '69227', 'Campeonato de España de Short Track por Clubes - Copa Iberdrola', 'Ourense (i)', '2027-01-30'),
+                una('fca', '87404', 'Campionat d’Espanya de Clubs ST (Copa Joma i Copa Iberdrola)', 'Ourense', '2027-01-30', metadatos=REFLEJO),
+                una('fga', '128915', 'Campionato de España de Short Track por Clubs – Copa Joma – Copa Iberdrola 2027', 'Ourense', '2027-01-30', metadatos=REFLEJO)],
+    'marcha de Valencia': [
+        una('rfea', '69244', 'Campeonato de España de Marcha de M. Maratón, 10 km sub-20/sub-18 y 5 km sub-16', 'Valencia', '2027-02-14'),
+        una('fga', '128930', 'Campionato de España de Marcha de Medio Maratón, 10 km Sub20-Sub18, 5 km Sub16 2027', 'Valencia', '2027-02-14', metadatos=REFLEJO),
+        una('fca', '87420', 'Campionat d’Espanya de Marxa Absolut, S23 i Màster (Mitja Marató) i S20, S18, S16', 'Valencia', '2027-02-14', metadatos=REFLEJO),
+        una('fca', '87421', 'Campionat d’Espanya de Marxa per Federacions Autonòmiques S20 i S16', 'Valencia', '2027-02-14', metadatos=REFLEJO)]}
+
+
+def cortas(p, entradas):
+    nombres = {e['eventos'][0]['url']: e['eventos'][0]['id'] for e in entradas}
+    return {frozenset(nombres[u] for u in g) for g in fichas(p)}
+
+
+class Grupos(unittest.TestCase):
+    def test_lo_seguro_y_lo_registrado_en_las_seis_llegadas(self):
+        """Mismo grupo, mismo ID y misma publicación, llegue antes quien llegue."""
+        marcha = APARTE['marcha de Valencia'][:3]  # Por el registro: el comparador se abstiene.
+        for nombre, entradas in (('uniones', [cita(f) for f in PUBLICAS]), ('registro', marcha)):
+            salidas = []
+            for orden in permutations(entradas):
+                n = guardar(*orden, separadas=True)
+                self.assertEqual(len(set(destinos(n).values())), 3)
+                salidas.append(publicar(n))
+            with self.subTest(nombre):
+                self.assertEqual(len(salidas[0]['eventos']), 1)
+                self.assertEqual(len(salidas[0]['alias']), 2)
+                for otra in salidas[1:]:
+                    self.assertEqual(otra, salidas[0])
+                self.assertEqual(salidas[0]['eventos'][0]['id'], destinos(n)[('rfea', entradas[0]['eventos'][0]['id'])])
+
+    def test_conjuntos_y_partes_siguen_aparte_en_cualquier_llegada(self):
+        esperado = {'Castro': [{'64834'}, {'80237'}, {'80239', '112768'}], 'Nassos': [{'67588'}, {'83074'}],
+                    'Ourense': [{'69226'}, {'69227'}, {'87404', '128915'}],
+                    'marcha de Valencia': [{'69244', '128930', '87420'}, {'87421'}]}
+        for nombre, entradas in APARTE.items():
+            for orden in permutations(entradas):
+                with self.subTest(nombre, orden=[e['fuente'] for e in orden]):
+                    p = publicar(guardar(*orden, separadas=True))
+                    self.assertEqual(cortas(p, entradas), {frozenset(g) for g in esperado[nombre]})
+
+    def test_mismos_grupos_que_aplicar_el_registro_y_las_uniones_en_la_base(self):
+        n = guardar(*[cita(f) for f in PUBLICAS], *(e for es in APARTE.values() for e in es), separadas=True)
+        unida, _ = conciliacion.conciliar(n)
+        unida, _ = conciliacion.conciliar(unida, conciliacion.automaticas(unida))
+        self.assertEqual(fichas(publicar(n)), fichas(publicar(unida, agrupar_atletismo=False)))
+        # Sobre lo ya conciliado no queda nada que agrupar ni se deshace.
+        self.assertEqual(publicar(unida)['alias'], {})
+
+    def test_quitar_una_decision_separa_el_grupo_sin_tocar_datos(self):
+        entradas = APARTE['marcha de Valencia'][:3]
+        n = guardar(*entradas, separadas=True)
+        copia = deepcopy(n)
+        self.assertEqual(len(publicar(n)['eventos']), 1)
+        quedan = [r for r in c.revisiones_identidad() if '69244' not in r['referencias'].values()]
+        with patch.object(c, 'revisiones_identidad', return_value=quedan):
+            p = publicar(n)
+        self.assertEqual((len(p['eventos']), p['alias']), (3, {}))
+        self.assertEqual({e['id'] for e in p['eventos']}, set(destinos(n).values()))
+        self.assertEqual(n, copia)
+
+    def test_una_separacion_nueva_deshace_lo_seguro(self):
+        n = guardar(*[cita(f) for f in PUBLICAS], separadas=True)
+        nueva = {'id': 'prueba', 'referencia': {'fuente': 'rfea', 'id': 'rfea'},
+                 'contiene': [['fca', 'fca'], ['fga', 'fga']], 'revision': {}}
+        with patch.object(c, 'separaciones', return_value=[nueva]):
+            self.assertEqual(cortas(publicar(n), [cita(f) for f in PUBLICAS]),
+                             {frozenset(['rfea']), frozenset(['fca', 'fga'])})
+
+    def test_con_dudas_la_decision_no_se_aplica_y_se_avisa(self):
+        entradas = APARTE['Castro'][:2]
+        citas = c.vigentes(guardar(*entradas, separadas=True))
+        contradicha = {'id': 'mala', 'referencias': {'rfea': '64834', 'fca': '80237'}, 'conservar': 'rfea'}
+        self.assertEqual(agrupacion.agrupar(citas, [contradicha]),
+                         ([], [{'decision': 'mala', 'motivo': 'la contradice una separación'}]))
+        # Una ficha que ya comparte identidad con otra que nadie citó no la arrastra.
+        citas = c.vigentes(guardar(*[cita(f) for f in PUBLICAS], separadas=True))
+        fga = next(x for x in citas if x['fuente'] == 'fga')
+        next(x for x in citas if x['fuente'] == 'fca')['destino'] = fga['destino']
+        with patch.object(c, 'uniones', return_value=[]):
+            grupos, avisos = agrupacion.agrupar(citas, [
+                {'id': 'corta', 'referencias': {'rfea': 'rfea', 'fga': 'fga'}, 'conservar': 'rfea'}])
+        self.assertEqual((grupos, [a['decision'] for a in avisos]), ([], ['corta']))
+
+    def test_basta_con_las_fichas_que_ya_han_llegado(self):
+        p = publicar(guardar(*APARTE['marcha de Valencia'][:2], separadas=True))
+        self.assertEqual(len(p['eventos']), 1)
+
+
+class Publicacion(unittest.TestCase):
+    def setUp(self):
+        self.n = guardar(*[cita(f) for f in PUBLICAS], separadas=True)
+        self.ids = {f: i for (f, _), i in destinos(self.n).items()}
+
+    def test_apagado_no_cambia_nada(self):
+        p = publicacion.proyectar(self.n, PUBLICAS, AHORA)
+        self.assertEqual(p, publicar(self.n, agrupar_atletismo=False))
+        self.assertNotIn('alias', p)
+        self.assertEqual({e['id'] for e in p['eventos']}, set(self.ids.values()))
+
+    def test_sale_como_una_identidad_compartida(self):
+        e, = publicar(self.n)['eventos']
+        self.assertEqual({v['procedencia']['fuente'] for v in e['atletismo']['variantes']}, set(PUBLICAS))
+        self.assertEqual(len(e['fuentes']), 3)
+        self.assertEqual(e['nombres'], {'und': cita('rfea')['eventos'][0]['nombre']})
+        self.assertFalse(e['programacion']['conflicto'])
+        # Cada federación la encuentra en su capa.
+        capas = {k: x for k, x in publicar(self.n)['entidades'].items() if k in e['objetivos']}
+        self.assertTrue({f'atletismo-{f}' for f in PUBLICAS} <= {x for y in capas.values() for x in y['codigos']})
+
+    def test_nombre_y_fechas_son_de_la_misma_ficha_aunque_otra_se_compruebe_despues(self):
+        entradas = [una('rfea', '69244', 'Marcha RFEA', 'Valencia', '2027-02-14'),
+                    una('fga', '128930', 'Marcha FGA', 'Valencia', '2027-02-13', metadatos=REFLEJO)]
+        n = atletismo.importar(guardar(*entradas, separadas=True), entradas[1], LUEGO)
+        e, = publicar(n)['eventos']
+        self.assertEqual(e['nombres'], {'und': 'Marcha RFEA'})
+        self.assertTrue(e['programacion']['conflicto'])
+        self.assertEqual(e['programacion']['valor']['cuando']['inicio']['fecha'], '2027-02-14')
+
+    def test_wa_no_se_publica_ni_responde_por_su_id(self):
+        n = guardar(*[cita(f) for f in PUBLICAS], cita('wa', nombre='Spanish U16 Championships'), separadas=True)
+        with patch.object(c, 'uniones', return_value=[]):
+            grupos = [{'id': 'x', 'referencias': {f: f for f in (*PUBLICAS, 'wa')}, 'conservar': 'wa'}]
+            with patch.object(agrupacion, 'registradas', return_value=grupos):
+                p = publicar(n)
+        e, = p['eventos']
+        wa = destinos(n)[('wa', 'wa')]
+        self.assertNotIn(wa, json.dumps(p))
+        self.assertEqual({f['fuente'] for f in e['fuentes']}, set(PUBLICAS))
+
+    def test_una_ficha_retirada_no_da_el_id_pero_su_enlace_sigue_llevando(self):
+        n = deepcopy(self.n)
+        n['fuentes']['rfea']['ausencias'] = {'tipo_externo': 'competicion', 'ids': {'rfea': {'motivo': 'retirada', 'comprobado': AHORA}}}
+        p = publicar(n)
+        e, = p['eventos']
+        self.assertEqual(e['id'], self.ids['fga'])
+        self.assertEqual(p['alias'], {self.ids['rfea']: e['id'], self.ids['fca']: e['id']})
+
+    def test_un_resultado_o_una_preferencia_posteriores_no_parten_la_cita(self):
+        n = deepcopy(self.n)
+        r = ref(n, 'fga', 'fga')
+        o = next(o for o in n['observaciones'].values() if o['referencia'] == r['id'])
+        n['resultados']['res'] = {'id': 'res', 'evento': r['destino'], 'observacion': o['id'], 'condicion': 'final',
+                                  'condicion_original': 'final', 'ganador': None, 'lineas': [], 'parciales': []}
+        o['bloques']['resultado'] = 'res'
+        constructor = nucleo.Constructor(n)
+        constructor.preferir(r['destino'], 'lugar', r['id'], 'Sede de la FGA')
+        with patch.object(nucleo, 'validar'):
+            n = constructor.terminar()
+            p = publicar(n)
+        e, = p['eventos']
+        self.assertEqual((e['id'], e['resultado']['id'], e['resultado']['evento']['id']),
+                         (self.ids['rfea'], 'res', self.ids['rfea']))
+        self.assertEqual(e['lugar']['procedencia']['fuente'], 'fga')
+
+    def test_las_sesiones_de_cada_ficha_van_en_la_cita(self):
+        programa = [{'id': 's1', 'nombre': '60 m', 'tipo_sesion': 'carrera', 'inicio': '2027-02-13', 'fin': '2027-02-13'}]
+        n = guardar(cita('rfea'), cita('fga', programa=programa), cita('fca'), separadas=True)
+        e, = publicar(n)['eventos']
+        self.assertEqual([s['nombres'] for s in e['programa']], [{'und': '60 m'}])
+        self.assertEqual(e['programa'][0]['agenda']['principal']['id'], e['id'])
+        # Dos federaciones con el mismo programa lo muestran dos veces, igual que hoy una
+        # identidad compartida: cada sesión tiene la suya y aquí no se comparan.
+        dobles = [cita('rfea'), cita('fga', programa=programa), cita('fca', programa=programa)]
+        agrupada, = publicar(guardar(*dobles, separadas=True))['eventos']
+        compartida, = publicar(guardar(*dobles), agrupar_atletismo=False)['eventos']
+        self.assertEqual((len(agrupada['programa']), len(compartida['programa'])), (2, 2))
+
+    def test_las_demas_citas_no_cambian(self):
+        # Otra fuente y un control local que solo es suyo.
+        n = atletismo.importar(ampliar(construir([ficha()]))['nucleo'], entrada('fga', 'local'), AHORA)
+        fuentes = ['cultura-galicia', 'fga']
+        p = publicar(n, fuentes)
+        self.assertEqual(p.pop('alias'), {})
+        self.assertEqual(p, publicar(n, fuentes, agrupar_atletismo=False))
+
+
+class Lectura(unittest.TestCase):
+    def test_el_detalle_responde_por_cualquier_id_y_ninguna_lista_ve_la_fila(self):
+        n = guardar(*[cita(f) for f in PUBLICAS], separadas=True)
+        db = sqlite3.connect(':memory:', isolation_level=None)
+        self.addCleanup(db.close)
+        db.execute('PRAGMA foreign_keys=ON')
+        db.execute('CREATE TABLE agenda_esquema(id INTEGER PRIMARY KEY,version INTEGER,revision INTEGER)')
+        db.execute('INSERT INTO agenda_esquema VALUES (1,5,12)')
+
+        def filas(sql):
+            return {f[0] for f in db.execute(sql)}
+
+        previo = None
+        for agrupar in (False, True, False):
+            preparada = preparar(publicar(n, agrupar_atletismo=agrupar))
+            db.execute('BEGIN')
+            for sql, args in planificar(preparada, 12, previo):
+                db.execute(sql, args)
+            db.execute('COMMIT')
+            previo = {'revision': db.execute('SELECT revision FROM agenda_lectura_control').fetchone()[0],
+                      'huellas': {(t, i): h for t, i, h in db.execute('SELECT * FROM agenda_lectura_huellas')},
+                      'disponibilidad': dict(db.execute('SELECT * FROM agenda_lectura_disponibilidad'))}
+            detalles = {i: json.loads(d)['evento']['id']
+                        for i, d in db.execute('SELECT id,detalle_json FROM agenda_lectura_eventos')}
+            publicados = set(destinos(n).values())
+            elegido = destinos(n)[('rfea', 'rfea')]
+            self.assertEqual(detalles, {i: elegido if agrupar else i for i in publicados})
+            for tabla in ('tramos', 'activos', 'facetas', 'chips'):
+                vistos = filas(f'SELECT evento FROM agenda_lectura_{tabla}')
+                self.assertLessEqual(vistos, {elegido} if agrupar else publicados)
+            self.assertEqual(filas("SELECT valor FROM agenda_lectura_facetas WHERE tipo='fuente'"), set(PUBLICAS))
+
+
+if __name__ == '__main__':
+    unittest.main()
