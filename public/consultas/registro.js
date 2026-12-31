@@ -1,5 +1,5 @@
 // La copia que hace scripts/sync-parser.mjs para /parser.js quita este import.
-import { COMPETICIONES } from './competiciones.js?v=2bfa1ddb6d';
+import { COMPETICIONES } from './competiciones.js?v=7bb291ecc9';
 
 // Prefijos de consultas puntuales. No seleccionan noticias ni agenda.
 export const CONSULTAS = {
