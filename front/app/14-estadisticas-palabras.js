@@ -20,16 +20,19 @@ function estElegidas(){
   return palabras.length ? palabras : estMovil() || !primera ? [] : [{ k: primera[0], t: primera[1] }];
 }
 // La que lleva debajo sus expresiones en la lista. Al abrir una de ellas sigue siendo
-// la misma: si no, las demás desaparecerían. En móvil, la última abierta.
+// la misma: si no, las demás desaparecerían. En móvil, la última abierta. La que se
+// enseña sin haberla elegido no las lleva: taparían las demás sugerencias.
 function estPalabraMadre(){
-  const { madre } = ESTADISTICAS, [una, otra] = estElegidas();
-  if (!una || otra) return una ? null : madre;
+  const { madre, palabras: [una, otra] } = ESTADISTICAS;
+  if (!una || otra) return !una && estMovil() ? madre : null;
   return madre && estSaber(madre.k).ficha?.x?.some(([k]) => k === una.k) ? madre : una;
 }
-// La lista de completar se pide al ir a escribir, no al entrar; los trozos, al elegir.
+// La lista de completar trae también las cifras de las sugerencias: con sitio para la
+// ficha se pide al entrar; en móvil, al ir a escribir. Los trozos, al elegir.
 function estFicherosPalabras(){
   const s = ESTADISTICAS, ficheros = ['palabras.json'], elegidas = estPalabras() ? estElegidas() : [];
-  if (s.escribe) ficheros.push('palabras-lista.json', estFicheroTemas());
+  if (s.escribe || estPalabras() && !estMovil()) ficheros.push('palabras-lista.json');
+  if (s.escribe) ficheros.push(estFicheroTemas());
   const madre = estPalabras() && estPalabraMadre();
   for (const { k } of madre ? [...elegidas, madre] : elegidas) ficheros.push(...estSaber(k).trozos.map(estTrozoIndice));
   const sola = elegidas.length === 1 && estSaber(elegidas[0].k);

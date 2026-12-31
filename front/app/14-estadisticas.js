@@ -491,7 +491,7 @@ function wireEstadisticas(){
     if (e.target.id !== 'est-ambito') return;
     s.destino = null; s.ambito = e.target.value; s.sel = ''; pintarEstadisticas();
   });
-  // La lista de completar pesa: solo al ir a escribir.
+  // La lista de completar y los temas pesan: en móvil, solo al ir a escribir.
   p.addEventListener('focusin', e => {
     if (e.target.id !== 'est-buscar-palabra' || s.escribe) return;
     s.escribe = true; pintarEstadisticas();

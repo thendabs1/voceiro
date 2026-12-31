@@ -43,7 +43,8 @@ function estDiasComunes(series){
   return series.map(x => x.filter(p => dias.every(d => d.has(p.fecha))));
 }
 const estTotal = trozo => trozo.titulares_medio.reduce((a, n) => a + (n || 0), 0);
-// Están todos los medios que la llevan. Con pocos titulares, uno solo ya da un
+// Están todos los medios que la llevan. El que falta es un cero solo si está, con
+// titulares, en este mismo trozo; si no, no se sabe: por eso no se enseña ninguno. Con pocos titulares, uno solo ya da un
 // «por mil» enorme: esos van detrás, sin él.
 const EST_MINIMO_MEDIO = 300;
 function estMediosPalabra({ d }, { medios, titulares_medio }){

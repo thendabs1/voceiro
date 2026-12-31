@@ -129,8 +129,10 @@ foco y noticias; los titulares van tras la curva, los cinco primeros.
   formado estropea su palabra, no las otras (`estFicherosDe`).
 - Los medios van por mil titulares suyos; con menos de `EST_MINIMO_MEDIO` (300),
   detrás y sin esa cifra: con 20 titulares, uno solo ya son 50 por mil.
-- Lo que baja, comprimido (muestra del 31/12/2026): 7 KB al entrar; 74 KB al ir
-  a la caja, una vez (`palabras-lista.json`); unos 170 KB por palabra, casi todo
+- Lo que baja, comprimido (muestra del 31/12/2026): 7 KB al entrar; 74 KB, una vez,
+  de `palabras-lista.json`, que completa lo escrito y da las cifras de las
+  sugerencias (en escritorio al entrar; en móvil al ir a la caja, y hasta entonces
+  van sin cifra); unos 170 KB por palabra, casi todo
   sus titulares, y nada si ya se vio. Al teclear no se pide nada. En escritorio
   se abre la primera sugerencia; en móvil, ninguna.
 
