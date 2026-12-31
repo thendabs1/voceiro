@@ -33,7 +33,8 @@ Añadir/editar medios NO requiere tocar la lógica de recolector.py.
 #   ('scrape', url, 'fechadas') ídem, solo los enlaces con el día escrito al lado;
 #                            admite detrás 'relay' o 'relay-es'
 #   ('gn',)                   búsqueda site:dominio en Google News
-#   ('gn', query)             ídem con operadores extra en la query
+#   ('gn', query)             ídem con operadores extra en la query; si empieza
+#                            por «site:», sustituye al dominio (una sección)
 #
 # 'zonas' (opcional): zona IANA en la que escribe la hora cada tipo de fuente,
 # {'rss': 'UTC'}, si no es la que declara o no declara ninguna. No es un
@@ -102,7 +103,7 @@ MEDIA_CATALOG = [
         { 'd':'idealista.com','n':'Idealista News','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','vivienda'],
           # Una hora de menos en invierno y dos en verano (oct.-dic. 2026): escribe la hora UTC.
           'zonas':{'rss': 'UTC'},
-          'fuentes':[('rss', 'https://www.idealista.com/news/rss/v2/latest-news.xml', 'relay'), ('gn',)] },
+          'fuentes':[('rss', 'https://www.idealista.com/news/rss/v2/latest-news.xml', 'relay'), ('gn', 'site:idealista.com/news')] },
         { 'd':'invertia.com','n':'Invertia','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','mercados'],
           'fuentes':[('rss', 'https://www.elespanol.com/rss/invertia/'), ('scrape',)] },
         { 'd':'libremercado.com','n':'Libre Mercado','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','liberal'],
@@ -123,8 +124,6 @@ MEDIA_CATALOG = [
     { 'group':'Tecnología', 'items':[
         { 'd':'adslzone.net','n':'ADSLZone','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia','internet'],
           'fuentes':[('rss', 'https://www.adslzone.net/feed/'), ('scrape',)] },
-        { 'd':'andro4all.com','n':'Andro4all','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia','android'],
-          'fuentes':[('rss', 'https://andro4all.com/feed'), ('scrape',)] },
         { 'd':'applesfera.com','n':'Applesfera','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia','apple'],
           'fuentes':[('rss', 'https://feeds.weblogssl.com/applesfera'), ('scrape',)] },
         { 'd':'computerhoy.com','n':'Computer Hoy','type':'digital','sector':'tecnologia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['tecnologia'],
@@ -1531,7 +1530,8 @@ def google_news_url(domain, lang='es', extra_q=None):
     hl, gl, ceid = GN_LOCALE.get(lang, GN_LOCALE['es'])
     q = f"site:{domain}"
     if extra_q:
-        q = f"{q} {extra_q}"
+        # Dos «site:» en la misma búsqueda no acotan: vuelve a salir todo el dominio.
+        q = extra_q if extra_q.startswith('site:') else f"{q} {extra_q}"
     return (
         f"https://news.google.com/rss/search?"
         f"q={quote_plus(q)}&hl={hl}&gl={gl}&ceid={ceid}"
