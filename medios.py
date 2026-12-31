@@ -73,6 +73,9 @@ MEDIA_CATALOG = [
           'fuentes':[('gn',)] },
         { 'd':'cincodias.com','n':'Cinco Días','type':'diario','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','negocios'],
           'fuentes':[('rss', 'https://feeds.elpais.com/mrss-s/pages/ep/site/cincodias.elpais.com/portada'), ('scrape',)] },
+        { 'd':'navarracapital.es','n':'Navarra Capital','type':'digital','sector':'economia','ambito':'regional','region':'navarra','pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','navarra'],
+          # Desde Actions solo responde el feed: la API y la portada dan 403 (30-12-2026).
+          'fuentes':[('rss', 'https://navarracapital.es/feed/')] },
         { 'd':'theofficer.es','n':'The Officer','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','negocios'],
           'fuentes':[('rss', 'https://theofficer.es/feed/'), ('scrape',)] },
         { 'd':'economiadigital.es','n':'Economía Digital','type':'digital','sector':'economia','ambito':'nacional','region':None,'pais':None,'langs':['es'],'lang_principal':'es','tags':['economia','digital'],
@@ -312,6 +315,8 @@ MEDIA_CATALOG = [
           'fuentes':[('rss', 'https://www.diariodejerez.es/rss/'), ('scrape',)] },
         { 'd':'diariodesevilla.es','n':'Diario de Sevilla','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
           'fuentes':[('rss', 'https://www.diariodesevilla.es/rss/'), ('scrape',)] },
+        { 'd':'diariojaen.es','n':'Diario Jaén','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia','jaen'],
+          'fuentes':[('sitemap', 'https://www.diariojaen.es/sitemapforgoogle.xml'), ('scrape', 'https://www.diariojaen.es/')] },
         { 'd':'diariosur.es','n':'Diario Sur','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
           'fuentes':[('rss', 'https://www.diariosur.es/rss/2.0/?section='), ('scrape',)] },
         { 'd':'elcorreoweb.es','n':'El Correo de Andalucía','type':'digital','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
@@ -320,6 +325,8 @@ MEDIA_CATALOG = [
           'fuentes':[('gn',)] },
         { 'd':'granadahoy.com','n':'Granada Hoy','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
           'fuentes':[('rss', 'https://www.granadahoy.com/rss/'), ('scrape',)] },
+        { 'd':'huelvainformacion.es','n':'Huelva Información','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia','huelva'],
+          'fuentes':[('rss', 'https://www.huelvainformacion.es/rss/huelva/'), ('rss', 'https://www.huelvainformacion.es/rss/'), ('scrape',)] },
         { 'd':'huelvaya.es','n':'Huelva Ya','type':'digital','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','huelva'],
           'fuentes':[('sitemap', 'https://huelvaya.es/sitemap-news.xml'), ('scrape',), ('gn',)] },
         { 'd':'ideal.es','n':'Ideal','type':'diario','sector':'generalista','ambito':'regional','region':'andalucia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','andalucia'],
@@ -336,6 +343,12 @@ MEDIA_CATALOG = [
     # REGIONAL · ARAGÓN
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Regional · Aragón', 'items':[
+        { 'd':'aragondigital.es','n':'Aragón Digital','type':'digital','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon'],
+          'fuentes':[('rss', 'https://www.aragondigital.es/rss/'), ('scrape',)] },
+        { 'd':'diariodelaltoaragon.es','n':'Diario del AltoAragón','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon','huesca'],
+          'fuentes':[('rss', 'https://www.diariodelaltoaragon.es/rss/'), ('scrape',)] },
+        { 'd':'diariodeteruel.es','n':'Diario de Teruel','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon','teruel'],
+          'fuentes':[('rss', 'https://www.diariodeteruel.es/rss'), ('scrape',)] },
         { 'd':'elperiodicodearagon.com','n':'El Periódico de Aragón','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon'],
           'fuentes':[('rss', 'https://www.elperiodicodearagon.com/rss/'), ('scrape',)] },
         { 'd':'heraldo.es','n':'Heraldo de Aragón','type':'diario','sector':'generalista','ambito':'regional','region':'aragon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','aragon'],
@@ -348,20 +361,32 @@ MEDIA_CATALOG = [
     { 'group':'Regional · Asturias', 'items':[
         { 'd':'elcomercio.es','n':'El Comercio','type':'diario','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias'],
           'fuentes':[('rss', 'https://www.elcomercio.es/rss/2.0/?section='), ('scrape',)] },
+        { 'd':'elfielato.es','n':'El Fielato y El Nora','type':'digital','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias'],
+          'fuentes':[('rss', 'https://www.elfielato.es/rss/'), ('scrape',)] },
         { 'd':'lavozdeasturias.es','n':'La Voz de Asturias','type':'digital','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias'],
           'fuentes':[('rss', 'https://lavozdeasturias.es/index.xml'), ('scrape',)] },
         { 'd':'lne.es','n':'La Nueva España','type':'diario','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias'],
           'fuentes':[('rss', 'https://www.lne.es/rss/'), ('scrape',)] },
+        { 'd':'rtpa.es','n':'RTPA','type':'tv','sector':'generalista','ambito':'regional','region':'asturias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','asturias','tv','publico'],
+          'fuentes':[('rss', 'https://www.rtpa.es/rss')] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
     # REGIONAL · BALEARES
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Regional · Baleares', 'items':[
+        { 'd':'arabalears.cat','n':'Ara Balears','type':'diario','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','baleares','catalan'],
+          'fuentes':[('rss', 'https://www.arabalears.cat/rss/latest/'), ('rss', 'https://www.arabalears.cat/rss/'), ('scrape',)] },
         { 'd':'diariodeibiza.es','n':'Diario de Ibiza','type':'diario','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','baleares'],
           'fuentes':[('rss', 'https://www.diariodeibiza.es/rss/'), ('scrape',)] },
         { 'd':'diariodemallorca.es','n':'Diario de Mallorca','type':'diario','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','baleares'],
           'fuentes':[('rss', 'https://www.diariodemallorca.es/rss/'), ('scrape',)] },
+        { 'd':'ib3.org','n':'IB3','type':'tv','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','baleares','tv','publico','catalan'],
+          'fuentes':[('rss', 'https://ib3.org/feed/')] },
+        { 'd':'menorca.info','n':'Menorca · Es Diari','type':'diario','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es','ca'],'lang_principal':'es','tags':['generalista','baleares','menorca'],
+          'fuentes':[('rss', 'https://www.menorca.info/menorca.rss'), ('rss', 'https://www.menorca.info/feed.rss'), ('scrape',)] },
+        { 'd':'noudiari.es','n':'Noudiari','type':'digital','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','baleares','ibiza'],
+          'fuentes':[('rss', 'https://www.noudiari.es/feed/'), ('scrape',)] },
         { 'd':'ultimahora.es','n':'Última Hora','type':'diario','sector':'generalista','ambito':'regional','region':'baleares','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','baleares'],
           'fuentes':[('rss', 'https://www.ultimahora.es/feed.rss'), ('scrape',)] },
     ]},
@@ -370,14 +395,24 @@ MEDIA_CATALOG = [
     # REGIONAL · CANARIAS
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Regional · Canarias', 'items':[
+        { 'd':'atlanticohoy.com','n':'Atlántico Hoy','type':'digital','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
+          'fuentes':[('rss', 'https://www.atlanticohoy.com/uploads/feeds/feed_atlantico-hoy_es.xml'), ('sitemap', 'https://www.atlanticohoy.com/uploads/feeds/google_sitemap_atlantico-hoy_es.xml'), ('scrape',)] },
         { 'd':'canarias7.es','n':'Canarias 7','type':'diario','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
           'fuentes':[('rss', 'https://www.canarias7.es/rss/portada.xml'), ('scrape',)] },
         { 'd':'diariodeavisos.com','n':'Diario de Avisos','type':'diario','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
           'fuentes':[('rss', 'https://www.diariodeavisos.com/rss/'), ('scrape',)] },
+        { 'd':'elapuron.com','n':'El Apurón','type':'digital','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias','lapalma'],
+          'fuentes':[('rss', 'https://elapuron.com/feed/'), ('scrape',)] },
         { 'd':'eldia.es','n':'El Día','type':'diario','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
           'fuentes':[('rss', 'https://www.eldia.es/rss/'), ('scrape',)] },
         { 'd':'laprovincia.es','n':'La Provincia','type':'diario','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias'],
           'fuentes':[('rss', 'https://www.laprovincia.es/rss/'), ('scrape',)] },
+        { 'd':'lavozdelanzarote.com','n':'La Voz de Lanzarote','type':'digital','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias','lanzarote'],
+          'fuentes':[('sitemap', 'https://www.lavozdelanzarote.com/uploads/feeds/google_sitemap_lavozdelanzarote_es.xml'), ('scrape',)] },
+        { 'd':'radioinsular.es','n':'Radio Insular','type':'radio','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias','radio','fuerteventura'],
+          'fuentes':[('rss', 'https://radioinsular.es/feed'), ('sitemap', 'https://radioinsular.es/sitemap-news.xml'), ('scrape',)] },
+        { 'd':'rtvc.es','n':'Radio Televisión Canaria','type':'tv','sector':'generalista','ambito':'regional','region':'canarias','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','canarias','tv','publico'],
+          'fuentes':[('sitemap', 'https://rtvc.es/sitemap-news.xml'), ('scrape',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
@@ -386,6 +421,8 @@ MEDIA_CATALOG = [
     { 'group':'Regional · Cantabria', 'items':[
         { 'd':'eldiariomontanes.es','n':'El Diario Montañés','type':'diario','sector':'generalista','ambito':'regional','region':'cantabria','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','cantabria'],
           'fuentes':[('rss', 'https://www.eldiariomontanes.es/rss/2.0/?section='), ('scrape',)] },
+        { 'd':'elfaradio.com','n':'El Faradio','type':'digital','sector':'generalista','ambito':'regional','region':'cantabria','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','cantabria'],
+          'fuentes':[('wp',), ('rss', 'https://www.elfaradio.com/feed/'), ('scrape',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
@@ -398,16 +435,30 @@ MEDIA_CATALOG = [
           'fuentes':[('rss', 'https://www.lanzadigital.com/rss/'), ('scrape',)] },
         { 'd':'latribunadealbacete.es','n':'La Tribuna de Albacete','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-la-mancha','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','clm'],
           'fuentes':[('sitemap', 'https://www.latribunadealbacete.es/sitemap.news.xml'), ('scrape',), ('gn',)] },
+        { 'd':'latribunadetoledo.es','n':'La Tribuna de Toledo','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-la-mancha','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','clm','toledo'],
+          'fuentes':[('sitemap', 'https://www.latribunadetoledo.es/sitemap.news.xml'), ('scrape',)] },
+        { 'd':'nuevaalcarria.com','n':'Nueva Alcarria','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-la-mancha','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','clm','guadalajara'],
+          'fuentes':[('rss', 'https://nuevaalcarria.com/secciones/rss/5'), ('scrape',)] },
+        { 'd':'toledodiario.es','n':'Toledodiario','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-la-mancha','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','clm','toledo'],
+          'fuentes':[('rss', 'https://toledodiario.es/feed/'), ('scrape',)] },
+        { 'd':'vocesdecuenca.com','n':'Voces de Cuenca','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-la-mancha','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','clm','cuenca'],
+          'fuentes':[('rss', 'https://www.vocesdecuenca.com/feed/'), ('scrape',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
     # REGIONAL · CASTILLA Y LEÓN
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Regional · Castilla y León', 'items':[
+        { 'd':'diariodeavila.es','n':'Diario de Ávila','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','castillaleon','avila'],
+          'fuentes':[('sitemap', 'https://www.diariodeavila.es/sitemap.news.xml'), ('scrape',)] },
         { 'd':'diariodeleon.es','n':'Diario de León','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','leon'],
           'fuentes':[('rss', 'https://www.diariodeleon.es/rss/home.xml'), ('scrape',)] },
         { 'd':'diariodevalladolid.es','n':'Diario de Valladolid','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','valladolid'],
           'fuentes':[('rss', 'https://www.diariodevalladolid.es/rss/home.xml'), ('scrape',)] },
+        { 'd':'diariopalentino.es','n':'Diario Palentino','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','castillaleon','palencia'],
+          'fuentes':[('sitemap', 'https://www.diariopalentino.es/sitemap.news.xml'), ('scrape',)] },
+        { 'd':'eladelantado.com','n':'El Adelantado de Segovia','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','castillaleon','segovia'],
+          'fuentes':[('rss', 'https://eladelantado.com/feed/'), ('sitemap', 'https://eladelantado.com/news-sitemap.xml'), ('wp',), ('scrape',)] },
         { 'd':'elcorreodeburgos.com','n':'El Correo de Burgos','type':'digital','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','burgos'],
           'fuentes':[('rss', 'https://www.elcorreodeburgos.com/rss/home.xml'), ('scrape',)] },
         { 'd':'eldiadevalladolid.com','n':'El Día de Valladolid','type':'diario','sector':'generalista','ambito':'regional','region':'castilla-y-leon','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','castillaleon'],
@@ -442,6 +493,10 @@ MEDIA_CATALOG = [
           'fuentes':[('rss', 'https://directa.cat/feed/'), ('scrape',)] },
         { 'd':'e-noticies.cat','n':'e-Notícies','type':'digital','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','catalan'],
           'fuentes':[('gn',)] },
+        { 'd':'ebredigital.cat','n':'Ebre Digital','type':'digital','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','catalan'],
+          'fuentes':[('rss', 'https://ebredigital.cat/feed/'), ('wp',), ('scrape',)] },
+        { 'd':'el9nou.cat','n':'El 9 Nou','type':'diario','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','catalan'],
+          'fuentes':[('rss', 'https://el9nou.cat/feed/'), ('scrape',)] },
         { 'd':'elmon.cat','n':'El Món','type':'digital','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','digital'],
           'fuentes':[('rss', 'https://www.elmon.cat/rss'), ('scrape',)] },
         { 'd':'elnacional.cat','n':'El Nacional','type':'digital','sector':'generalista','ambito':'regional','region':'cataluna','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','digital'],
@@ -465,9 +520,18 @@ MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     # REGIONAL · COMUNIDAD VALENCIANA
     # ═══════════════════════════════════════════════════════════════
+    { 'group':'Regional · Ceuta', 'items':[
+        { 'd':'elfarodeceuta.es','n':'El Faro de Ceuta','type':'diario','sector':'generalista','ambito':'regional','region':'ceuta','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','ceuta'],
+          'fuentes':[('rss', 'https://elfarodeceuta.es/feed/'), ('scrape',)] },
+        { 'd':'elpueblodeceuta.es','n':'El Pueblo de Ceuta','type':'diario','sector':'generalista','ambito':'regional','region':'ceuta','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','ceuta'],
+          'fuentes':[('sitemap', 'https://www.elpueblodeceuta.es/epdceuta_sitemap_google_news.xml'), ('rss', 'https://www.elpueblodeceuta.es/rss/'), ('scrape',)] },
+    ]},
+
     { 'group':'Regional · Comunidad Valenciana', 'items':[
         { 'd':'alicanteplaza.es','n':'Alicante Plaza','type':'digital','sector':'generalista','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','alicante'],
           'fuentes':[('rss', 'https://alicanteplaza.es/rss/'), ('scrape',)] },
+        { 'd':'apuntmedia.es','n':'À Punt','type':'tv','sector':'generalista','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['ca'],'lang_principal':'ca','tags':['generalista','valencia','tv','publico','catalan'],
+          'fuentes':[('sitemap', 'https://www.apuntmedia.es/sitemap_google_news_9a24b.xml'), ('scrape',)] },
         { 'd':'castellonplaza.com','n':'Castellón Plaza','type':'digital','sector':'generalista','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','castellon'],
           'fuentes':[('rss', 'https://castellonplaza.com/rss/'), ('scrape',)] },
         { 'd':'elperiodicomediterraneo.com','n':'El Periódico Mediterráneo','type':'diario','sector':'generalista','ambito':'regional','region':'comunidad-valenciana','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','castellon'],
@@ -565,12 +629,20 @@ MEDIA_CATALOG = [
     { 'group':'Regional · La Rioja', 'items':[
         { 'd':'larioja.com','n':'La Rioja','type':'diario','sector':'generalista','ambito':'regional','region':'la-rioja','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','rioja'],
           'fuentes':[('rss', 'https://www.larioja.com/rss/2.0/?section='), ('scrape',)] },
+        { 'd':'nuevecuatrouno.com','n':'NueveCuatroUno','type':'digital','sector':'generalista','ambito':'regional','region':'la-rioja','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','rioja'],
+          'fuentes':[('rss', 'https://nuevecuatrouno.com/feed/'), ('scrape',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
     # REGIONAL · MADRID
     # ═══════════════════════════════════════════════════════════════
     { 'group':'Regional · Madrid', 'items':[
+        { 'd':'alcabodelacalle.es','n':'Al Cabo de la Calle','type':'digital','sector':'generalista','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','madrid'],
+          'fuentes':[('rss', 'https://alcabodelacalle.es/feed/'), ('sitemap', 'https://alcabodelacalle.es/sitemap-news.xml'), ('scrape',)] },
+        { 'd':'aquienlasierra.es','n':'Aquí en la Sierra','type':'digital','sector':'generalista','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','madrid'],
+          'fuentes':[('rss', 'https://aquienlasierra.es/feed'), ('sitemap', 'https://aquienlasierra.es/news-sitemap.xml'), ('scrape',)] },
+        { 'd':'madridactual.es','n':'Madrid Actual','type':'digital','sector':'generalista','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','madrid'],
+          'fuentes':[('sitemap', 'https://www.madridactual.es/news-sitemap.xml'), ('scrape',)] },
         { 'd':'madridiario.es','n':'Madridiario','type':'digital','sector':'generalista','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','madrid'],
           'fuentes':[('rss', 'https://www.madridiario.es/rss/ultimasNoticias/'), ('scrape',), ('gn',)] },
         { 'd':'telemadrid.es','n':'Telemadrid','type':'tv','sector':'generalista','ambito':'regional','region':'madrid','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','tv','publico'],
@@ -580,11 +652,20 @@ MEDIA_CATALOG = [
     # ═══════════════════════════════════════════════════════════════
     # REGIONAL · MURCIA
     # ═══════════════════════════════════════════════════════════════
+    { 'group':'Regional · Melilla', 'items':[
+        { 'd':'elfarodemelilla.es','n':'El Faro de Melilla','type':'diario','sector':'generalista','ambito':'regional','region':'melilla','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','melilla'],
+          'fuentes':[('rss', 'https://elfarodemelilla.es/feed/'), ('scrape',)] },
+        { 'd':'melillahoy.es','n':'Melilla Hoy','type':'diario','sector':'generalista','ambito':'regional','region':'melilla','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','melilla'],
+          'fuentes':[('rss', 'https://melillahoy.es/feed/'), ('sitemap', 'https://melillahoy.es/news-sitemap.xml'), ('scrape',)] },
+    ]},
+
     { 'group':'Regional · Murcia', 'items':[
         { 'd':'laopiniondemurcia.es','n':'La Opinión de Murcia','type':'diario','sector':'generalista','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','murcia'],
           'fuentes':[('rss', 'https://www.laopiniondemurcia.es/rss/'), ('scrape',)] },
         { 'd':'laverdad.es','n':'La Verdad','type':'diario','sector':'generalista','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','murcia'],
           'fuentes':[('rss', 'https://www.laverdad.es/rss/2.0/?section='), ('scrape',)] },
+        { 'd':'murciaplaza.com','n':'Murcia Plaza','type':'digital','sector':'generalista','ambito':'regional','region':'murcia','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','murcia'],
+          'fuentes':[('rss', 'https://murciaplaza.com/noticias/rss/murciaplaza'), ('sitemap', 'https://murciaplaza.com/sitemaps/sitemap-news.xml'), ('scrape',)] },
     ]},
 
     # ═══════════════════════════════════════════════════════════════
@@ -593,6 +674,8 @@ MEDIA_CATALOG = [
     { 'group':'Regional · Navarra', 'items':[
         { 'd':'diariodenavarra.es','n':'Diario de Navarra','type':'diario','sector':'generalista','ambito':'regional','region':'navarra','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','navarra'],
           'fuentes':[('rss', 'https://www.diariodenavarra.es/rss.xml'), ('scrape',)] },
+        { 'd':'navarra.com','n':'Navarra.com','type':'digital','sector':'generalista','ambito':'regional','region':'navarra','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','navarra'],
+          'fuentes':[('rss', 'https://navarra.okdiario.com/rss/'), ('scrape',)] },
         { 'd':'noticiasdenavarra.com','n':'Noticias de Navarra','type':'diario','sector':'generalista','ambito':'regional','region':'navarra','pais':None,'langs':['es'],'lang_principal':'es','tags':['generalista','navarra'],
           'fuentes':[('rss', 'https://www.noticiasdenavarra.com/rss/'), ('scrape',), ('gn',)] },
     ]},

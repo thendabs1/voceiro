@@ -33,6 +33,7 @@ HOSTS_DE_FUENTE_EXTERNOS = {
     ('businessinsider.com', 'www.businessinsider.es'): 'Edición española',
     ('edition.cnn.com', 'www.cnn.com'): 'Sitemap de CNN',
     ('dailymail.co.uk', 'www.dailymail.com'): 'Edición .com',
+    ('navarra.com', 'navarra.okdiario.com'): 'Edición en OKDiario',
 }
 
 

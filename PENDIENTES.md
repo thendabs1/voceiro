@@ -54,6 +54,9 @@ clasificación por ciudad no es fiable (16 % de sedes resueltas en el sondeo).
   pasadas a la 01, 02, 04 y 05 de Madrid, pero aquí no consta su configuración.
 - Selección por territorio (directa, contenida, superior) como operador del
   parser compartido: solo cuando se pida buscar «todo lo de Andalucía».
+- Revisar las portadas tras los 38 medios territoriales de diciembre de 2026: hay
+  más medios para el mismo cupo (`PORTADA_MAX`, `_seleccionar_con_cupo`). Comparar
+  antes y después el reparto por medio y grupo, los «compartidos» y el tamaño.
 - Portadas configurables o bajo demanda: aparcado. La opción recomendada es
   ampliar el ensamblado en cliente de `front/app/10-capas.js` (límite de 12
   dominios en filtros explícitos sin grupo, selección guardada como lista de
