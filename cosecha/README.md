@@ -7,6 +7,7 @@ en estos módulos, que también usan las herramientas de diagnóstico:
 | --- | --- |
 | `config.py` | Límites, rutas, ediciones y dirección del relay. |
 | `fuentes.py` | Sesión HTTP, RSS/Atom, sitemap, scraping, WordPress, Google News y selección de alternativas. |
+| `descartes.py` | Secciones que no se recogen de cada medio: compras, patrocinado, horóscopos, resultados de sorteos, esquelas… |
 | `texto.py` | Limpieza de titulares, URLs y dominios; hashes. |
 | `fechas.py` | Fechas reales, relativas y estimadas; conversión a la hora de Madrid. |
 | `catalogo.py` | Catálogo cargado bajo demanda, tablas de medios y ediciones. |

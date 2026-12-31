@@ -51,8 +51,9 @@ def _tabla_medios_slice(items):
             if not d_alt:
                 continue
             m = _MEDIOS_POR_DOMINIO.get(d_alt, {})
+            # Una copia de un medio ya retirado se queda con su dominio por nombre.
             _reg(d_alt,
-                 m.get('n',''), m.get('grupo',''),
+                 m.get('n', d_alt), m.get('grupo',''),
                  m.get('type',''), m.get('lang',''), m.get('tags', []),
                  '')  # sin host; el cliente cae al fallback `www.<dominio>`
 

@@ -1,4 +1,7 @@
 """Regresiones de extracción y alternativas, sin red ni escrituras de datos."""
+import contextlib
+import io
+import tempfile
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
@@ -6,7 +9,9 @@ from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
-from cosecha import config, fechas, fuentes, texto
+import recolector
+from cosecha import catalogo, config, descartes, fechas, fuentes, texto
+from medios import google_news_url, todos_los_medios
 
 MEDIO = {'d': 'ejemplo.test', 'n': 'Ejemplo', 'grupo': 'Pruebas',
          'fuentes': [('rss', 'https://ejemplo.test/feed'), ('scrape',), ('gn',)]}
@@ -22,6 +27,63 @@ def respuesta(contenido=b'', **extras):
 def items(n):
     return [{'titular': f'{TITULO} {i}', 'enlace': f'https://ejemplo.test/{i}',
              'fecha_pub': ''} for i in range(n)]
+
+
+class Descartes(unittest.TestCase):
+    def test_los_medios_de_las_reglas_estan_en_el_catalogo(self):
+        self.assertEqual(set(descartes.DESCARTES) - {m['d'] for m in todos_los_medios()}, set())
+
+    def test_quita_la_seccion_y_deja_la_noticia_parecida(self):
+        # (medio, enlace que se quita, enlace parecido que se queda).
+        for medio, fuera, dentro in (
+            ('lne.es', 'https://recetas.elperiodico.com/flan-de-turron/',
+             'https://www.lne.es/gastronomia/2026/12/30/flan-turron-137.html'),
+            ('lne.es', 'https://www.lne.es/sociedad/2026/12/24/resultados-primitiva-jueves-24-137.html',
+             'https://www.lne.es/sociedad/2026/12/24/primitiva-deja-premio-64-000-euros-137.html'),
+            ('informacion.es', 'https://www.informacion.es/ocio/cine/intocable-4512.html',
+             'https://www.informacion.es/ocio/cine/2026/12/24/critica-intocable-137.html'),
+            ('elcorreo.com', 'https://www.elcorreo.com/loteria/bonoloto/comprobar-bonoloto-hoy-nt.html',
+             'https://www.elcorreo.com/loteria/navidad/gordo-desata-locura-aranda-duero-nt.html'),
+            ('laverdad.es', 'https://www.laverdad.es/sorteos/once/cupon-once-jueves-nt.html',
+             'https://www.laverdad.es/sorteos/loteria-nacional/loteria-nino-2027-nt.html'),
+            ('okdiario.com', 'https://okdiario.com/curiosidades/teoria-mafalda-amistades-1',
+             'https://okdiario.com/economia/cotizacion-extra-seguridad-social-1'),
+            ('rtve.es', 'https://www.rtve.es/rtve/20261229/hitster-despide-ano/17377495.shtml',
+             'https://www.rtve.es/noticias/20261229/audiencia-rtve/17377496.shtml'),
+            ('lasexta.com', 'https://www.lasexta.com/programas/zapeando/vestido-campanadas_1.html',
+             'https://www.lasexta.com/programas/al-rojo-vivo/borrell-carga-trump-cuba_1.html'),
+            ('g1.globo.com', 'https://g1.globo.com/pa/para/playlist/videos-jl2-de-sexta-feira-25-de-dezembro-de-2026.ghtml',
+             'https://g1.globo.com/ro/rondonia/playlist/confira-as-noticias-que-marcaram-rondonia-em-2026.ghtml'),
+            ('g1.globo.com', 'https://g1.globo.com/al/alagoas/edicao/2026/12/10/ab1-de-quinta-feira-10-de-dezembro.ghtml',
+             'https://g1.globo.com/ac/acre/playlist/videos-assista-a-retrospectiva-2026-do-acre.ghtml'),
+            ('g1.globo.com', 'https://g1.globo.com/to/tocantins/playlist/videos-jornal-do-campo-deste-domingo-13-de-dezembro.ghtml',
+             'https://g1.globo.com/mundo/noticia/2026/12/30/video-aviao-militar-ultrapassa-pista.ghtml'),
+            ('lasprovincias.es', 'https://www.lasprovincias.es/sorteos/euromillones/euromillones-viernes-dia-navidad-entrega-53-nt.html',
+             'https://www.lasprovincias.es/sorteos/loteria-navidad/premios-loteria-navidad-valencia-nt.html'),
+            ('lasprovincias.es', 'https://www.lasprovincias.es/sorteos/la-bonoloto/bonoloto-viernes-dia-de-navidad-nt.html',
+             'https://www.lasprovincias.es/sorteos/loteria-nacional/premios-loteria-dia-de-navidad-nt.html'),
+            ('g1.globo.com', 'https://g1.globo.com/pa/para/playlist/videos-jl2-de-terca-feira-1-de-dezembro-de-2026.ghtml',
+             'https://g1.globo.com/pa/para/playlist/videos-incendio-deixa-10-de-feridos.ghtml'),
+            ('theofficer.es', 'https://theofficer.es/acciones-de-acs-hoy-ganan-un-069-hasta-8810-euros/',
+             'https://theofficer.es/acciones-de-acs-se-disparan-tras-su-contrato/'),
+            ('lanacion.com.ar', 'https://www.lanacion.com.ar/loterias/resultados-del-quini-6-nid1/',
+             'https://www.lanacion.com.ar/loterias/que-numero-salio-en-el-gordo-de-navidad-nid1/'),
+            ('lne.es', 'https://www.lne.es/sociedad/2026/12/29/eurojackpot-once-resultado-sorteo-martes-1.html',
+             'https://www.lne.es/sociedad/2026/12/29/resultado-sorteo-viviendas-protegidas-1.html'),
+            ('g1.globo.com', 'https://g1.globo.com/sp/previsao-do-tempo/noticia/mutum.ghtml',
+             'https://g1.globo.com/sp/noticia/2026/12/29/temporal-em-sao-paulo.ghtml'),
+        ):
+            with self.subTest(fuera=fuera):
+                self.assertTrue(descartes.es_descarte(medio, fuera))
+                self.assertFalse(descartes.es_descarte(medio, dentro))
+
+    def test_la_copia_de_un_medio_retirado_conserva_un_nombre(self):
+        noticia = {'dominio': 'larazon.es', 'medio': 'La Razón', 'alt': [{'d': 'retirado.test'}]}
+        self.assertEqual(catalogo._tabla_medios_slice([noticia])['retirado.test']['n'], 'retirado.test')
+
+    def test_cada_regla_es_solo_de_sus_medios(self):
+        self.assertFalse(descartes.es_descarte('ejemplo.test', 'https://ejemplo.test/compras/oferta-1'))
+        self.assertFalse(descartes.es_descarte('larazon.es', 'https://news.google.com/rss/articles/compras'))
 
 
 class Extraccion(unittest.TestCase):
@@ -206,6 +268,10 @@ class Extraccion(unittest.TestCase):
         self.assertEqual(extraidos[0]['titular'], 'Presupuesto & cuentas')
         self.assertEqual(extraidos[0]['fecha_pub'], '2026-01-20T11:00:00+01:00')
 
+    def test_google_news_busca_en_el_dominio_o_en_una_seccion(self):
+        self.assertIn('q=site%3Aejemplo.test+presupuesto&', google_news_url('ejemplo.test', 'es', 'presupuesto'))
+        self.assertIn('q=site%3Aejemplo.test%2Fnews&', google_news_url('ejemplo.test', 'es', 'site:ejemplo.test/news'))
+
     def test_google_news_descarta_ajenos_y_antiguos(self):
         reciente = datetime.now(config.TZ_MADRID).isoformat()
         base = items(1)[0]
@@ -261,6 +327,56 @@ class Extraccion(unittest.TestCase):
             _, noticias, fuente, _ = fuentes.obtener_titulares(MEDIO)
         self.assertEqual(len(noticias), 3)
         self.assertEqual(fuente, 'Scraping')
+
+    def test_las_secciones_descartadas_no_cambian_la_fuente_elegida(self):
+        medio = {**MEDIO, 'd': 'larazon.es'}
+        entradas = [{**i, 'enlace': f'https://www.larazon.es/{s}/pieza-{n}.html?utm=1'}
+                    for n, (i, s) in enumerate(zip(items(5), ['compras'] * 4 + ['economia']))]
+        with patch.object(fuentes, '_probar_fuente', return_value=(entradas, 'ok')) as probar:
+            _, noticias, fuente, intentos = fuentes.obtener_titulares(medio)
+        self.assertEqual([n['enlace'] for n in noticias], [entradas[4]['enlace']])
+        self.assertEqual((fuente, intentos, probar.call_count), ('RSS', 'RSS:ok', 1))
+
+    def test_una_pasada_solo_de_descartes_no_es_un_fallo_de_la_fuente(self):
+        # El recolector da por buena la pasada si hay fuente, aunque no haya noticias.
+        entradas = [{**i, 'enlace': f'https://www.larazon.es/compras/{n}'} for n, i in enumerate(items(5))]
+        with patch.object(fuentes, '_probar_fuente', return_value=(entradas, 'ok')):
+            _, noticias, fuente, _, _, error, _ = fuentes._timed_obtener({**MEDIO, 'd': 'larazon.es'})
+        self.assertEqual((noticias, fuente, error), ([], 'RSS', ''))
+
+    def test_el_recolector_anota_como_buena_la_pasada_solo_de_descartes(self):
+        medios = [{**MEDIO, 'd': d} for d in ('filtrado.test', 'caido.test')]
+        pasadas = {'filtrado.test': (medios[0], [], 'RSS', 0, 5, '', 'RSS:ok'),
+                   'caido.test': (medios[1], [], '', 0, 5, '', 'RSS:HTTP 403')}
+        antes = '2026-01-01T00:00:00+01:00'
+        previo = {'noticias': [], 'generado': antes,
+                  'ultimo_exito_por_medio': {'filtrado.test': antes, 'caido.test': antes}}
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.multiple(config, DATOS_DIR=tmp, INVENTARIO_PATH=tmp + '/inventario.json', GRUPOS_INCLUIDOS=None), \
+                patch.object(recolector, 'todos_los_medios', return_value=medios), \
+                patch.object(fuentes, '_timed_obtener', side_effect=lambda m: pasadas[m['d']]), \
+                patch.object(recolector.historico, 'cargar_historico_payload', return_value=previo), \
+                patch.object(recolector.historico, 'guardar_state') as estado, \
+                patch.object(recolector, 'publicacion', _FICHEROS_ESCRITOS=set()), \
+                patch.object(recolector, 'r2', **{'subir_a_r2.return_value': (0, 0, 0)}), \
+                patch.object(recolector, 'turso') as turso, \
+                patch.object(recolector, 'generar_html'), \
+                contextlib.redirect_stdout(io.StringIO()) as salida:
+            recolector.main()
+        filas = {r['dominio']: r for r in turso._turso_setup_runs.call_args.args[0]}
+        self.assertEqual((filas['filtrado.test']['ok'], filas['filtrado.test']['n_items']), (True, 0))
+        self.assertFalse(filas['caido.test']['ok'])
+        marcas = estado.call_args.args[1]
+        self.assertGreater(marcas['filtrado.test'], antes)
+        self.assertEqual(marcas['caido.test'], antes)
+        self.assertRegex(salida.getvalue(), r'RSS: +1 medios')
+
+    def test_un_enlace_roto_no_se_lleva_los_demas(self):
+        entradas = items(5)
+        entradas[2]['enlace'] = 'https://[roto/compras/oferta'
+        with patch.object(fuentes, '_probar_fuente', return_value=(entradas, 'ok')):
+            noticias = fuentes._timed_obtener({**MEDIO, 'd': 'larazon.es'})[1]
+        self.assertEqual(len(noticias), 5)
 
     def test_todas_fallidas_no_inventa_noticias(self):
         with patch.object(fuentes, '_probar_fuente', return_value=(None, 'vacío')):

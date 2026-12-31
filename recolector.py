@@ -73,7 +73,8 @@ def main():
              intentos) in ex.map(fuentes._timed_obtener, medios):
             runs_data.append({
                 'dominio':   medio['d'],
-                'ok':        bool(noticias),
+                # Con fuente y sin titulares, todo eran secciones descartadas.
+                'ok':        bool(fuente),
                 'fuente':    fuente,
                 'n_items':   len(noticias),
                 'con_fecha': con_fecha,
@@ -84,23 +85,26 @@ def main():
             # La cadena solo aporta si hubo más de un intento
             cadena = f" · {intentos}" if ' > ' in intentos else ''
 
+            if fuente == 'RSS':
+                contador_rss += 1
+            elif fuente == 'Scraping':
+                contador_scrape += 1
+            elif fuente == 'Google News':
+                contador_gn += 1
+            elif fuente == 'WP-API':
+                contador_wp += 1
+            elif fuente == 'Sitemap':
+                contador_sitemap += 1
+
             if noticias:
                 todas.extend(noticias)
-                if fuente == 'RSS':
-                    contador_rss += 1
-                elif fuente == 'Scraping':
-                    contador_scrape += 1
-                elif fuente == 'Google News':
-                    contador_gn += 1
-                elif fuente == 'WP-API':
-                    contador_wp += 1
-                elif fuente == 'Sitemap':
-                    contador_sitemap += 1
                 if con_fecha == 0 and fuente != 'RSS':
                     medios_sin_fecha.append(medio['n'])
                 print(f"✓ {medio['n']} ({fuente}): {len(noticias)} titulares"
                       f" · {con_fecha}/{len(noticias)} con fecha real · {ms}ms"
                       + cadena)
+            elif fuente:
+                print(f"✓ {medio['n']} ({fuente}): todo eran secciones descartadas · {ms}ms")
             else:
                 sin_resultado.append(medio['n'])
                 print(f"✗ {medio['n']}: sin titulares ({ms}ms)"
@@ -193,6 +197,9 @@ def main():
         dom = n.get('dominio')
         if dom:
             ultimo_exito_nuevo[dom] = t_now_iso
+    for r in runs_data:
+        if r['ok'] and not r['n_items']:
+            ultimo_exito_nuevo[r['dominio']] = t_now_iso
 
     # ─── Escribir salidas ───
     print()
