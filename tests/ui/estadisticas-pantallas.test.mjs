@@ -103,6 +103,12 @@ test('comparar: sin el índice de medios se puede reintentar; un medio sin fiche
   assert.match(texto(columnas(horas)[1]), /Sin datos/); assert.doesNotMatch(columnas(horas)[1], /No da la hora/);
 });
 
+test('comparar: un índice con un medio incompleto no se guarda: se ofrece reintentar', () => {
+  const valida = medios => contexto('comparar').api.validarFicheroEstadisticas('palabras.json', { ...INDICE, medios });
+  assert.ok(valida(INDICE.medios));
+  for (const medios of [undefined, [], { 'abc.es': null }, { 'abc.es': { n: 'ABC' } }, { 'abc.es': { g: 'Nacional' } }]) assert.throws(() => valida(medios), /formato/);
+});
+
 test('comparar: un día sin leer lleva sus titulares rescatados y no entra en la media; con media cero, las cifras sin %', () => {
   const dias = serie => { const c = comparados(['elpais.com', 'abc.es']); c.api.s.indice.serie['elpais.com'] = serie; const { lista } = c.api.estPantallaComparar(); return [...columnas(lista.slice(lista.lastIndexOf('est-tit')))[0].matchAll(/<span class="([^"]*)" style="--est-valor:([^"]+)" title="([^"]+)"/g)].map(m => m.slice(1)); };
   const n = DIAS.map((_, i) => i === 29 ? 900 : 100), ok = DIAS.map((_, i) => i === 29 ? 0 : 1), pasadas = DIAS.map(() => 1);

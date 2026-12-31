@@ -73,13 +73,13 @@ function seleccionEstadisticas(catalogo, ambito, modos = [], extra = []){
 function estDias(indice){ return indice.dias.map(d => d.fecha).filter(f => f <= estHoy() && indice.serie_dias.includes(f)).sort(); }
 function estUltimoDia(indice){ return estDias(indice).at(-1); }
 function validarIndiceEstadisticas(p){
-  if (!p || !Array.isArray(p.dias) || !p.medios || Array.isArray(p.medios) || typeof p.medios !== 'object'
+  if (!p || !Array.isArray(p.dias)
       || !Array.isArray(p.serie_dias) || !p.serie || typeof p.serie !== 'object' || Array.isArray(p.serie)
       || typeof p.generado !== 'string' || isNaN(Date.parse(p.generado))
       || !p.dias.every(d => estFechaValida(d.fecha)) || !p.serie_dias.every(estFechaValida)
       || !Object.values(p.serie).every(s => s && Array.isArray(s.titulares) && s.titulares.length === p.serie_dias.length && s.titulares.every(n => n == null || Number.isFinite(n) && n >= 0)
         && ['pasadas', 'ok'].every(c => s[c] == null || Array.isArray(s[c]) && s[c].length === p.serie_dias.length))
-      || !Object.values(p.medios).every(m => m && typeof m.n === 'string' && typeof m.g === 'string')) throw new Error('formato');
+      || !estMediosValidos(p.medios)) throw new Error('formato');
   return p;
 }
 function estDominios(){
@@ -254,13 +254,14 @@ function estFicherosQueTocan(){
   const temas = estTemasDia()?.temas, abierto = Array.isArray(temas) ? temas.length : EST_FICHEROS.has(estFicheroTitulares());
   return !abierto || estMovil() && !s.tema ? [estFicheroTemas()] : [estFicheroTemas(), estFicheroTitulares()];
 }
+const estMediosValidos = medios => !!medios && typeof medios === 'object' && !Array.isArray(medios) && Object.values(medios).every(m => m && typeof m.n === 'string' && typeof m.g === 'string');
 // Que sea el fichero pedido; si lo de dentro está mal, se ve al pintarlo.
 function validarFicheroEstadisticas(nombre, p){
   const suyo = nombre === EST_CITAS ? p?.version === 1 && p.semanas?.length && p.deportes && p.competiciones
     : nombre.startsWith('palabras-medio-') ? p?.dominio && estFicheroMedio(p.dominio) === nombre
     : nombre.startsWith('palabras-temas-') ? p?.temas && nombre.endsWith(`-${p.fecha}.json`)
     : nombre === EST_COMUNIDADES ? p?.comunidades && Array.isArray(p.periodo)
-    : nombre === 'palabras.json' ? p?.trozos?.indice > 0 && p.trozos.titulares > 0 && p.minimos && [p.gramaticales, p.sugerencias, p.periodo].every(Array.isArray)
+    : nombre === 'palabras.json' ? p?.trozos?.indice > 0 && p.trozos.titulares > 0 && p.minimos && estMediosValidos(p.medios) && [p.gramaticales, p.sugerencias, p.periodo].every(Array.isArray)
     : nombre === 'palabras-lista.json' ? Array.isArray(p?.palabras)
     : nombre.startsWith('palabras-t-') ? p?.p && [p.t, p.medios, p.periodo, ...Object.values(p.p)].every(Array.isArray)
     : p?.p && p.a && p.r && Object.values(p.p).every(f => f && [f.s, f.m, f.d].every(Array.isArray)
