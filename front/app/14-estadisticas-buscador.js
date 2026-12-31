@@ -23,17 +23,18 @@ function estBuscar(clave, { trozos: { indice }, gramaticales }, trozoDe){
     if (!datos) return { estado: error || datos === null ? 'error' : 'cargando', trozos };
     if (Object.hasOwn(datos.p, k)) return { estado: 'ficha', clave: k, ficha: datos.p[k], trozo: datos, trozos };
     // La otra clave es de otro trozo; si allí no está, es de otra noche.
-    if (k !== clave) return Object.hasOwn(datos.r, k) ? { estado: 'pocos', n: datos.r[k], trozo: datos, trozos } : { estado: 'sin-dato', trozos };
+    if (k !== clave) return Object.hasOwn(datos.r, k) ? { estado: 'pocos', clave: k, n: datos.r[k], trozo: datos, trozos } : { estado: 'sin-dato', trozos };
     if (Object.hasOwn(datos.a, k)){ k = datos.a[k]; if (k !== clave) continue; return { estado: 'sin-dato', trozos }; }
-    if (Object.hasOwn(datos.r, k)) return { estado: 'pocos', n: datos.r[k], trozo: datos, trozos };
+    if (Object.hasOwn(datos.r, k)) return { estado: 'pocos', clave: k, n: datos.r[k], trozo: datos, trozos };
     return { estado: gramaticales.includes(k) ? 'corriente' : k.includes(' ') ? 'expresion' : /^\p{Nd}{1,2}$/u.test(k) ? 'numero' : 'cero', trozo: datos, trozos };
   }
 }
-// Las series acaban en `hasta`. Sin titulares ese día no hay entre qué dividir.
+// Las series acaban en `hasta`. Un día sin titulares de nadie no dice nada de la
+// palabra: su cero sería «sin datos».
 function estPuntos({ s, m }, { hasta, titulares_dia }){
   return s.map((n, i) => {
-    const total = titulares_dia[titulares_dia.length - s.length + i];
-    return { fecha: new Date(Date.parse(hasta) - (s.length - 1 - i) * 864e5).toISOString().slice(0, 10), n, medios: m[i], mil: n == null || !total ? null : n / total * 1000 };
+    const total = titulares_dia[titulares_dia.length - s.length + i], hay = n != null && total > 0;
+    return { fecha: new Date(Date.parse(hasta) - (s.length - 1 - i) * 864e5).toISOString().slice(0, 10), n: hay ? n : null, medios: hay ? m[i] : null, mil: hay ? n / total * 1000 : null };
   });
 }
 // Para comparar, cada serie con su fichero y solo los días que están en todas.
@@ -54,17 +55,20 @@ function estMediosPalabra({ d }, { medios, titulares_medio }){
   return lista.sort((a, b) => (b.mil ?? -1) - (a.mil ?? -1) || b.n - a.n);
 }
 // Una expresión sobra si otra más larga que se enseña la lleva dentro y tiene casi
-// todos sus titulares: «Unidos a Cuba» y «Estados Unidos a Cuba». De la más larga a
-// la más corta, para que nunca falten las dos.
+// todos sus titulares: «Unidos a Cuba» y «Estados Unidos a Cuba». También si no va
+// seguida («tumba de Azaña» y «tumba de Manuel Azaña»), pero entonces sus titulares son
+// otros: si la larga tiene más, dicen cosas distintas. De la más larga a la más corta,
+// para que nunca falten las dos.
 const EST_CONTENIDA = .8;
 function estContenidas(lista){
   const cifras = new Map(lista.map(x => [x.k, x.n])), sobran = new Set();
   for (const { k, n } of lista.filter(x => x.k.includes(' ')).sort((a, b) => b.k.length - a.k.length)){
     if (sobran.has(k)) continue;
     const partes = k.split(' ');
-    for (let largo = partes.length - 1; largo > 1; largo--) for (let i = 0; i + largo <= partes.length; i++){
-      const corta = partes.slice(i, i + largo).join(' ');
-      if (n >= cifras.get(corta) * EST_CONTENIDA) sobran.add(corta);
+    // Cada bit de `cuales`, una palabra de la larga que se queda.
+    for (let cuales = 1; cuales < 2 ** partes.length - 1; cuales++){
+      const corta = partes.filter((_, i) => cuales >> i & 1).join(' '), suyos = cifras.get(corta);
+      if (corta.includes(' ') && n >= suyos * EST_CONTENIDA && (n <= suyos || ` ${k} `.includes(` ${corta} `))) sobran.add(corta);
     }
   }
   return sobran;
@@ -79,16 +83,19 @@ function estBuscables(palabras){
   return EST_BUSCABLES.get(palabras);
 }
 const EST_SUGERENCIAS = 12, EST_SUGERENCIAS_TEMAS = 3;
-// Lo escrito va siempre el primero, esté o no entre las más usadas; después, los
+// Lo escrito va siempre el primero y con su clave, esté o no entre las más usadas:
+// «ganas» puede ser también como se enseña otra, y a cuál lleva lo dice su trozo. Si
+// no está, la que se enseña igual no se repite. Después, los
 // temas que lo llevan (todos los que tienen la palabra entera) y el resto.
 function estSugerir(escrito, palabras = [], temas = []){
   const q = estClave(escrito);
   if (!q) return [];
   const casa = x => ` ${x}`.includes(` ${q}`), entera = x => ` ${x} `.includes(` ${q} `);
   const plural = k => q.startsWith(k) && /^e?s$/.test(q.slice(k.length));
-  const orden = x => x.k === q || x.q === q ? 0 : plural(x.k) ? 1 : x.k.startsWith(q) || x.q.startsWith(q) ? 2 : 3;
+  const orden = x => x.k === q ? 0 : x.q === q || plural(x.k) ? 1 : x.k.startsWith(q) || x.q.startsWith(q) ? 2 : 3;
   const hay = estBuscables(palabras).filter(x => !x.sobra || x.k === q).filter(x => casa(x.k) || casa(x.q) || plural(x.k)).map(x => [orden(x), x]).sort((a, b) => a[0] - b[0]);
-  const lista = hay.slice(0, EST_SUGERENCIAS).map(([, x]) => x), primera = hay[0]?.[0] === 0 ? lista.shift() : { k: q, t: escrito.trim() };
+  const suya = hay[0]?.[0] === 0, primera = suya ? hay.shift()[1] : { k: q, t: escrito.trim() };
+  const lista = hay.map(([, x]) => x).filter(x => suya || x.q !== q).slice(0, EST_SUGERENCIAS - 1);
   const suyos = temas.map(x => [x, [...x.claves, ...x.nombre.map(estClave)]]).filter(([, c]) => c.some(casa))
     .map(([x, c]) => [c.some(entera), x]).sort((a, b) => b[0] - a[0]);
   return [primera, ...suyos.filter(([toda], i) => toda || i < EST_SUGERENCIAS_TEMAS).map(([, tema]) => ({ tema })), ...lista];
